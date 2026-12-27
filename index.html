@@ -452,7 +452,22 @@ function buildObj(c, rec) {
     }
     case 'saege': {
       box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.saege), 0, 0.35, 0);
-      rec.gear = spinner(0.8, mat(0xcfd6dc));
+      box(0.5, 0.12, 0.4, mat(0x7a5530), -0.32, 0.76, -0.25);   // Holzstapel
+      box(0.45, 0.1, 0.36, mat(0x8f6a3e), -0.32, 0.86, -0.25);
+      const blade = new THREE.Group();                            // Kreissägeblatt
+      blade.position.set(0.22, 0.74, 0.2);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 20), mat(0xcfd6dc));
+      disc.castShadow = true;
+      blade.add(disc);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.07), mat(0x8d969e));
+        tooth.position.set(Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28);
+        tooth.rotation.y = -a;
+        blade.add(tooth);
+      }
+      grp.add(blade);
+      rec.gear = blade;
       break;
     }
     case 'schmelze': {
@@ -467,7 +482,21 @@ function buildObj(c, rec) {
     }
     case 'montage': {
       box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.montage), 0, 0.35, 0);
-      rec.gear = spinner(0.8, mat(0xe0e6ec));
+      box(0.08, 0.5, 0.08, mat(0x23303d), 0.35, 0.95, -0.35);     // Greifarm-Säule
+      box(0.5, 0.08, 0.08, mat(0x23303d), 0.1, 1.2, -0.35);       // Greifarm
+      const table = new THREE.Group();                            // Drehtisch
+      table.position.set(0, 0.73, 0);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 24), mat(0xe0e6ec));
+      plate.castShadow = true;
+      table.add(plate);
+      for (let k = 0; k < 4; k++) {                               // Vorrichtungen
+        const a = (k / 4) * Math.PI * 2;
+        const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat(0x23303d));
+        clamp.position.set(Math.cos(a) * 0.2, 0.07, Math.sin(a) * 0.2);
+        table.add(clamp);
+      }
+      grp.add(table);
+      rec.gear = table;
       break;
     }
     case 'lager': {
@@ -487,7 +516,46 @@ function buildObj(c, rec) {
       break;
     }
   }
+  if (['saege', 'schmelze', 'montage'].includes(c.k)) addMachineHud(grp, rec);
   return grp;
+}
+
+// Anzeige über Maschinen: Fortschrittsbalken, Statusleuchte und fertiges Teil
+function addMachineHud(grp, rec) {
+  const m = (color, emissive) => new THREE.MeshStandardMaterial({ color, emissive: emissive || 0x000000, emissiveIntensity: 0.8 });
+  const barBg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.07), m(0x1c2329));
+  barBg.position.set(0, 1.42, 0);
+  const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.07, 0.09), m(0x7ad17a, 0x3f9a40));
+  fill.position.set(-0.4, 1.42, 0);
+  fill.scale.x = 0.001;
+  const light = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), m(0x666666));
+  light.position.set(-0.32, 1.22, -0.32);
+  const item = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), m(0xffffff));
+  item.position.set(-0.2, 0.86, 0.25);
+  item.visible = false;
+  [barBg, fill, light, item].forEach(x => { x.castShadow = true; grp.add(x); });
+  rec.bar = { fill, light, item };
+}
+
+// Zustand der Maschine anzeigen: arbeitet, wartet auf Material, Ausgang voll oder leer
+function updateMachineHud(c, rec) {
+  const h = rec.bar;
+  if (!h) return;
+  const r = RECIPES[c.k];
+  const frac = c.working ? Math.min(1, Math.max(0, 1 - c.timer / r.t)) : 0;
+  h.fill.visible = c.working;
+  h.fill.position.x = -0.4 + 0.4 * frac;
+  h.fill.scale.x = Math.max(0.001, 0.8 * frac);
+  const full = c.out.length >= CAP_OUT;
+  const hasAll = Object.keys(r.in).every(k => (c.inbox[k] || 0) >= r.in[k]);
+  let color = 0x666666, emi = 0x000000;                      // leerlauf
+  if (c.working) { color = 0x3fb950; emi = 0x2a8a36; }        // arbeitet
+  else if (full) { color = 0xd9453b; emi = 0x8a1f18; }        // Ausgang voll
+  else if (!hasAll) { color = 0xe6a23c; emi = 0x7a4f10; }     // wartet auf Material
+  h.light.material.color.setHex(color);
+  h.light.material.emissive.setHex(emi);
+  h.item.visible = c.out.length > 0;
+  if (c.out.length > 0) h.item.material.color.setHex(ITEM_COLOR[c.out[0]]);
 }
 
 function syncCell(i) {
@@ -496,7 +564,7 @@ function syncCell(i) {
   const key = cellKey(c);
   if (rec.key === key) return;
   if (rec.obj) rec.grp.remove(rec.obj);
-  rec.obj = null; rec.gear = null; rec.glow = null;
+  rec.obj = null; rec.gear = null; rec.glow = null; rec.bar = null;
   if (c.k !== 'leer') {
     rec.obj = buildObj(c, rec);
     rec.grp.add(rec.obj);
@@ -709,6 +777,7 @@ function frame(now) {
     const c = g.cells[i];
     if (rec.gear && c.working && !paused) rec.gear.rotation.y += dt * 0.004 * speed * 60;
     if (rec.glow) rec.glow.emissiveIntensity = c.working ? 0.7 : 0.0;
+    updateMachineHud(c, rec);
   }
 
   updateCamera();
