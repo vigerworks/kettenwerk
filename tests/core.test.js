@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = src.split('// CORE-START')[1].split('// CORE-END')[0];
-const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, LAGER_CAP, CAP_IN, LEVELS };`)();
-const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, LAGER_CAP, CAP_IN, LEVELS } = api;
+const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, LAGER_CAP, CAP_IN, LEVELS };`)();
+const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, LAGER_CAP, CAP_IN, LEVELS } = api;
 
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
@@ -143,6 +143,18 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fai
   place(h, 1, 'versand');
   realign(h, 1);
   ok(h.cells[0].d === 1, 'Von Hand gewählte Richtung bleibt');
+}
+
+// 14. Band an offenes Ende anschließen, auch als Ecke
+{
+  const g = makeGrid(4, 3);
+  place(g, 0, 'band', 0);                       // zeigt nach rechts, Ende offen
+  placeBandAuto(g, 1, 3);
+  ok(g.cells[0].d === 0 && g.cells[1].d === 0, 'Gerade Linie läuft weiter');
+  const h = makeGrid(4, 3);
+  place(h, 0, 'band', 0);
+  placeBandAuto(h, 4, 0);                       // Ecke nach unten
+  ok(h.cells[0].d === 1 && h.cells[4].d === 1, 'Ecke: das Ende biegt automatisch ab und der Fluss läuft weiter');
 }
 
 // 10. Levels sind konsistent

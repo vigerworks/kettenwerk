@@ -145,6 +145,29 @@ function autoDir(g, i, avoid = -1, buildFirst = false) {
   if (buildFirst) return toBuild() ?? toLine();
   return toLine() ?? toBuild();
 }
+// Band setzen und an offene Bandenden anschließen: der Fluss läuft weiter, auch über Ecken
+function placeBandAuto(g, i, fallback) {
+  let link = -1;                               // Richtung von i zum offenen Bandende
+  for (let k = 0; k < 4 && link < 0; k++) {
+    const j = nb(g, i, k);
+    if (j < 0 || g.cells[j].k !== 'band') continue;
+    const t = nb(g, j, g.cells[j].d);
+    if (t < 0 || g.cells[t].k === 'leer') link = k;
+  }
+  let d = link >= 0 ? (link + 2) % 4 : fallback;   // weiter in Flussrichtung
+  for (let e = 0; e < 4; e++) {                     // Gebäude daneben hat Vorrang
+    if (e === link) continue;
+    const j = nb(g, i, e);
+    if (j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) { d = e; break; }
+  }
+  if (!place(g, i, 'band', d)) return false;
+  if (link >= 0) {
+    const j = nb(g, i, link);
+    g.cells[j].d = (link + 2) % 4;             // das offene Ende zeigt jetzt auf das neue Band
+    g.cells[j].manual = false;
+  }
+  return true;
+}
 // Ein neu gebautes Gebäude zieht Bänder mit offenem Ende zu sich, außer die Richtung wurde von Hand gewählt
 function realign(g, i) {
   if (!ACCEPTS_BUILD.includes(g.cells[i].k)) return;
@@ -801,7 +824,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (i < 0) { mode = 'pan'; return; }
   const c = g.cells[i];
   if (c.k === 'leer') {
-    if (!place(g, i, 'band', autoDir(g, i) ?? dirTool)) return;
+    if (!placeBandAuto(g, i, dirTool)) return;
     lineWasBand = false;
   } else if (c.k === 'band') {
     lineWasBand = true;
