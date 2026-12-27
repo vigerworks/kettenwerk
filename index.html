@@ -50,6 +50,7 @@
     <button id="dirBtn">Richtung: →</button>
     <button id="camL">Ansicht ⟲</button>
     <button id="camR">Ansicht ⟳</button>
+    <button id="panBtn">Verschieben</button>
     <button id="pause">Pause</button>
     <button id="speed">Tempo 1x</button>
   </div>
@@ -107,6 +108,18 @@ function neighbors(g, i) {
   return r;
 }
 function adjacent(g, a, b) { return neighbors(g, a).includes(b); }
+// Eckstück: Seite, von der ein Band quer (abbiegend) gespeist wird, sonst -1
+function feedSide(g, i) {
+  const c = g.cells[i];
+  if (c.k !== 'band') return -1;
+  for (let k = 0; k < 4; k++) {
+    const j = nb(g, i, k);
+    if (j < 0 || g.cells[j].k !== 'band') continue;
+    const feeds = (k + 2) % 4;
+    if (g.cells[j].d === feeds && (feeds - c.d + 4) % 2 === 1) return k;
+  }
+  return -1;
+}
 function passable(g, i) { const c = g.cells[i]; return c.k === 'leer' || c.k === 'band'; }
 
 function makeGrid(w = GRID_W, h = GRID_H, goals = LEVELS[0].goals) {
@@ -329,6 +342,8 @@ let level = 0;
 let tool = 'band';
 let dirTool = 0;
 let camRot = 0;
+let panX = 0, panZ = 0;
+let panMode = false;
 let zoom = 7;
 let paused = false;
 let speed = 1;
@@ -409,14 +424,14 @@ for (let i = 0; i < GRID_W * GRID_H; i++) {
   recs.push({ grp, key: '', obj: null, gear: null, glow: null });
 }
 
-function cellKey(c) {
-  if (c.k === 'band') return 'band' + c.d;
+function cellKey(c, i) {
+  if (c.k === 'band') return 'band' + c.d + ':' + feedSide(g, i);
   if (c.k === 'quelle') return 'quelle' + c.res;
   if (c.k === 'lager') return 'lager' + Object.values(c.stock).reduce((a, b) => a + b, 0);
   return c.k;
 }
 
-function buildObj(c, rec) {
+function buildObj(c, rec, i) {
   const grp = new THREE.Group();
   const box = (w, h, d, material, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -440,9 +455,28 @@ function buildObj(c, rec) {
   switch (c.k) {
     case 'band': {
       box(0.96, 0.1, 0.96, mat(0x2b3138), 0, 0.05, 0);
-      const belt = box(0.8, 0.04, 0.8, beltMat, 0, 0.12, 0);
-      belt.rotation.y = Math.atan2(-DIRS[c.d][1], DIRS[c.d][0]);
-      belt.castShadow = false;
+      const k = feedSide(g, i);
+      if (k < 0) {
+        const belt = box(0.8, 0.04, 0.8, beltMat, 0, 0.12, 0);
+        belt.rotation.y = Math.atan2(-DIRS[c.d][1], DIRS[c.d][0]);
+        belt.castShadow = false;
+      } else {
+        // Kurve: Viertelkreis vom Einlass zum Auslass, Drehpunkt an der Ecke
+        const E = { x: DIRS[k][0] * 0.5, z: DIRS[k][1] * 0.5 };
+        const X = { x: DIRS[c.d][0] * 0.5, z: DIRS[c.d][1] * 0.5 };
+        const P = { x: E.x + X.x, z: E.z + X.z };
+        const a1 = Math.atan2(-(E.z - P.z), E.x - P.x);
+        const a2 = Math.atan2(-(X.z - P.z), X.x - P.x);
+        let diff = a2 - a1;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        while (diff <= -Math.PI) diff += 2 * Math.PI;
+        const curve = new THREE.Mesh(
+          new THREE.RingGeometry(0.1, 0.9, 16, 1, diff >= 0 ? a1 : a2, Math.abs(diff)), beltMat);
+        curve.rotation.x = -Math.PI / 2;
+        curve.position.set(P.x, 0.12, P.z);
+        curve.receiveShadow = true;
+        grp.add(curve);
+      }
       break;
     }
     case 'quelle': {
@@ -561,12 +595,12 @@ function updateMachineHud(c, rec) {
 function syncCell(i) {
   const rec = recs[i];
   const c = g.cells[i];
-  const key = cellKey(c);
+  const key = cellKey(c, i);
   if (rec.key === key) return;
   if (rec.obj) rec.grp.remove(rec.obj);
   rec.obj = null; rec.gear = null; rec.glow = null; rec.bar = null;
   if (c.k !== 'leer') {
-    rec.obj = buildObj(c, rec);
+    rec.obj = buildObj(c, rec, i);
     rec.grp.add(rec.obj);
   }
   rec.key = key;
@@ -646,37 +680,143 @@ function updateCamera() {
   camera.bottom = -zoom;
   camera.updateProjectionMatrix();
   const th = Math.PI / 4 + camRot * Math.PI / 2;
-  camera.position.set(CX + Math.sin(th) * 20, 16, CZ + Math.cos(th) * 20);
-  camera.lookAt(CX, 0, CZ);
+  const TX = CX + panX, TZ = CZ + panZ;
+  camera.position.set(TX + Math.sin(th) * 20, 16, TZ + Math.cos(th) * 20);
+  camera.lookAt(TX, 0, TZ);
 }
 
 // Eingabe
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-let downX = 0, downY = 0;
-renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 5) return;
-  pick(e);
+renderer.domElement.style.touchAction = 'none';
+const ptrs = new Map();
+let mode = null;            // 'line' | 'pan' | 'pinch' | null
+let line = [];
+let lineWasBand = false;
+let moved = 0;
+let pinchD = 0;
+
+function cellAt(e) {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(recs.map(r => r.grp), true)[0];
+  if (!hit) return -1;
+  let o = hit.object;
+  while (o && o.userData.i === undefined) o = o.parent;
+  return o ? o.userData.i : -1;
+}
+
+function syncArea(i) {
+  syncCell(i);
+  for (const j of neighbors(g, i)) syncCell(j);
+  syncForklifts();
+  updateHud();
+}
+
+// Band-Linie: jede Zelle zeigt zur nächsten, so entstehen Ecken von selbst
+function extendLine(i) {
+  const prev = line[line.length - 1];
+  if (i === prev) return;
+  if (line.length > 1 && i === line[line.length - 2]) { line.pop(); return; }
+  if (!adjacent(g, prev, i)) return;
+  const pc = g.cells[prev];
+  if (pc.k !== 'band') return;
+  const c = g.cells[i];
+  if (c.k === 'leer') { if (!place(g, i, 'band', dirTool)) return; }
+  else if (c.k !== 'band') return;
+  let dir = 0;
+  for (let d = 0; d < 4; d++) if (nb(g, prev, d) === i) dir = d;
+  pc.d = dir;
+  line.push(i);
+  syncArea(prev);
+  syncArea(i);
+}
+
+function panBy(dx, dy) {
+  const th = Math.PI / 4 + camRot * Math.PI / 2;
+  const k = (2 * zoom) / window.innerHeight;
+  const rx = Math.cos(th), rz = -Math.sin(th);   // Bildschirm nach rechts
+  const tx = Math.sin(th), tz = Math.cos(th);    // zum Betrachter hin
+  const wx = dx * k * rx + (dy * k / 0.63) * tx;
+  const wz = dx * k * rz + (dy * k / 0.63) * tz;
+  panX = Math.max(-10, Math.min(10, panX - wx));
+  panZ = Math.max(-10, Math.min(10, panZ - wz));
+}
+
+function pinchDist() {
+  const [a, b] = [...ptrs.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  renderer.domElement.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { mode = 'pinch'; pinchD = pinchDist(); return; }
+  moved = 0;
+  if (panMode || tool !== 'band') { mode = 'pan'; return; }
+  const i = cellAt(e);
+  if (i < 0) { mode = 'pan'; return; }
+  const c = g.cells[i];
+  if (c.k === 'leer') {
+    if (!place(g, i, 'band', dirTool)) return;
+    lineWasBand = false;
+  } else if (c.k === 'band') {
+    lineWasBand = true;
+  } else return;
+  mode = 'line';
+  line = [i];
+  syncArea(i);
 });
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'pinch' && ptrs.size === 2) {
+    const d = pinchDist();
+    zoom = Math.min(14, Math.max(4, zoom * pinchD / d));
+    pinchD = d;
+    panBy(dx * 0.5, dy * 0.5);
+  } else if (mode === 'pan') {
+    panBy(dx, dy);
+  } else if (mode === 'line') {
+    const i = cellAt(e);
+    if (i >= 0) extendLine(i);
+  }
+});
+
+function endPointer(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size > 0) return;
+  if (mode === 'line') {
+    if (line.length === 1 && lineWasBand && moved < 6) {
+      place(g, line[0], 'band');        // Antippen dreht ein bestehendes Band
+      syncArea(line[0]);
+    }
+  } else if (mode === 'pan' && tool !== 'band' && !panMode && moved < 6) {
+    pick(e);
+  }
+  mode = null;
+  line = [];
+  updateHud();
+}
+renderer.domElement.addEventListener('pointerup', endPointer);
+renderer.domElement.addEventListener('pointercancel', endPointer);
+
 renderer.domElement.addEventListener('wheel', (e) => {
   e.preventDefault();
   zoom = Math.min(14, Math.max(4, zoom * (1 + e.deltaY * 0.001)));
 }, { passive: false });
 
 function pick(e) {
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(recs.map(r => r.grp), true)[0];
-  if (!hit) return;
-  let o = hit.object;
-  while (o && o.userData.i === undefined) o = o.parent;
-  if (!o) return;
-  if (place(g, o.userData.i, tool, dirTool)) {
-    syncCell(o.userData.i);
-    syncForklifts();
-    updateHud();
+  const i = cellAt(e);
+  if (i < 0) return;
+  if (place(g, i, tool, dirTool)) {
+    syncArea(i);
   }
 }
 
@@ -697,6 +837,7 @@ function updateHud() {
     ' · Takt ' + g.ticks + (paused ? ' (Pause)' : '');
   document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
   document.getElementById('dirBtn').textContent = 'Richtung: ' + ARROWS[dirTool];
+  document.getElementById('panBtn').classList.toggle('on', panMode);
   document.getElementById('pause').textContent = paused ? 'Weiter' : 'Pause';
   document.getElementById('pause').classList.toggle('on', paused);
   document.getElementById('speed').textContent = 'Tempo ' + speed + 'x';
@@ -708,6 +849,7 @@ document.querySelectorAll('#tools button').forEach(b =>
   b.addEventListener('click', () => { tool = b.dataset.tool; updateHud(); }));
 document.getElementById('dirBtn').addEventListener('click', () => { dirTool = (dirTool + 1) % 4; updateHud(); });
 document.getElementById('camL').addEventListener('click', () => { camRot = (camRot + 3) % 4; });
+document.getElementById('panBtn').addEventListener('click', () => { panMode = !panMode; updateHud(); });
 document.getElementById('camR').addEventListener('click', () => { camRot = (camRot + 1) % 4; });
 document.getElementById('pause').addEventListener('click', togglePause);
 document.getElementById('speed').addEventListener('click', () => {

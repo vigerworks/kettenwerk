@@ -108,6 +108,16 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fai
   ok(!place(g, 6, 'versand'), 'Auf einem Gebäude wird nicht doppelt gebaut');
 }
 
+// 11. Eckstück: Band, das quer von einem Nachbarband gespeist wird
+{
+  const g = makeGrid(4, 3);
+  place(g, 0, 'band', 0);            // zeigt nach rechts
+  place(g, 1, 'band', 1);            // zeigt nach unten: Ecke
+  ok(feedSide(g, 1) === 2, 'Abbiegendes Band wird von links als Ecke erkannt');
+  g.cells[1].d = 0;
+  ok(feedSide(g, 1) === -1, 'Gerade fortgesetztes Band ist keine Ecke');
+}
+
 // 10. Levels sind konsistent
 ok(LEVELS.length === 3 && LEVELS.every(l => l.goals.length > 0), 'Drei Aufträge mit Zielen');
 
