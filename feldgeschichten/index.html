@@ -3,21 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feldgeschichten (Entwurf, Paket 1)</title>
-<meta name="claude:search" content="Feldgeschichten ist ein 3D-Hofspiel im Browser nach Art von FarmVille: Man dreht und zoomt eine Kamera über ein Gelände, pflügt Felder und sät darauf. Die Grafik besteht aus schlichten, bunten Low-Poly-Formen.">
+<title>Feldgeschichten (Entwurf, Paket 1b)</title>
+<meta name="claude:search" content="Feldgeschichten ist ein 3D-Hofspiel im Browser nach Art von FarmVille: Man dreht und zoomt eine Kamera über ein realistisch gestaltetes Gelände, pflügt Äcker, sät und stellt Gebäude wie Scheune, Hühnerstall und Silo auf. Die Grafik ist schlicht und erdig gehalten.">
 <style>
   html, body { margin:0; height:100%; overflow:hidden; background:#bfe6ff; font-family: system-ui, sans-serif; }
   canvas { display:block; }
-  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.85); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.5; max-width:340px; }
+  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.9); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.5; max-width:360px; }
   #hud b { font-size:16px; }
-  #hint { color:#56697a; font-size:12px; }
+  #hud .muted { color:#56697a; font-size:12px; }
+  #modes { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+  #modes button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:6px 9px; font-size:13px; cursor:pointer; }
+  #modes button.on { background:#3f8f5a; color:#fff; }
 </style>
 </head>
 <body>
 <div id="hud">
-  <b>Feldgeschichten</b> <span style="color:#56697a">· Paket 1</span><br>
-  <span id="stats"></span><br>
-  <span id="hint">Feld anklicken: pflügen, dann säen. Ziehen dreht die Kamera, Mausrad zoomt.</span>
+  <b>Feldgeschichten</b> <span class="muted">· Paket 1b</span><br>
+  <span id="stats"></span>
+  <div id="modes">
+    <button data-mode="boden">Boden</button>
+    <button data-mode="scheune">Scheune</button>
+    <button data-mode="huehner">Hühnerstall</button>
+    <button data-mode="silo">Silo</button>
+    <button data-mode="abriss">Abriss</button>
+  </div>
+  <span class="muted">Boden: Gras → Acker → Saat. Gebäude nur auf Gras. Ziehen dreht die Kamera, Mausrad zoomt.</span>
 </div>
 
 <script type="importmap">
@@ -29,11 +39,12 @@ import * as THREE from 'three';
 
 // CORE-START
 // Reine Hof-Logik ohne DOM und ohne Three.js, damit sie getestet werden kann.
-const TILE_ORDER = ['gras', 'acker', 'saat'];
+const GROUND_ORDER = ['gras', 'acker', 'saat'];
+const BUILDINGS = ['scheune', 'huehner', 'silo'];
 
 function makeFarm(w = 10, h = 10) {
   const tiles = [];
-  for (let i = 0; i < w * h; i++) tiles.push('gras');
+  for (let i = 0; i < w * h; i++) tiles.push({ g: 'gras', b: null });
   return { w, h, tiles };
 }
 
@@ -42,60 +53,173 @@ function tileAt(farm, x, y) {
   return y * farm.w + x;
 }
 
-// Klick schaltet ein Feld weiter: Gras -> Acker (gepflügt) -> Saat -> Gras.
-function cycleTile(farm, i) {
+// Klick auf den Boden schaltet weiter: Gras -> Acker -> Saat -> Gras.
+// Auf einem Feld mit Gebäude geht das nicht.
+function cycleGround(farm, i) {
   if (i < 0 || i >= farm.tiles.length) return false;
-  const k = TILE_ORDER.indexOf(farm.tiles[i]);
-  farm.tiles[i] = TILE_ORDER[(k + 1) % TILE_ORDER.length];
+  const t = farm.tiles[i];
+  if (t.b !== null) return false;
+  const k = GROUND_ORDER.indexOf(t.g);
+  t.g = GROUND_ORDER[(k + 1) % GROUND_ORDER.length];
   return true;
 }
 
-function countTiles(farm, kind) {
-  return farm.tiles.filter(t => t === kind).length;
+// Gebäude gehen nur auf freies Gras.
+function placeBuilding(farm, i, kind) {
+  if (i < 0 || i >= farm.tiles.length) return false;
+  if (!BUILDINGS.includes(kind)) return false;
+  const t = farm.tiles[i];
+  if (t.g !== 'gras' || t.b !== null) return false;
+  t.b = kind;
+  return true;
+}
+
+function removeBuilding(farm, i) {
+  if (i < 0 || i >= farm.tiles.length) return false;
+  const t = farm.tiles[i];
+  if (t.b === null) return false;
+  t.b = null;
+  return true;
+}
+
+function countGround(farm, g) {
+  return farm.tiles.filter(t => t.g === g).length;
+}
+
+function countBuildings(farm, kind) {
+  return farm.tiles.filter(t => t.b === kind).length;
 }
 // CORE-END
 
 // ---------- Darstellung ----------
 const farm = makeFarm(10, 10);
-const COLORS = { gras: 0x7cc26a, acker: 0x8a5a2b, saat: 0x6b4a24 };
+let mode = 'boden';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe6ff);
+scene.fog = new THREE.Fog(0xbfe6ff, 22, 45);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556644, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x5a4a32, 0.9));
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);
 sun.position.set(6, 12, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
 scene.add(sun);
 
-// Kacheln: jede Kachel ist ein Quader, der Pflanzen-Kegel kommt bei Saat dazu.
-const tileMeshes = [];
-const geo = new THREE.BoxGeometry(0.94, 0.2, 0.94);
-const plantGeo = new THREE.ConeGeometry(0.28, 0.5, 6);
-const plantMat = new THREE.MeshLambertMaterial({ color: 0x3f9a3a });
+// Ackerfurchen als Textur, auf dem Acker und der Saat verwendet
+function makeFurrowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6b4a2b';
+  g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 16) {
+    g.fillStyle = '#4c331d';
+    g.fillRect(0, y, 128, 7);
+    g.fillStyle = '#7d5a35';
+    g.fillRect(0, y + 7, 128, 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const furrowTex = makeFurrowTexture();
+
+const matWood = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
+
+// Gebäude: einfache, aber erkennbare Formen aus Quadern, Prismen und Zylindern
+function makeBuilding(kind) {
+  const g = new THREE.Group();
+  const add = (geo, mat, x, y, z, rotY = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.y = rotY;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  // Dreieck-Prisma als Giebeldach, Firstlinie entlang Z
+  const roofGeo = (halfW, height, depth) => {
+    const s = new THREE.Shape();
+    s.moveTo(-halfW, 0); s.lineTo(halfW, 0); s.lineTo(0, height); s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+    geo.translate(0, 0, -depth / 2);
+    return geo;
+  };
+
+  if (kind === 'scheune') {
+    add(new THREE.BoxGeometry(0.62, 0.45, 0.62), matWood(0xa23b2c), 0, 0.225, 0);
+    add(roofGeo(0.4, 0.28, 0.66), matWood(0x4a3428), 0, 0.45, 0);
+    add(new THREE.BoxGeometry(0.2, 0.26, 0.02), matWood(0x3a2a1e), 0, 0.13, 0.32);
+  } else if (kind === 'huehner') {
+    add(new THREE.BoxGeometry(0.42, 0.3, 0.42), matWood(0xc4955a), 0, 0.15, 0);
+    add(roofGeo(0.27, 0.16, 0.48), matWood(0x7a4e2d), 0, 0.3, 0);
+    add(new THREE.BoxGeometry(0.12, 0.14, 0.02), matWood(0x3a2a1e), 0, 0.1, 0.22);
+  } else if (kind === 'silo') {
+    add(new THREE.CylinderGeometry(0.22, 0.22, 0.7, 16), matWood(0xd6d6cf), 0, 0.35, 0);
+    add(new THREE.SphereGeometry(0.22, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), matWood(0xb8b8b0), 0, 0.7, 0);
+  }
+  return g;
+}
+
+// Jede Kachel ist eine Gruppe mit Boden, Pflanze und Gebäude
+const tileObjs = [];
+const groundGeo = new THREE.BoxGeometry(0.98, 0.2, 0.98);
+const plantGeo = new THREE.ConeGeometry(0.2, 0.36, 6);
+const plantMat = new THREE.MeshStandardMaterial({ color: 0x3f9a3a, roughness: 0.7 });
 for (let i = 0; i < farm.tiles.length; i++) {
   const x = i % farm.w, y = Math.floor(i / farm.w);
-  const mat = new THREE.MeshLambertMaterial({ color: COLORS.gras });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(x, -0.1, y);
-  mesh.userData.i = i;
-  scene.add(mesh);
+  const tg = new THREE.Group();
+  tg.position.set(x, 0, y);
+  tg.userData.i = i;
+
+  const mat = new THREE.MeshStandardMaterial({ color: 0x6f9e4c, roughness: 0.95 });
+  const ground = new THREE.Mesh(groundGeo, mat);
+  ground.position.y = -0.1;
+  ground.receiveShadow = true;
+  ground.userData.i = i;
+  tg.add(ground);
+
   const plant = new THREE.Mesh(plantGeo, plantMat);
-  plant.position.set(x, 0.35, y);
+  plant.position.y = 0.28;
+  plant.castShadow = true;
   plant.visible = false;
-  scene.add(plant);
-  tileMeshes.push({ mesh, mat, plant });
+  tg.add(plant);
+
+  scene.add(tg);
+  tileObjs.push({ group: tg, ground, mat, plant, building: null, buildingKind: null });
 }
 
 function renderTile(i) {
-  const t = tileMeshes[i];
-  t.mat.color.setHex(COLORS[farm.tiles[i]]);
-  t.plant.visible = farm.tiles[i] === 'saat';
+  const t = tileObjs[i];
+  const tile = farm.tiles[i];
+  const hash = ((i * 9301 + 49297) % 233280) / 233280;
+  if (tile.g === 'gras') {
+    t.mat.map = null;
+    t.mat.color.setHSL(0.25 + (hash - 0.5) * 0.03, 0.45, 0.4 + (hash - 0.5) * 0.06);
+  } else {
+    t.mat.map = furrowTex;
+    t.mat.color.setHex(tile.g === 'saat' ? 0x8a7a5a : 0xffffff);
+  }
+  t.mat.needsUpdate = true;
+  t.plant.visible = tile.g === 'saat';
+
+  if (t.building) { t.group.remove(t.building); t.building = null; }
+  if (tile.b) {
+    t.building = makeBuilding(tile.b);
+    t.building.traverse(o => { if (o.isMesh) o.userData.i = i; });
+    t.group.add(t.building);
+  }
 }
 
 // Kamera als Kugelkoordinaten um die Mitte des Hofs
@@ -142,18 +266,33 @@ function pick(e) {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(tileMeshes.map(t => t.mesh))[0];
+  const hit = raycaster.intersectObjects(tileObjs.map(t => t.group), true)[0];
   if (!hit) return;
-  const i = hit.object.userData.i;
-  cycleTile(farm, i);
+  let o = hit.object;
+  while (o && o.userData.i === undefined) o = o.parent;
+  if (!o) return;
+  const i = o.userData.i;
+
+  if (mode === 'boden') cycleGround(farm, i);
+  else if (mode === 'abriss') removeBuilding(farm, i);
+  else placeBuilding(farm, i, mode);
+
   renderTile(i);
   updateHud();
 }
 
 function updateHud() {
   document.getElementById('stats').textContent =
-    'Acker: ' + countTiles(farm, 'acker') + ' · Saat: ' + countTiles(farm, 'saat');
+    'Acker: ' + countGround(farm, 'acker') + ' · Saat: ' + countGround(farm, 'saat') +
+    ' · Scheune: ' + countBuildings(farm, 'scheune') +
+    ' · Hühnerstall: ' + countBuildings(farm, 'huehner') +
+    ' · Silo: ' + countBuildings(farm, 'silo');
+  document.querySelectorAll('#modes button').forEach(b =>
+    b.classList.toggle('on', b.dataset.mode === mode));
 }
+
+document.querySelectorAll('#modes button').forEach(b =>
+  b.addEventListener('click', () => { mode = b.dataset.mode; updateHud(); }));
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -161,6 +300,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+for (let i = 0; i < farm.tiles.length; i++) renderTile(i);
 updateHud();
 function loop() {
   updateCamera();
