@@ -127,6 +127,7 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fai
   place(h, 0, 'band', 0);
   ok(autoDir(h, 1) === 0, 'Band hinter einem Band folgt der Linie');
   ok(autoDir(makeGrid(4, 3), 5) === null, 'Ohne Nachbarn keine Vorgabe');
+  ok(autoDir(g, 1, 0, true) === null, 'Rückrichtung in die Linie wird vermieden');
 }
 
 // 13. Gebäude zieht Bänder mit offenem Ende zu sich, von Hand gewählte bleiben

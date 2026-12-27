@@ -123,17 +123,27 @@ function feedSide(g, i) {
 }
 // Gebäude, in die Ware geliefert werden kann
 const ACCEPTS_BUILD = ['saege', 'schmelze', 'montage', 'versand'];
-// Automatische Richtung für ein neues Band: zum Gebäude daneben, sonst der Linie folgen (null = keine Vorgabe)
-function autoDir(g, i) {
-  for (let d = 0; d < 4; d++) {
-    const j = nb(g, i, d);
-    if (j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) return d;
-  }
-  for (let k = 0; k < 4; k++) {
-    const j = nb(g, i, k);
-    if (j >= 0 && g.cells[j].k === 'band' && g.cells[j].d === (k + 2) % 4) return (k + 2) % 4;
-  }
-  return null;
+// Automatische Richtung für ein neues Band (null = keine Vorgabe).
+// avoid: Richtung, die nicht gewählt werden darf (zurück in die Linie).
+// buildFirst: bei Linienende zuerst zum Gebäude, sonst zuerst der Linie folgen.
+function autoDir(g, i, avoid = -1, buildFirst = false) {
+  const toBuild = () => {
+    for (let d = 0; d < 4; d++) {
+      const j = nb(g, i, d);
+      if (d !== avoid && j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) return d;
+    }
+    return null;
+  };
+  const toLine = () => {
+    for (let k = 0; k < 4; k++) {
+      const j = nb(g, i, k);
+      const out = (k + 2) % 4;
+      if (j >= 0 && g.cells[j].k === 'band' && g.cells[j].d === out && out !== avoid) return out;
+    }
+    return null;
+  };
+  if (buildFirst) return toBuild() ?? toLine();
+  return toLine() ?? toBuild();
 }
 // Ein neu gebautes Gebäude zieht Bänder mit offenem Ende zu sich, außer die Richtung wurde von Hand gewählt
 function realign(g, i) {
@@ -751,10 +761,13 @@ function extendLine(i) {
   const pc = g.cells[prev];
   if (pc.k !== 'band') return;
   const c = g.cells[i];
-  if (c.k === 'leer') { if (!place(g, i, 'band', autoDir(g, i) ?? dirTool)) return; }
+  let back = -1, dir = 0;
+  for (let d = 0; d < 4; d++) {
+    if (nb(g, prev, d) === i) dir = d;
+    if (nb(g, i, d) === prev) back = d;
+  }
+  if (c.k === 'leer') { if (!place(g, i, 'band', autoDir(g, i, back, true) ?? dirTool)) return; }
   else if (c.k !== 'band') return;
-  let dir = 0;
-  for (let d = 0; d < 4; d++) if (nb(g, prev, d) === i) dir = d;
   pc.d = dir;
   pc.manual = true;
   line.push(i);
