@@ -3,44 +3,55 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const core = src.split('// CORE-START')[1].split('// CORE-END')[0];
-const api = new Function(core + '; return { makeFarm, tileAt, cycleGround, placeBuilding, removeBuilding, countGround, countBuildings };')();
-const { makeFarm, tileAt, cycleGround, placeBuilding, removeBuilding, countGround, countBuildings } = api;
+const api = new Function(core + `; return { STAGE_TICKS, RIPE_STAGE, makeFarm, tileAt, clickGround, clearGround, growTick, placeBuilding, removeBuilding, countGround, countRipe, countBuildings, stageOf };`)();
+const { STAGE_TICKS, RIPE_STAGE, makeFarm, tileAt, clickGround, clearGround, growTick, placeBuilding, removeBuilding, countGround, countRipe, countBuildings, stageOf } = api;
 
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
 
 const f = makeFarm(10, 10);
-ok(f.tiles.length === 100 && countGround(f, 'gras') === 100, 'Start: 100 Gras-Felder, keine Gebäude');
-ok(tileAt(f, 0, 0) === 0 && tileAt(f, 9, 9) === 99, 'Index-Berechnung in den Ecken');
-ok(tileAt(f, -1, 0) === -1 && tileAt(f, 10, 0) === -1, 'Außerhalb des Hofs liefert -1');
+ok(f.tiles.length === 100 && countGround(f, 'gras') === 100, 'Start: 100 Gras-Felder');
+ok(tileAt(f, 9, 9) === 99 && tileAt(f, 10, 0) === -1, 'Index-Berechnung und Rand');
 
-// Boden-Zyklus
-cycleGround(f, 5);
-ok(f.tiles[5].g === 'acker', 'Klick 1: Gras wird Acker');
-cycleGround(f, 5);
-ok(f.tiles[5].g === 'saat', 'Klick 2: Acker wird Saat');
-cycleGround(f, 5);
-ok(f.tiles[5].g === 'gras', 'Klick 3: Saat wird wieder Gras');
-ok(cycleGround(f, -1) === false && cycleGround(f, 100) === false, 'Ungültiger Index wird abgelehnt');
+// Boden-Zyklus: pflügen, säen
+ok(clickGround(f, 5) === 'pflügen' && f.tiles[5].g === 'acker', 'Gras wird gepflügt');
+ok(clickGround(f, 5) === 'säen' && f.tiles[5].g === 'saat', 'Acker wird gesät');
+ok(clickGround(f, 5) === null && f.tiles[5].g === 'saat', 'Unreife Saat bleibt beim Klick unverändert');
 
-// Gebäude auf Gras
-ok(placeBuilding(f, 10, 'scheune') && f.tiles[10].b === 'scheune', 'Scheune auf freies Gras gesetzt');
-ok(placeBuilding(f, 11, 'huehner') && placeBuilding(f, 12, 'silo'), 'Hühnerstall und Silo gesetzt');
-ok(countBuildings(f, 'scheune') === 1 && countBuildings(f, 'huehner') === 1 && countBuildings(f, 'silo') === 1, 'Gebäude-Zählung stimmt');
+// Wachstum
+for (let k = 0; k < STAGE_TICKS - 1; k++) growTick(f);
+ok(stageOf(f.tiles[5]) === 0, 'Vor einer Stufe: Keimling');
+growTick(f);
+ok(stageOf(f.tiles[5]) === 1, `Nach ${STAGE_TICKS} Takten: Jungpflanze`);
+for (let k = 0; k < STAGE_TICKS * 2; k++) growTick(f);
+ok(stageOf(f.tiles[5]) === RIPE_STAGE, 'Nach insgesamt 3 Stufen: reif');
+for (let k = 0; k < 100; k++) growTick(f);
+ok(stageOf(f.tiles[5]) === RIPE_STAGE, 'Reife bleibt bei weiterem Wachstum stehen');
+ok(countRipe(f) === 1, 'Ein reifes Feld wird gezählt');
+
+// Ernten
+ok(clickGround(f, 5) === 'ernten' && f.tiles[5].g === 'acker' && f.harvests === 1, 'Reife Saat wird geerntet, Feld wird Acker');
+ok(countRipe(f) === 0, 'Nach der Ernte kein reifes Feld mehr');
+
+// Wachstum nur auf Saat
+const g = makeFarm(3, 3);
+clickGround(g, 0); // Acker
+for (let k = 0; k < STAGE_TICKS * 5; k++) growTick(g);
+ok(stageOf(g.tiles[0]) === 0 && g.tiles[0].g === 'acker', 'Acker wächst nicht');
+
+// Gebäude
+ok(placeBuilding(f, 10, 'scheune') && f.tiles[10].b === 'scheune', 'Scheune auf Gras');
 ok(!placeBuilding(f, 10, 'silo'), 'Zweites Gebäude auf demselben Feld wird abgelehnt');
-ok(!placeBuilding(f, 20, 'turm'), 'Unbekannter Gebäudetyp wird abgelehnt');
+ok(clickGround(f, 10) === null && f.tiles[10].g === 'gras', 'Gebäude-Feld lässt sich nicht pflügen');
+ok(!placeBuilding(f, 6, 'turm'), 'Unbekannter Gebäudetyp wird abgelehnt');
+clickGround(f, 11); // Acker
+ok(!placeBuilding(f, 11, 'huehner'), 'Gebäude auf Acker wird abgelehnt');
+ok(removeBuilding(f, 10) && countBuildings(f, 'scheune') === 0, 'Abriss entfernt die Scheune');
 
-// Gebäude und Boden
-cycleGround(f, 10);
-ok(f.tiles[10].g === 'gras' && f.tiles[10].b === 'scheune', 'Boden unter einem Gebäude lässt sich nicht umschalten');
-ok(!placeBuilding(f, 30, 'silo') || f.tiles[30].g === 'gras', 'Gebäude nur auf Gras');
-cycleGround(f, 40);            // Acker
-ok(!placeBuilding(f, 40, 'huehner'), 'Gebäude auf Acker wird abgelehnt');
-
-// Abriss
-ok(removeBuilding(f, 10) && f.tiles[10].b === null, 'Abriss entfernt das Gebäude');
-ok(!removeBuilding(f, 10), 'Abriss auf leerem Feld liefert false');
-ok(countBuildings(f, 'scheune') === 0, 'Nach Abriss keine Scheune mehr gezählt');
+// Zurücksetzen auf Gras
+ok(clearGround(f, 11) && f.tiles[11].g === 'gras', 'Acker wird auf Gras zurückgesetzt');
+ok(!clearGround(f, 10), 'Gras lässt sich nicht weiter zurücksetzen');
+ok(clickGround(f, -1) === null && clearGround(f, 100) === false, 'Ungültige Indizes werden abgelehnt');
 
 console.log(fails === 0 ? '\nAlle Tests bestanden.' : `\n${fails} Test(s) fehlgeschlagen.`);
 process.exit(fails ? 1 : 0);

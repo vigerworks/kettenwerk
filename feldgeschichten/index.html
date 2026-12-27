@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feldgeschichten (Entwurf, Paket 1b)</title>
-<meta name="claude:search" content="Feldgeschichten ist ein 3D-Hofspiel im Browser nach Art von FarmVille: Man dreht und zoomt eine Kamera über ein realistisch gestaltetes Gelände, pflügt Äcker, sät und stellt Gebäude wie Scheune, Hühnerstall und Silo auf. Die Grafik ist schlicht und erdig gehalten.">
+<title>Feldgeschichten (Entwurf, Paket 2)</title>
+<meta name="claude:search" content="Feldgeschichten ist ein 3D-Hofspiel im Browser nach Art von FarmVille: Man dreht und zoomt eine Kamera über ein realistisch gestaltetes Gelände, pflügt Äcker, sät Getreide, erntet es und stellt Gebäude wie Scheune, Hühnerstall und Silo auf. Die Pflanzen wachsen nur, während man spielt.">
 <style>
   html, body { margin:0; height:100%; overflow:hidden; background:#bfe6ff; font-family: system-ui, sans-serif; }
   canvas { display:block; }
-  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.9); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.5; max-width:360px; }
+  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.9); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.5; max-width:380px; }
   #hud b { font-size:16px; }
   #hud .muted { color:#56697a; font-size:12px; }
   #modes { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
@@ -18,8 +18,9 @@
 </head>
 <body>
 <div id="hud">
-  <b>Feldgeschichten</b> <span class="muted">· Paket 1b</span><br>
-  <span id="stats"></span>
+  <b>Feldgeschichten</b> <span class="muted">· Paket 2</span><br>
+  <span id="stats"></span><br>
+  <span id="ernte"></span>
   <div id="modes">
     <button data-mode="boden">Boden</button>
     <button data-mode="scheune">Scheune</button>
@@ -27,7 +28,7 @@
     <button data-mode="silo">Silo</button>
     <button data-mode="abriss">Abriss</button>
   </div>
-  <span class="muted">Boden: Gras → Acker → Saat. Gebäude nur auf Gras. Ziehen dreht die Kamera, Mausrad zoomt.</span>
+  <span class="muted">Boden: Gras → Acker → säen. Reifes Getreide anklicken erntet es. Abriss entfernt Gebäude oder setzt Boden auf Gras zurück. Wachstum läuft nur, solange das Spiel offen und sichtbar ist.</span>
 </div>
 
 <script type="importmap">
@@ -39,13 +40,14 @@ import * as THREE from 'three';
 
 // CORE-START
 // Reine Hof-Logik ohne DOM und ohne Three.js, damit sie getestet werden kann.
-const GROUND_ORDER = ['gras', 'acker', 'saat'];
 const BUILDINGS = ['scheune', 'huehner', 'silo'];
+const STAGE_TICKS = 20;   // Sekunden Spielzeit je Wachstumsstufe
+const RIPE_STAGE = 3;     // Stufen 0 bis 3, ab 3 ist das Getreide reif
 
 function makeFarm(w = 10, h = 10) {
   const tiles = [];
-  for (let i = 0; i < w * h; i++) tiles.push({ g: 'gras', b: null });
-  return { w, h, tiles };
+  for (let i = 0; i < w * h; i++) tiles.push({ g: 'gras', b: null, age: 0 });
+  return { w, h, tiles, harvests: 0 };
 }
 
 function tileAt(farm, x, y) {
@@ -53,15 +55,49 @@ function tileAt(farm, x, y) {
   return y * farm.w + x;
 }
 
-// Klick auf den Boden schaltet weiter: Gras -> Acker -> Saat -> Gras.
-// Auf einem Feld mit Gebäude geht das nicht.
-function cycleGround(farm, i) {
+function stageOf(tile) {
+  return Math.min(RIPE_STAGE, Math.floor(tile.age / STAGE_TICKS));
+}
+
+// Klick auf den Boden: Gras wird Acker, Acker wird gesät, reifes Getreide wird geerntet.
+// Unreifes Getreide bleibt unverändert. Auf einem Feld mit Gebäude geht nichts.
+// Liefert die Aktion als Text oder null, wenn nichts passiert.
+function clickGround(farm, i) {
+  if (i < 0 || i >= farm.tiles.length) return null;
+  const t = farm.tiles[i];
+  if (t.b !== null) return null;
+  if (t.g === 'gras') { t.g = 'acker'; return 'pflügen'; }
+  if (t.g === 'acker') { t.g = 'saat'; t.age = 0; return 'säen'; }
+  if (t.g === 'saat' && stageOf(t) === RIPE_STAGE) {
+    t.g = 'acker';
+    t.age = 0;
+    farm.harvests++;
+    return 'ernten';
+  }
+  return null;
+}
+
+// Setzt ein Acker- oder Saatfeld auf Gras zurück, ohne Gebäude.
+function clearGround(farm, i) {
   if (i < 0 || i >= farm.tiles.length) return false;
   const t = farm.tiles[i];
-  if (t.b !== null) return false;
-  const k = GROUND_ORDER.indexOf(t.g);
-  t.g = GROUND_ORDER[(k + 1) % GROUND_ORDER.length];
+  if (t.b !== null || (t.g !== 'acker' && t.g !== 'saat')) return false;
+  t.g = 'gras';
+  t.age = 0;
   return true;
+}
+
+// Ein Wachstums-Takt (eine Sekunde Spielzeit) für alle Saatfelder.
+// Liefert die Zahl der Felder, deren Stufe sich dadurch geändert hat.
+function growTick(farm) {
+  let changed = 0;
+  for (const t of farm.tiles) {
+    if (t.g !== 'saat') continue;
+    const before = stageOf(t);
+    t.age++;
+    if (stageOf(t) !== before) changed++;
+  }
+  return changed;
 }
 
 // Gebäude gehen nur auf freies Gras.
@@ -84,6 +120,10 @@ function removeBuilding(farm, i) {
 
 function countGround(farm, g) {
   return farm.tiles.filter(t => t.g === g).length;
+}
+
+function countRipe(farm) {
+  return farm.tiles.filter(t => t.g === 'saat' && stageOf(t) === RIPE_STAGE).length;
 }
 
 function countBuildings(farm, kind) {
@@ -115,7 +155,7 @@ sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
 scene.add(sun);
 
-// Ackerfurchen als Textur, auf dem Acker und der Saat verwendet
+// Ackerfurchen als Textur, auf Acker und Saat verwendet
 function makeFurrowTexture() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
@@ -139,10 +179,9 @@ const matWood = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.
 // Gebäude: einfache, aber erkennbare Formen aus Quadern, Prismen und Zylindern
 function makeBuilding(kind) {
   const g = new THREE.Group();
-  const add = (geo, mat, x, y, z, rotY = 0) => {
+  const add = (geo, mat, x, y, z) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
-    m.rotation.y = rotY;
     m.castShadow = true;
     m.receiveShadow = true;
     g.add(m);
@@ -172,11 +211,48 @@ function makeBuilding(kind) {
   return g;
 }
 
-// Jede Kachel ist eine Gruppe mit Boden, Pflanze und Gebäude
+// Getreide: je Stufe eine Gruppe von Halmen, 3 x 3 auf dem Feld verteilt
+const CROP_STAGES = [
+  { h: 0.12, color: 0x6a9e3a, heads: false },  // Keimling
+  { h: 0.26, color: 0x4f9a35, heads: false },  // Jungpflanze
+  { h: 0.40, color: 0x9fb545, heads: false },  // Schossen
+  { h: 0.52, color: 0xd9b44a, heads: true }    // reif
+];
+const stalkGeo = new THREE.CylinderGeometry(0.012, 0.016, 1, 5);
+const headGeo = new THREE.SphereGeometry(0.035, 8, 6);
+const cropMats = CROP_STAGES.map(s => ({
+  stalk: new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.7 }),
+  head: new THREE.MeshStandardMaterial({ color: 0xe6c25a, roughness: 0.6 })
+}));
+
+function makeCrop(stage) {
+  const st = CROP_STAGES[stage];
+  const g = new THREE.Group();
+  const offsets = [-0.26, 0, 0.26];
+  for (const ox of offsets) {
+    for (const oz of offsets) {
+      const hJitter = 1 + ((ox * 7 + oz * 13) % 0.2) - 0.1;
+      const h = st.h * hJitter;
+      const stalk = new THREE.Mesh(stalkGeo, cropMats[stage].stalk);
+      stalk.scale.set(1, h, 1);
+      stalk.position.set(ox + oz * 0.05, h / 2, oz);
+      stalk.castShadow = true;
+      g.add(stalk);
+      if (st.heads) {
+        const head = new THREE.Mesh(headGeo, cropMats[stage].head);
+        head.scale.set(0.9, 1.8, 0.9);
+        head.position.set(ox + oz * 0.05, h + 0.02, oz);
+        head.castShadow = true;
+        g.add(head);
+      }
+    }
+  }
+  return g;
+}
+
+// Jede Kachel ist eine Gruppe mit Boden, Getreide und Gebäude
 const tileObjs = [];
 const groundGeo = new THREE.BoxGeometry(0.98, 0.2, 0.98);
-const plantGeo = new THREE.ConeGeometry(0.2, 0.36, 6);
-const plantMat = new THREE.MeshStandardMaterial({ color: 0x3f9a3a, roughness: 0.7 });
 for (let i = 0; i < farm.tiles.length; i++) {
   const x = i % farm.w, y = Math.floor(i / farm.w);
   const tg = new THREE.Group();
@@ -190,14 +266,8 @@ for (let i = 0; i < farm.tiles.length; i++) {
   ground.userData.i = i;
   tg.add(ground);
 
-  const plant = new THREE.Mesh(plantGeo, plantMat);
-  plant.position.y = 0.28;
-  plant.castShadow = true;
-  plant.visible = false;
-  tg.add(plant);
-
   scene.add(tg);
-  tileObjs.push({ group: tg, ground, mat, plant, building: null, buildingKind: null });
+  tileObjs.push({ group: tg, ground, mat, crop: null, cropStage: -1, building: null });
 }
 
 function renderTile(i) {
@@ -212,7 +282,17 @@ function renderTile(i) {
     t.mat.color.setHex(tile.g === 'saat' ? 0x8a7a5a : 0xffffff);
   }
   t.mat.needsUpdate = true;
-  t.plant.visible = tile.g === 'saat';
+
+  // Getreide nur neu bauen, wenn sich die Stufe ändert
+  const stage = tile.g === 'saat' ? stageOf(tile) : -1;
+  if (stage !== t.cropStage) {
+    if (t.crop) { t.group.remove(t.crop); t.crop = null; }
+    if (stage >= 0) {
+      t.crop = makeCrop(stage);
+      t.group.add(t.crop);
+    }
+    t.cropStage = stage;
+  }
 
   if (t.building) { t.group.remove(t.building); t.building = null; }
   if (tile.b) {
@@ -273,9 +353,10 @@ function pick(e) {
   if (!o) return;
   const i = o.userData.i;
 
-  if (mode === 'boden') cycleGround(farm, i);
-  else if (mode === 'abriss') removeBuilding(farm, i);
-  else placeBuilding(farm, i, mode);
+  if (mode === 'boden') clickGround(farm, i);
+  else if (mode === 'abriss') {
+    if (!removeBuilding(farm, i)) clearGround(farm, i);
+  } else placeBuilding(farm, i, mode);
 
   renderTile(i);
   updateHud();
@@ -287,6 +368,8 @@ function updateHud() {
     ' · Scheune: ' + countBuildings(farm, 'scheune') +
     ' · Hühnerstall: ' + countBuildings(farm, 'huehner') +
     ' · Silo: ' + countBuildings(farm, 'silo');
+  document.getElementById('ernte').textContent =
+    'Geerntet: ' + farm.harvests + ' · Reif und wartend: ' + countRipe(farm);
   document.querySelectorAll('#modes button').forEach(b =>
     b.classList.toggle('on', b.dataset.mode === mode));
 }
@@ -300,14 +383,35 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-for (let i = 0; i < farm.tiles.length; i++) renderTile(i);
-updateHud();
-function loop() {
+// Spielzeit: läuft nur, während die Seite offen und sichtbar ist.
+// Ein großer Sprung zwischen zwei Bildern (z. B. nach einem Tabwechsel) wird gedeckelt.
+let growAcc = 0;
+let lastFrame = performance.now();
+
+function frame(now) {
+  const dt = Math.min(now - lastFrame, 250);
+  lastFrame = now;
+  if (!document.hidden) {
+    growAcc += dt;
+    while (growAcc >= 1000) {
+      growAcc -= 1000;
+      if (growTick(farm) > 0) changedAny = true;
+    }
+  }
+  if (changedAny) {
+    for (let i = 0; i < farm.tiles.length; i++) renderTile(i);
+    updateHud();
+    changedAny = false;
+  }
   updateCamera();
   renderer.render(scene, camera);
-  requestAnimationFrame(loop);
+  requestAnimationFrame(frame);
 }
-loop();
+let changedAny = false;
+
+for (let i = 0; i < farm.tiles.length; i++) renderTile(i);
+updateHud();
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
