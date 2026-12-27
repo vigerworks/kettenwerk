@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = src.split('// CORE-START')[1].split('// CORE-END')[0];
-const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, LAGER_CAP, CAP_IN, LEVELS };`)();
-const { makeGrid, place, tick, accepts, deliver, goalsDone, LAGER_CAP, CAP_IN, LEVELS } = api;
+const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, LAGER_CAP, CAP_IN, LEVELS };`)();
+const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, LAGER_CAP, CAP_IN, LEVELS } = api;
 
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
