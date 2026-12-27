@@ -14,11 +14,15 @@
 <style>
   html, body { margin:0; height:100%; overflow:hidden; background:#c9d6df; font-family: system-ui, sans-serif; }
   canvas { display:block; }
-  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.92); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.45; max-width:420px; }
+  #hud { position:fixed; left:8px; top:8px; background:rgba(255,255,255,0.85); color:#23323d; padding:6px 10px; border-radius:8px; font-size:12px; line-height:1.4; max-width:300px; }
+  #help { display:none; }
   #hud b { font-size:16px; }
   #hud .muted { color:#56697a; font-size:12px; }
   #hud .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
-  #hud button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:6px 9px; font-size:13px; cursor:pointer; }
+  #hud button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:5px 8px; font-size:12px; cursor:pointer; }
+  #hud .bar { position:fixed; left:50%; transform:translateX(-50%); margin:0; width:max-content; max-width:calc(100vw - 16px); background:rgba(255,255,255,0.92); padding:5px; border-radius:10px; gap:4px; box-shadow:0 2px 8px rgba(0,0,0,0.12); }
+  #hud .bar1 { bottom:50px; }
+  #hud .bar2 { bottom:8px; }
   #hud button.on { background:#3f8f5a; color:#fff; }
   #win { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); background:#fff; padding:18px 24px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,0.2); text-align:center; font-size:16px; }
   #win button { margin-top:10px; background:#3f8f5a; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
@@ -30,7 +34,7 @@
   <div><b>Kettenwerk</b> <span id="lvl" class="muted"></span></div>
   <div id="goal" class="muted"></div>
   <div id="stats"></div>
-  <div class="row" id="tools">
+  <div class="row bar bar1" id="tools">
     <button data-tool="abriss">Abriss</button>
     <button data-tool="band">Band</button>
     <button data-tool="quelle_holz">Quelle Holz</button>
@@ -42,14 +46,14 @@
     <button data-tool="versand">Versand</button>
     <button data-tool="stapler">Gabelstapler</button>
   </div>
-  <div class="row">
+  <div class="row bar bar2">
     <button id="dirBtn">Richtung: →</button>
     <button id="camL">Ansicht ⟲</button>
     <button id="camR">Ansicht ⟳</button>
     <button id="pause">Pause</button>
     <button id="speed">Tempo 1x</button>
   </div>
-  <div class="muted">Werkzeug wählen, Feld anklicken. Band: R dreht die Richtung, Klick auf ein Band dreht es. Q/E drehen die Ansicht, Mausrad zoomt. Gabelstapler: Feld neben einem Lager anklicken.</div>
+  <div class="muted" id="help">Werkzeug wählen, Feld anklicken. Band: R dreht die Richtung, Klick auf ein Band dreht es. Q/E drehen die Ansicht, Mausrad zoomt. Gabelstapler: Feld neben einem Lager anklicken.</div>
 </div>
 <div id="win" class="hidden">
   <b>Auftrag erfüllt!</b><br>
