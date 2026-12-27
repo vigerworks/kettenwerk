@@ -1,13 +1,6 @@
-# Kettenwerk
+# Kettenwerk-Repo
 
-Fabrik-Puzzle im Browser (Casual Game, ohne Zeitdruck). Arbeitstitel.
-
-- `index.html`: das Spiel, eine Datei ohne Abhängigkeiten
-- `tests/core.test.js`: Tests der Spiellogik
-
-Start: `index.html` im Browser öffnen. Tests: `node tests/core.test.js`
-
-Konzept und Arbeitspakete: siehe Abschnitt "Arbeitspakete" im Projekt-Dokument. Stand: Paket 1 (Grundgerüst).
+Dieses Repo enthält das Spiel Feldgeschichten. Das frühere Fabrik-Puzzle Kettenwerk wurde am 27.12.2026 ersetzt und entfernt; sein Code bleibt in der Git-Historie.
 
 ## Feldgeschichten (Entwurf, Paket 1)
 
