@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kettenwerk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#3f8f5a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Kettenwerk ist ein isometrisches Produktionsspiel im Browser: Rohwaren wie Holz und Erz laufen über Förderbänder durch Sägen und Schmelzen zu Fertigwaren. Gabelstapler bringen Waren aus dem Lager zu den Maschinen. Die Aufträge kennen keinen Zeitdruck.">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#c9d6df; font-family: system-ui, sans-serif; }
+  canvas { display:block; }
+  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.92); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.45; max-width:420px; }
+  #hud b { font-size:16px; }
+  #hud .muted { color:#56697a; font-size:12px; }
+  #hud .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
+  #hud button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:6px 9px; font-size:13px; cursor:pointer; }
+  #hud button.on { background:#3f8f5a; color:#fff; }
+  #win { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); background:#fff; padding:18px 24px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,0.2); text-align:center; font-size:16px; }
+  #win button { margin-top:10px; background:#3f8f5a; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div><b>Kettenwerk</b> <span id="lvl" class="muted"></span></div>
+  <div id="goal" class="muted"></div>
+  <div id="stats"></div>
+  <div class="row" id="tools">
+    <button data-tool="abriss">Abriss</button>
+    <button data-tool="band">Band</button>
+    <button data-tool="quelle_holz">Quelle Holz</button>
+    <button data-tool="quelle_erz">Quelle Erz</button>
+    <button data-tool="saege">Säge</button>
+    <button data-tool="schmelze">Schmelze</button>
+    <button data-tool="montage">Montage</button>
+    <button data-tool="lager">Lager</button>
+    <button data-tool="versand">Versand</button>
+    <button data-tool="stapler">Gabelstapler</button>
+  </div>
+  <div class="row">
+    <button id="dirBtn">Richtung: →</button>
+    <button id="camL">Ansicht ⟲</button>
+    <button id="camR">Ansicht ⟳</button>
+    <button id="pause">Pause</button>
+    <button id="speed">Tempo 1x</button>
+  </div>
+  <div class="muted">Werkzeug wählen, Feld anklicken. Band: R dreht die Richtung, Klick auf ein Band dreht es. Q/E drehen die Ansicht, Mausrad zoomt. Gabelstapler: Feld neben einem Lager anklicken.</div>
+</div>
+<div id="win" class="hidden">
+  <b>Auftrag erfüllt!</b><br>
+  <span id="winText"></span><br>
+  <button id="next">Nächster Auftrag</button>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// CORE-START
+// Reine Fabrik-Logik ohne DOM und ohne Three.js, damit sie getestet werden kann.
+const GRID_W = 12;
+const GRID_H = 10;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];  // rechts, unten, links, oben
+const CAP_IN = 2;        // Eingangspuffer je Maschine und Ware
+const CAP_OUT = 2;       // Ausgangspuffer je Maschine oder Quelle
+const LAGER_CAP = 12;    // Lagerplatz je Ware
+const QUELLE_TICKS = 2;  // Takte je Rohware
+
+const RECIPES = {
+  saege: { in: { holz: 1 }, out: 'brett', t: 2 },
+  schmelze: { in: { erz: 1 }, out: 'platte', t: 2 },
+  montage: { in: { brett: 1, platte: 1 }, out: 'regal', t: 3 }
+};
+const BUILD_KINDS = ['quelle', 'saege', 'schmelze', 'montage', 'lager', 'versand'];
+
+const LEVELS = [
+  { name: 'Erste Bretter', text: 'Liefere 6 Bretter an den Versand. Holz kommt von der Quelle, die Säge macht Bretter.', goals: [{ item: 'brett', n: 6 }] },
+  { name: 'Regale', text: 'Liefere 3 Regale. Ein Regal braucht ein Brett und eine Platte aus der Schmelze.', goals: [{ item: 'regal', n: 3 }] },
+  { name: 'Großauftrag', text: 'Liefere 8 Regale. Ein Gabelstapler holt Waren aus dem Lager, wo Förderbänder nicht hinkommen.', goals: [{ item: 'regal', n: 8 }] }
+];
+
+function isBuilding(c) { return BUILD_KINDS.includes(c.k) || !!RECIPES[c.k]; }
+function idxOf(g, x, y) {
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return -1;
+  return y * g.w + x;
+}
+function xyOf(g, i) { return [i % g.w, Math.floor(i / g.w)]; }
+function nb(g, i, d) {
+  const [x, y] = xyOf(g, i);
+  return idxOf(g, x + DIRS[d][0], y + DIRS[d][1]);
+}
+function neighbors(g, i) {
+  const r = [];
+  for (let d = 0; d < 4; d++) { const j = nb(g, i, d); if (j >= 0) r.push(j); }
+  return r;
+}
+function adjacent(g, a, b) { return neighbors(g, a).includes(b); }
+function passable(g, i) { const c = g.cells[i]; return c.k === 'leer' || c.k === 'band'; }
+
+function makeGrid(w = GRID_W, h = GRID_H, goals = LEVELS[0].goals) {
+  const cells = [];
+  for (let i = 0; i < w * h; i++) cells.push({ k: 'leer' });
+  return { w, h, cells, forklifts: [], goals, delivered: {}, ticks: 0 };
+}
+
+// Bauen, drehen, abreißen. Liefert true, wenn sich etwas geändert hat.
+function place(g, i, tool, d = 0) {
+  if (i < 0 || i >= g.cells.length) return false;
+  const c = g.cells[i];
+  if (tool === 'abriss') {
+    const before = g.forklifts.length;
+    g.forklifts = g.forklifts.filter(f => f.pos !== i);
+    if (g.forklifts.length !== before) return true;
+    if (c.k === 'leer') return false;
+    g.cells[i] = { k: 'leer' };
+    return true;
+  }
+  if (g.forklifts.some(f => f.pos === i)) return false;
+  if (c.k === 'band' && tool === 'band') { c.d = (c.d + 1) % 4; return true; }
+  if (c.k !== 'leer') return false;
+  if (tool === 'band') { g.cells[i] = { k: 'band', d, item: null, from: null, fresh: false }; return true; }
+  if (tool === 'quelle_holz' || tool === 'quelle_erz') {
+    g.cells[i] = { k: 'quelle', res: tool === 'quelle_holz' ? 'holz' : 'erz', timer: 0, out: [] };
+    return true;
+  }
+  if (RECIPES[tool]) { g.cells[i] = { k: tool, inbox: {}, out: [], timer: 0, working: false }; return true; }
+  if (tool === 'lager') { g.cells[i] = { k: 'lager', stock: {} }; return true; }
+  if (tool === 'versand') { g.cells[i] = { k: 'versand' }; return true; }
+  if (tool === 'stapler') {
+    const home = neighbors(g, i).find(j => g.cells[j].k === 'lager');
+    if (home === undefined) return false;
+    g.forklifts.push({ pos: i, prev: i, home, path: [], job: null, carry: null, fail: 0 });
+    return true;
+  }
+  return false;
+}
+
+function accepts(g, t, item) {
+  if (t.k === 'versand') return true;
+  if (t.k === 'lager') return (t.stock[item] || 0) < LAGER_CAP;
+  const r = RECIPES[t.k];
+  return !!r && r.in[item] !== undefined && (t.inbox[item] || 0) < CAP_IN;
+}
+
+function deliver(g, t, item) {
+  if (t.k === 'versand') g.delivered[item] = (g.delivered[item] || 0) + 1;
+  else if (t.k === 'lager') t.stock[item] = (t.stock[item] || 0) + 1;
+  else t.inbox[item] = (t.inbox[item] || 0) + 1;
+}
+
+// Ein Takt: Quellen und Maschinen arbeiten, Waren werden abgegeben,
+// Förderbänder bewegen sich, Gabelstapler fahren.
+function tick(g) {
+  g.ticks++;
+  for (const c of g.cells) if (c.k === 'band') { c.from = null; c.fresh = false; }
+
+  // 1. Quellen
+  for (const c of g.cells) {
+    if (c.k === 'quelle') {
+      c.timer++;
+      if (c.timer >= QUELLE_TICKS && c.out.length < CAP_OUT) { c.out.push(c.res); c.timer = 0; }
+    }
+  }
+
+  // 2. Maschinen
+  for (const c of g.cells) {
+    const r = RECIPES[c.k];
+    if (!r) continue;
+    if (c.working) {
+      c.timer--;
+      if (c.timer <= 0 && c.out.length < CAP_OUT) { c.out.push(r.out); c.working = false; }
+    }
+    if (!c.working && c.out.length < CAP_OUT && Object.keys(r.in).every(k => (c.inbox[k] || 0) >= r.in[k])) {
+      for (const k of Object.keys(r.in)) c.inbox[k] -= r.in[k];
+      c.working = true;
+      c.timer = r.t;
+    }
+  }
+
+  // 3. Ausgabe auf freie Bänder, die nicht in das Gebäude zeigen
+  for (let i = 0; i < g.cells.length; i++) {
+    const c = g.cells[i];
+    if (!c.out || c.out.length === 0) continue;
+    for (const j of neighbors(g, i)) {
+      const t = g.cells[j];
+      if (t.k === 'band' && t.item === null && nb(g, j, t.d) !== i) {
+        t.item = c.out.shift();
+        t.from = i;
+        t.fresh = true;
+        break;
+      }
+    }
+  }
+
+  // 4. Bänder bewegen sich (Zustand vor diesem Takt als Grundlage)
+  const moves = [];
+  const claimed = new Set();
+  for (let i = 0; i < g.cells.length; i++) {
+    const c = g.cells[i];
+    if (c.k !== 'band' || c.item === null || c.fresh) continue;
+    const j = nb(g, i, c.d);
+    if (j < 0) continue;
+    const t = g.cells[j];
+    if (t.k === 'band' && t.item === null && !claimed.has(j)) {
+      claimed.add(j);
+      moves.push([i, j, false]);
+    } else if (isBuilding(t) && accepts(g, t, c.item)) {
+      moves.push([i, j, true]);
+    }
+  }
+  for (const [i, j, sink] of moves) {
+    const s = g.cells[i];
+    const item = s.item;
+    s.item = null;
+    const t = g.cells[j];
+    if (sink) deliver(g, t, item);
+    else { t.item = item; t.from = i; }
+  }
+
+  // 5. Gabelstapler
+  for (const f of g.forklifts) forkliftStep(g, f);
+}
+
+function findJob(g, home) {
+  const L = g.cells[home];
+  if (!L || L.k !== 'lager') return null;
+  for (let i = 0; i < g.cells.length; i++) {
+    if (g.cells[i].k === 'versand' && (L.stock.regal || 0) > 0) return { item: 'regal', target: i };
+  }
+  for (let i = 0; i < g.cells.length; i++) {
+    const c = g.cells[i];
+    const r = RECIPES[c.k];
+    if (!r) continue;
+    for (const item of Object.keys(r.in)) {
+      if ((L.stock[item] || 0) > 0 && accepts(g, c, item)) return { item, target: i };
+    }
+  }
+  return null;
+}
+
+// Breitensuche über begehbare Felder bis zum ersten Ziel. Liefert den Weg ohne Start oder null.
+function bfsTo(g, start, goal) {
+  if (goal(start)) return [];
+  const prev = new Map([[start, -1]]);
+  const q = [start];
+  for (let k = 0; k < q.length; k++) {
+    const cur = q[k];
+    for (const j of neighbors(g, cur)) {
+      if (prev.has(j) || !passable(g, j)) continue;
+      prev.set(j, cur);
+      if (goal(j)) {
+        const path = [];
+        for (let x = j; x !== start; x = prev.get(x)) path.unshift(x);
+        return path;
+      }
+      q.push(j);
+    }
+  }
+  return null;
+}
+
+function toAdj(g, start, target) {
+  return bfsTo(g, start, i => passable(g, i) && adjacent(g, i, target));
+}
+
+function forkliftStep(g, f) {
+  const home = g.cells[f.home];
+  if (!home || home.k !== 'lager') return;
+  f.prev = f.pos;
+  if (f.path.length) { f.pos = f.path.shift(); return; }
+
+  if (f.carry === null) {
+    if (!f.job) { f.job = findJob(g, f.home); if (!f.job) return; }
+    if (adjacent(g, f.pos, f.home)) {
+      if ((home.stock[f.job.item] || 0) > 0) { home.stock[f.job.item]--; f.carry = f.job.item; f.fail = 0; }
+      else f.job = null;
+      return;
+    }
+    const p = toAdj(g, f.pos, f.home);
+    if (p) f.path = p; else if (++f.fail > 5) f.job = null;
+    return;
+  }
+
+  const t = g.cells[f.job.target];
+  if (!t || !isBuilding(t)) {
+    home.stock[f.carry] = (home.stock[f.carry] || 0) + 1;
+    f.carry = null; f.job = null;
+    return;
+  }
+  if (adjacent(g, f.pos, f.job.target)) {
+    if (accepts(g, t, f.carry)) { deliver(g, t, f.carry); f.carry = null; f.job = null; f.fail = 0; }
+    return;
+  }
+  const p = toAdj(g, f.pos, f.job.target);
+  if (p) f.path = p;
+  else if (++f.fail > 5) {
+    home.stock[f.carry] = (home.stock[f.carry] || 0) + 1;
+    f.carry = null; f.job = null; f.fail = 0;
+  }
+}
+
+function goalsDone(g) {
+  return g.goals.every(x => (g.delivered[x.item] || 0) >= x.n);
+}
+// CORE-END
+
+// ---------- Darstellung ----------
+const ITEM_COLOR = { holz: 0xb07a3c, erz: 0x5f6f80, brett: 0xe2b774, platte: 0xa9bccf, regal: 0xf3ead7 };
+const ITEM_LABEL = { holz: 'Holz', erz: 'Erz', brett: 'Brett', platte: 'Platte', regal: 'Regal' };
+const RES_COLOR = { holz: 0x8a6a3a, erz: 0x5a6a7c };
+const MACHINE_COLOR = { saege: 0xd98e3a, schmelze: 0x9c3d33, montage: 0x3a7bd5 };
+const MACHINE_LABEL = { saege: 'Säge', schmelze: 'Schmelze', montage: 'Montage' };
+const TICK_BASE = 700;   // Millisekunden je Takt bei 1x
+
+let g = null;
+let level = 0;
+let tool = 'band';
+let dirTool = 0;
+let camRot = 0;
+let zoom = 7;
+let paused = false;
+let speed = 1;
+let acc = 0;
+let phase = 0;
+let won = false;
+let lastNow = performance.now();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xc9d6df);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(8, 16, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+scene.add(sun);
+
+const CX = (GRID_W - 1) / 2;
+const CZ = (GRID_H - 1) / 2;
+
+const matCache = new Map();
+function mat(color) {
+  if (!matCache.has(color)) matCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+  return matCache.get(color);
+}
+
+// Förderband-Textur: Streifen quer zur Laufrichtung, die sich mit den Takten verschieben
+function makeBeltTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#3a424c';
+  x.fillRect(0, 0, 64, 64);
+  x.fillStyle = '#d6b84a';
+  for (let s = 0; s < 64; s += 32) x.fillRect(s, 0, 8, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const beltTex = makeBeltTexture();
+const beltMat = new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.6 });
+
+const itemMats = {};
+function itemMat(item) {
+  if (!itemMats[item]) itemMats[item] = new THREE.MeshStandardMaterial({ color: ITEM_COLOR[item], roughness: 0.7 });
+  return itemMats[item];
+}
+
+function cellPos(i) {
+  const [x, y] = xyOf(g, i);
+  return new THREE.Vector3(x, 0, y);
+}
+
+// Jede Kachel: Boden und ein Objekt (Band, Maschine, Lager ...)
+const recs = [];
+for (let i = 0; i < GRID_W * GRID_H; i++) {
+  const grp = new THREE.Group();
+  const p = new THREE.Vector3(i % GRID_W, 0, Math.floor(i / GRID_W));
+  grp.position.copy(p);
+  grp.userData.i = i;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.1, 0.98), mat(0x9aa2a8));
+  floor.position.y = -0.05;
+  floor.receiveShadow = true;
+  floor.userData.i = i;
+  grp.add(floor);
+  scene.add(grp);
+  recs.push({ grp, key: '', obj: null, gear: null, glow: null });
+}
+
+function cellKey(c) {
+  if (c.k === 'band') return 'band' + c.d;
+  if (c.k === 'quelle') return 'quelle' + c.res;
+  if (c.k === 'lager') return 'lager' + Object.values(c.stock).reduce((a, b) => a + b, 0);
+  return c.k;
+}
+
+function buildObj(c, rec) {
+  const grp = new THREE.Group();
+  const box = (w, h, d, material, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    grp.add(m);
+    return m;
+  };
+  // Drehteil aus zwei gekreuzten Balken, dreht sich um die Hochachse
+  const spinner = (y, material) => {
+    const s = new THREE.Group();
+    s.position.set(0, y, 0);
+    const a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.08), material);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.6), material);
+    s.add(a, b);
+    grp.add(s);
+    return s;
+  };
+
+  switch (c.k) {
+    case 'band': {
+      box(0.96, 0.1, 0.96, mat(0x2b3138), 0, 0.05, 0);
+      const belt = box(0.8, 0.04, 0.8, beltMat, 0, 0.12, 0);
+      belt.rotation.y = Math.atan2(-DIRS[c.d][1], DIRS[c.d][0]);
+      belt.castShadow = false;
+      break;
+    }
+    case 'quelle': {
+      box(0.9, 0.7, 0.9, mat(0x6b5a3e), 0, 0.35, 0);
+      box(0.5, 0.3, 0.5, mat(RES_COLOR[c.res]), 0, 0.85, 0);
+      break;
+    }
+    case 'saege': {
+      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.saege), 0, 0.35, 0);
+      rec.gear = spinner(0.8, mat(0xcfd6dc));
+      break;
+    }
+    case 'schmelze': {
+      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.schmelze), 0, 0.35, 0);
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 12), mat(0x333333));
+      chimney.position.set(0.25, 0.95, -0.25);
+      chimney.castShadow = true;
+      grp.add(chimney);
+      rec.glow = new THREE.MeshStandardMaterial({ color: 0x6a2a22, emissive: 0xff6a2a, emissiveIntensity: 0 });
+      box(0.5, 0.06, 0.5, rec.glow, -0.1, 0.73, 0.1);
+      break;
+    }
+    case 'montage': {
+      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.montage), 0, 0.35, 0);
+      rec.gear = spinner(0.8, mat(0xe0e6ec));
+      break;
+    }
+    case 'lager': {
+      box(0.9, 0.12, 0.9, mat(0x8c949c), 0, 0.06, 0);
+      const total = Object.values(c.stock).reduce((a, b) => a + b, 0);
+      const n = Math.min(9, total);
+      for (let k = 0; k < n; k++) {
+        const cx = -0.25 + (k % 3) * 0.25;
+        const cz = -0.25 + Math.floor(k / 3) * 0.25;
+        box(0.22, 0.2, 0.22, mat(0xb08950), cx, 0.22, cz);
+      }
+      break;
+    }
+    case 'versand': {
+      box(0.9, 0.6, 0.9, mat(0x2f6b4f), 0, 0.3, 0);
+      box(0.5, 0.4, 0.02, mat(0x1d3d2e), 0, 0.25, 0.46);
+      break;
+    }
+  }
+  return grp;
+}
+
+function syncCell(i) {
+  const rec = recs[i];
+  const c = g.cells[i];
+  const key = cellKey(c);
+  if (rec.key === key) return;
+  if (rec.obj) rec.grp.remove(rec.obj);
+  rec.obj = null; rec.gear = null; rec.glow = null;
+  if (c.k !== 'leer') {
+    rec.obj = buildObj(c, rec);
+    rec.grp.add(rec.obj);
+  }
+  rec.key = key;
+}
+
+function syncAll() { for (let i = 0; i < g.cells.length; i++) syncCell(i); }
+
+// Waren auf den Bändern und Waren, die gerade aus einem Gebäude kommen
+const itemMeshes = new Map();
+function updateItems() {
+  for (let i = 0; i < g.cells.length; i++) {
+    const c = g.cells[i];
+    let m = itemMeshes.get(i);
+    if (c.k !== 'band' || c.item === null) {
+      if (m) { scene.remove(m); itemMeshes.delete(i); }
+      continue;
+    }
+    if (!m || m.userData.item !== c.item) {
+      if (m) scene.remove(m);
+      m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), itemMat(c.item));
+      m.castShadow = true;
+      m.userData.item = c.item;
+      scene.add(m);
+      itemMeshes.set(i, m);
+    }
+    const end = cellPos(i);
+    const start = c.from !== null ? cellPos(c.from) : end;
+    m.position.lerpVectors(start, end, phase);
+    m.position.y = 0.3;
+  }
+}
+
+// Gabelstapler
+const forkMeshes = [];
+function makeForklift() {
+  const grp = new THREE.Group();
+  const add = (geo, m, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    grp.add(mesh);
+    return mesh;
+  };
+  add(new THREE.BoxGeometry(0.55, 0.28, 0.42), mat(0xf2c200), -0.05, 0.2, 0);
+  add(new THREE.BoxGeometry(0.08, 0.7, 0.08), mat(0x333a40), 0.28, 0.45, 0);
+  add(new THREE.BoxGeometry(0.42, 0.05, 0.06), mat(0x333a40), 0.45, 0.1, 0.13);
+  add(new THREE.BoxGeometry(0.42, 0.05, 0.06), mat(0x333a40), 0.45, 0.1, -0.13);
+  const cargo = add(new THREE.BoxGeometry(0.26, 0.26, 0.26), itemMat('holz'), 0.45, 0.32, 0);
+  cargo.visible = false;
+  scene.add(grp);
+  return { grp, cargo };
+}
+function syncForklifts() {
+  while (forkMeshes.length > g.forklifts.length) scene.remove(forkMeshes.pop().grp);
+  while (forkMeshes.length < g.forklifts.length) forkMeshes.push(makeForklift());
+}
+function updateForklifts() {
+  g.forklifts.forEach((f, k) => {
+    const m = forkMeshes[k];
+    if (!m) return;
+    const start = cellPos(f.prev);
+    const end = cellPos(f.pos);
+    m.grp.position.lerpVectors(start, end, phase);
+    const dx = end.x - start.x, dz = end.z - start.z;
+    if (dx || dz) m.grp.rotation.y = Math.atan2(-dz, dx);
+    m.cargo.visible = f.carry !== null;
+    if (f.carry !== null) m.cargo.material = itemMat(f.carry);
+  });
+}
+
+// Kamera: isometrisch, in 90-Grad-Schritten drehbar
+function updateCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.left = -zoom * aspect;
+  camera.right = zoom * aspect;
+  camera.top = zoom;
+  camera.bottom = -zoom;
+  camera.updateProjectionMatrix();
+  const th = Math.PI / 4 + camRot * Math.PI / 2;
+  camera.position.set(CX + Math.sin(th) * 20, 16, CZ + Math.cos(th) * 20);
+  camera.lookAt(CX, 0, CZ);
+}
+
+// Eingabe
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downX = 0, downY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 5) return;
+  pick(e);
+});
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoom = Math.min(14, Math.max(4, zoom * (1 + e.deltaY * 0.001)));
+}, { passive: false });
+
+function pick(e) {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(recs.map(r => r.grp), true)[0];
+  if (!hit) return;
+  let o = hit.object;
+  while (o && o.userData.i === undefined) o = o.parent;
+  if (!o) return;
+  if (place(g, o.userData.i, tool, dirTool)) {
+    syncCell(o.userData.i);
+    syncForklifts();
+    updateHud();
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') { dirTool = (dirTool + 1) % 4; updateHud(); }
+  else if (e.key === 'q' || e.key === 'Q') camRot = (camRot + 3) % 4;
+  else if (e.key === 'e' || e.key === 'E') camRot = (camRot + 1) % 4;
+  else if (e.key === ' ') { e.preventDefault(); togglePause(); }
+});
+
+const ARROWS = ['→', '↓', '←', '↑'];
+function updateHud() {
+  const L = LEVELS[level];
+  document.getElementById('lvl').textContent = '· Auftrag ' + (level + 1) + ' von ' + LEVELS.length + ': ' + L.name;
+  document.getElementById('goal').textContent = L.text;
+  document.getElementById('stats').textContent =
+    L.goals.map(x => ITEM_LABEL[x.item] + ' ' + Math.min(g.delivered[x.item] || 0, x.n) + '/' + x.n).join(' · ') +
+    ' · Takt ' + g.ticks + (paused ? ' (Pause)' : '');
+  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+  document.getElementById('dirBtn').textContent = 'Richtung: ' + ARROWS[dirTool];
+  document.getElementById('pause').textContent = paused ? 'Weiter' : 'Pause';
+  document.getElementById('pause').classList.toggle('on', paused);
+  document.getElementById('speed').textContent = 'Tempo ' + speed + 'x';
+}
+
+function togglePause() { paused = !paused; updateHud(); }
+
+document.querySelectorAll('#tools button').forEach(b =>
+  b.addEventListener('click', () => { tool = b.dataset.tool; updateHud(); }));
+document.getElementById('dirBtn').addEventListener('click', () => { dirTool = (dirTool + 1) % 4; updateHud(); });
+document.getElementById('camL').addEventListener('click', () => { camRot = (camRot + 3) % 4; });
+document.getElementById('camR').addEventListener('click', () => { camRot = (camRot + 1) % 4; });
+document.getElementById('pause').addEventListener('click', togglePause);
+document.getElementById('speed').addEventListener('click', () => {
+  speed = speed === 1 ? 2 : 1;
+  updateHud();
+});
+
+const win = document.getElementById('win');
+function showWin() {
+  const last = level + 1 >= LEVELS.length;
+  document.getElementById('winText').textContent = last
+    ? 'Alle Aufträge sind erledigt. Du kannst weiter experimentieren.'
+    : 'Der nächste Auftrag wartet.';
+  document.getElementById('next').classList.toggle('hidden', last);
+  win.classList.remove('hidden');
+}
+document.getElementById('next').addEventListener('click', () => {
+  if (level + 1 < LEVELS.length) loadLevel(level + 1);
+});
+
+function loadLevel(n) {
+  level = n;
+  g = makeGrid(GRID_W, GRID_H, LEVELS[n].goals);
+  won = false;
+  paused = false;
+  win.classList.add('hidden');
+  for (const r of recs) {
+    if (r.obj) r.grp.remove(r.obj);
+    r.obj = null; r.gear = null; r.glow = null; r.key = '';
+  }
+  for (const [, m] of itemMeshes) scene.remove(m);
+  itemMeshes.clear();
+  while (forkMeshes.length) scene.remove(forkMeshes.pop().grp);
+  syncAll();
+  syncForklifts();
+  updateHud();
+}
+
+// Simulation und Darstellung
+function stepSim() {
+  tick(g);
+  syncAll();
+  syncForklifts();
+  if (!won && goalsDone(g)) {
+    won = true;
+    paused = true;
+    showWin();
+  }
+  updateHud();
+}
+
+function frame(now) {
+  const dt = Math.min(now - lastNow, 250);
+  lastNow = now;
+  if (!paused) {
+    acc += dt;
+    const tickMs = TICK_BASE / speed;
+    while (acc >= tickMs) { acc -= tickMs; stepSim(); }
+    phase = acc / tickMs;
+  }
+
+  beltTex.offset.x = g.ticks + phase;
+  updateItems();
+  updateForklifts();
+  for (let i = 0; i < g.cells.length; i++) {
+    const rec = recs[i];
+    const c = g.cells[i];
+    if (rec.gear && c.working && !paused) rec.gear.rotation.y += dt * 0.004 * speed * 60;
+    if (rec.glow) rec.glow.emissiveIntensity = c.working ? 0.7 : 0.0;
+  }
+
+  updateCamera();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
+
+loadLevel(0);
+requestAnimationFrame(frame);
+</script>
+<script>
+  // Offline-Betrieb als App: Service Worker registrieren (nur wenn unterstützt)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
