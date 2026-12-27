@@ -20,9 +20,10 @@
   #hud .muted { color:#56697a; font-size:12px; }
   #hud .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
   #hud button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:5px 8px; font-size:12px; cursor:pointer; }
-  #hud .bar { position:fixed; left:50%; transform:translateX(-50%); margin:0; width:max-content; max-width:calc(100vw - 16px); background:rgba(255,255,255,0.92); padding:5px; border-radius:10px; gap:4px; box-shadow:0 2px 8px rgba(0,0,0,0.12); }
-  #hud .bar1 { bottom:50px; }
+  #hud .bar { position:fixed; left:6px; right:6px; margin:0; padding:5px; border-radius:10px; gap:4px; flex-wrap:nowrap; overflow-x:auto; background:rgba(255,255,255,0.94); box-shadow:0 2px 8px rgba(0,0,0,0.12); }
+  #hud .bar1 { bottom:58px; }
   #hud .bar2 { bottom:8px; }
+  #hud .bar button { flex:0 0 auto; }
   #hud button.on { background:#3f8f5a; color:#fff; }
   #win { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); background:#fff; padding:18px 24px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,0.2); text-align:center; font-size:16px; }
   #win button { margin-top:10px; background:#3f8f5a; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
@@ -119,6 +120,32 @@ function feedSide(g, i) {
     if (g.cells[j].d === feeds && (feeds - c.d + 4) % 2 === 1) return k;
   }
   return -1;
+}
+// Gebäude, in die Ware geliefert werden kann
+const ACCEPTS_BUILD = ['saege', 'schmelze', 'montage', 'versand'];
+// Automatische Richtung für ein neues Band: zum Gebäude daneben, sonst der Linie folgen (null = keine Vorgabe)
+function autoDir(g, i) {
+  for (let d = 0; d < 4; d++) {
+    const j = nb(g, i, d);
+    if (j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) return d;
+  }
+  for (let k = 0; k < 4; k++) {
+    const j = nb(g, i, k);
+    if (j >= 0 && g.cells[j].k === 'band' && g.cells[j].d === (k + 2) % 4) return (k + 2) % 4;
+  }
+  return null;
+}
+// Ein neu gebautes Gebäude zieht Bänder mit offenem Ende zu sich, außer die Richtung wurde von Hand gewählt
+function realign(g, i) {
+  if (!ACCEPTS_BUILD.includes(g.cells[i].k)) return;
+  for (const j of neighbors(g, i)) {
+    const c = g.cells[j];
+    if (c.k !== 'band' || c.manual) continue;
+    const t = nb(g, j, c.d);
+    if (t < 0 || g.cells[t].k === 'leer') {
+      for (let d = 0; d < 4; d++) if (nb(g, j, d) === i) c.d = d;
+    }
+  }
 }
 function passable(g, i) { const c = g.cells[i]; return c.k === 'leer' || c.k === 'band'; }
 
@@ -708,8 +735,9 @@ function cellAt(e) {
 }
 
 function syncArea(i) {
-  syncCell(i);
-  for (const j of neighbors(g, i)) syncCell(j);
+  const ids = new Set([i]);
+  for (const n of neighbors(g, i)) { ids.add(n); for (const m of neighbors(g, n)) ids.add(m); }
+  for (const j of ids) syncCell(j);
   syncForklifts();
   updateHud();
 }
@@ -723,11 +751,12 @@ function extendLine(i) {
   const pc = g.cells[prev];
   if (pc.k !== 'band') return;
   const c = g.cells[i];
-  if (c.k === 'leer') { if (!place(g, i, 'band', dirTool)) return; }
+  if (c.k === 'leer') { if (!place(g, i, 'band', autoDir(g, i) ?? dirTool)) return; }
   else if (c.k !== 'band') return;
   let dir = 0;
   for (let d = 0; d < 4; d++) if (nb(g, prev, d) === i) dir = d;
   pc.d = dir;
+  pc.manual = true;
   line.push(i);
   syncArea(prev);
   syncArea(i);
@@ -759,7 +788,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (i < 0) { mode = 'pan'; return; }
   const c = g.cells[i];
   if (c.k === 'leer') {
-    if (!place(g, i, 'band', dirTool)) return;
+    if (!place(g, i, 'band', autoDir(g, i) ?? dirTool)) return;
     lineWasBand = false;
   } else if (c.k === 'band') {
     lineWasBand = true;
@@ -795,6 +824,7 @@ function endPointer(e) {
   if (mode === 'line') {
     if (line.length === 1 && lineWasBand && moved < 6) {
       place(g, line[0], 'band');        // Antippen dreht ein bestehendes Band
+      g.cells[line[0]].manual = true;
       syncArea(line[0]);
     }
   } else if (mode === 'pan' && tool !== 'band' && !panMode && moved < 6) {
@@ -816,6 +846,7 @@ function pick(e) {
   const i = cellAt(e);
   if (i < 0) return;
   if (place(g, i, tool, dirTool)) {
+    realign(g, i);
     syncArea(i);
   }
 }

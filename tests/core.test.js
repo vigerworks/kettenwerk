@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = src.split('// CORE-START')[1].split('// CORE-END')[0];
-const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, LAGER_CAP, CAP_IN, LEVELS };`)();
-const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, LAGER_CAP, CAP_IN, LEVELS } = api;
+const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, LAGER_CAP, CAP_IN, LEVELS };`)();
+const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, LAGER_CAP, CAP_IN, LEVELS } = api;
 
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
@@ -116,6 +116,32 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fai
   ok(feedSide(g, 1) === 2, 'Abbiegendes Band wird von links als Ecke erkannt');
   g.cells[1].d = 0;
   ok(feedSide(g, 1) === -1, 'Gerade fortgesetztes Band ist keine Ecke');
+}
+
+// 12. Automatische Richtung: zum Gebäude daneben, sonst der Linie folgen
+{
+  const g = makeGrid(4, 3);
+  place(g, 2, 'saege');
+  ok(autoDir(g, 1) === 0, 'Neues Band zeigt zur Säge daneben');
+  const h = makeGrid(4, 3);
+  place(h, 0, 'band', 0);
+  ok(autoDir(h, 1) === 0, 'Band hinter einem Band folgt der Linie');
+  ok(autoDir(makeGrid(4, 3), 5) === null, 'Ohne Nachbarn keine Vorgabe');
+}
+
+// 13. Gebäude zieht Bänder mit offenem Ende zu sich, von Hand gewählte bleiben
+{
+  const g = makeGrid(4, 3);
+  place(g, 0, 'band', 1);            // zeigt nach unten, Ende offen
+  place(g, 1, 'versand');
+  realign(g, 1);
+  ok(g.cells[0].d === 0, 'Offenes Band zeigt auf das neue Gebäude');
+  const h = makeGrid(4, 3);
+  place(h, 0, 'band', 1);
+  h.cells[0].manual = true;
+  place(h, 1, 'versand');
+  realign(h, 1);
+  ok(h.cells[0].d === 1, 'Von Hand gewählte Richtung bleibt');
 }
 
 // 10. Levels sind konsistent
