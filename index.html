@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kettenwerk (Entwurf, Paket 1)</title>
+<meta name="claude:search" content="Kettenwerk ist ein Fabrik-Puzzle im Browser: Förderbänder verbinden eine Quelle mit einem Lager, und das Holz muss ohne Zeitdruck ans Ziel. Man setzt, dreht und entfernt Bänder und bestimmt das Tempo selbst. Ähnlich wie Factorio-Puzzles oder Shapez, im schlichten Canvas-Stil.">
+<style>
+  :root { --bg:#1d2630; --panel:#26323e; --ink:#e8eef4; --muted:#9fb0bf; --belt:#c9a24a; --accent:#6fd3a6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, sans-serif; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  header { width:100%; padding:10px 16px; background:var(--panel); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .status { color:var(--muted); font-size:14px; }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; padding:12px; }
+  button { background:#34434f; color:var(--ink); border:0; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  button:hover { background:#3f5160; }
+  button.on { background:var(--accent); color:#10231a; }
+  canvas { background:#16202a; border-radius:10px; touch-action:none; max-width:100%; height:auto; }
+  .hint { color:var(--muted); font-size:13px; padding:8px 16px 16px; max-width:640px; text-align:center; }
+  .done { color:var(--accent); font-weight:600; font-size:16px; min-height:24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kettenwerk <span class="status">· Paket 1: Grundgerüst</span></h1>
+  <div class="status" id="status"></div>
+</header>
+
+<div class="toolbar">
+  <button id="btnStep">Schritt</button>
+  <button id="btnPlay">Abspielen</button>
+  <button id="btnRot">Richtung: →</button>
+  <button id="btnUndo">Rückgängig</button>
+  <button id="btnReset">Level neu</button>
+</div>
+
+<canvas id="cv" width="512" height="320"></canvas>
+<div class="done" id="done"></div>
+<div class="hint">
+  Klick auf freies Feld: Band setzen (Richtung wie oben). Klick auf Band: drehen. Rechtsklick oder Umschalt-Klick: entfernen.
+  Die Quelle liefert Holz, das Lager verlangt 5 Stück. Du bestimmst das Tempo: Schritt für Schritt oder Abspielen.
+</div>
+
+<script>
+// CORE-START
+// Reine Spiellogik ohne DOM, damit sie getestet werden kann.
+const DX = [1, 0, -1, 0];
+const DY = [0, 1, 0, -1];
+
+function makeLevel() {
+  // 8 x 5 Raster. Quelle links, Lager rechts, Mauer in der Mitte mit einer Lücke oben und unten.
+  const W = 8, H = 5;
+  const cells = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      cells.push({ t: 'e', d: 0, item: false, n: 0 });
+    }
+  }
+  const at = (x, y) => y * W + x;
+  cells[at(0, 2)] = { t: 's', d: 0, item: false, n: 0 };   // Quelle, gibt nach rechts ab
+  cells[at(7, 2)] = { t: 'k', d: 0, item: false, n: 0 };   // Lager
+  for (const y of [1, 2, 3]) cells[at(4, y)] = { t: 'w', d: 0, item: false, n: 0 }; // Mauer
+  return { W, H, cells, goal: 5, delivered: 0, tick: 0 };
+}
+
+function idx(state, x, y) {
+  if (x < 0 || y < 0 || x >= state.W || y >= state.H) return -1;
+  return y * state.W + x;
+}
+
+function neighbor(state, i, d) {
+  const x = i % state.W + DX[d];
+  const y = Math.floor(i / state.W) + DY[d];
+  return idx(state, x, y);
+}
+
+function placeBelt(state, i, dir) {
+  const c = state.cells[i];
+  if (c.t !== 'e') return false;
+  state.cells[i] = { t: 'b', d: dir, item: false, n: 0 };
+  return true;
+}
+
+function rotateBelt(state, i) {
+  const c = state.cells[i];
+  if (c.t !== 'b') return false;
+  c.d = (c.d + 1) % 4;
+  return true;
+}
+
+function removeBelt(state, i) {
+  const c = state.cells[i];
+  if (c.t !== 'b') return false;
+  state.cells[i] = { t: 'e', d: 0, item: false, n: 0 };
+  return true;
+}
+
+// Ein Takt: Quelle gibt alle 3 Takte Holz auf das Band vor sich ab,
+// danach bewegt sich jedes Holz ein Feld weiter, sofern das Ziel frei ist.
+function tick(state) {
+  state.tick++;
+  const cells = state.cells;
+
+  // 1. Quellen
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i];
+    if (c.t !== 's') continue;
+    c.n++;
+    if (c.n >= 3) {
+      const j = neighbor(state, i, c.d);
+      if (j >= 0 && cells[j].t === 'b' && !cells[j].item) {
+        cells[j].item = true;
+        c.n = 0;
+      }
+    }
+  }
+
+  // 2. Bewegungen planen (Zustand vor diesem Takt als Grundlage)
+  const moves = [];
+  const claimed = new Set();
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i];
+    if (c.t !== 'b' || !c.item) continue;
+    const j = neighbor(state, i, c.d);
+    if (j < 0) continue;
+    const tc = cells[j];
+    if (tc.t === 'k') {
+      moves.push({ from: i, to: -1 });
+    } else if (tc.t === 'b' && !tc.item && !claimed.has(j)) {
+      claimed.add(j);
+      moves.push({ from: i, to: j });
+    }
+  }
+
+  // 3. Bewegungen ausführen
+  for (const m of moves) cells[m.from].item = false;
+  for (const m of moves) {
+    if (m.to === -1) state.delivered++;
+    else cells[m.to].item = true;
+  }
+  return moves.length;
+}
+
+function isSolved(state) {
+  return state.delivered >= state.goal;
+}
+// CORE-END
+
+// ---------- Darstellung ----------
+const SIZE = 64;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let state = makeLevel();
+let dir = 0;
+let history = [];
+let playing = null;
+
+function snapshot() {
+  history.push(JSON.stringify(state));
+  if (history.length > 200) history.shift();
+}
+
+function cellFromEvent(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) * (cv.width / r.width) / SIZE);
+  const y = Math.floor((e.clientY - r.top) * (cv.height / r.height) / SIZE);
+  return idx(state, x, y);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < state.H; y++) {
+    for (let x = 0; x < state.W; x++) {
+      const i = y * state.W + x;
+      const c = state.cells[i];
+      const px = x * SIZE, py = y * SIZE;
+      ctx.strokeStyle = '#2a3947';
+      ctx.strokeRect(px + 0.5, py + 0.5, SIZE - 1, SIZE - 1);
+      const cx = px + SIZE / 2, cy = py + SIZE / 2;
+
+      if (c.t === 'w') {
+        ctx.fillStyle = '#4a5763';
+        ctx.fillRect(px + 2, py + 2, SIZE - 4, SIZE - 4);
+      } else if (c.t === 'b') {
+        ctx.fillStyle = '#5b4a2a';
+        ctx.fillRect(px + 6, py + 6, SIZE - 12, SIZE - 12);
+        drawArrow(cx, cy, c.d, '#e0b65a');
+        if (c.item) drawItem(cx, cy);
+      } else if (c.t === 's') {
+        ctx.fillStyle = '#2f6b4f';
+        ctx.fillRect(px + 6, py + 6, SIZE - 12, SIZE - 12);
+        drawArrow(cx, cy, c.d, '#bff0d6');
+        ctx.fillStyle = '#bff0d6';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Quelle', cx, py + SIZE - 8);
+      } else if (c.t === 'k') {
+        ctx.fillStyle = '#6a3a5c';
+        ctx.fillRect(px + 6, py + 6, SIZE - 12, SIZE - 12);
+        ctx.fillStyle = '#f0c8e6';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Lager', cx, py + SIZE - 8);
+      }
+    }
+  }
+  // Richtungsvorschau auf leeren Feldern: nur über dem Mauszeiger, daher hier nicht gezeichnet
+}
+
+function drawArrow(cx, cy, d, color) {
+  const len = 16;
+  const ex = cx + DX[d] * len, ey = cy + DY[d] * len;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - DX[d] * len, cy - DY[d] * len);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  const px = -DY[d], py = DX[d];
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - DX[d] * 6 + px * 5, ey - DY[d] * 6 + py * 5);
+  ctx.lineTo(ex - DX[d] * 6 - px * 5, ey - DY[d] * 6 - py * 5);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawItem(cx, cy) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#c98a4b';
+  ctx.fill();
+  ctx.strokeStyle = '#7a4f24';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function refresh() {
+  draw();
+  const ds = ['→', '↓', '←', '↑'][dir];
+  document.getElementById('btnRot').textContent = 'Richtung: ' + ds;
+  document.getElementById('status').textContent =
+    'Geliefert: ' + state.delivered + ' / ' + state.goal + ' · Takt ' + state.tick;
+  document.getElementById('done').textContent =
+    isSolved(state) ? 'Level geschafft!' : '';
+  document.getElementById('btnPlay').classList.toggle('on', playing !== null);
+  document.getElementById('btnPlay').textContent = playing !== null ? 'Pause' : 'Abspielen';
+}
+
+function stopPlay() {
+  if (playing !== null) { clearInterval(playing); playing = null; }
+}
+
+cv.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const i = cellFromEvent(e);
+  if (i < 0) return;
+  if (state.cells[i].t === 'b') { snapshot(); removeBelt(state, i); refresh(); }
+});
+
+cv.addEventListener('click', (e) => {
+  const i = cellFromEvent(e);
+  if (i < 0) return;
+  const c = state.cells[i];
+  if (e.shiftKey) {
+    if (c.t === 'b') { snapshot(); removeBelt(state, i); }
+  } else if (c.t === 'e') {
+    snapshot(); placeBelt(state, i, dir);
+  } else if (c.t === 'b') {
+    snapshot(); rotateBelt(state, i);
+  }
+  refresh();
+});
+
+document.getElementById('btnStep').addEventListener('click', () => {
+  if (!isSolved(state)) { tick(state); }
+  refresh();
+});
+
+document.getElementById('btnPlay').addEventListener('click', () => {
+  if (playing !== null) { stopPlay(); refresh(); return; }
+  playing = setInterval(() => {
+    if (isSolved(state)) { stopPlay(); }
+    else { tick(state); }
+    refresh();
+  }, 600);
+  refresh();
+});
+
+document.getElementById('btnRot').addEventListener('click', () => {
+  dir = (dir + 1) % 4;
+  refresh();
+});
+
+document.getElementById('btnUndo').addEventListener('click', () => {
+  if (history.length === 0) return;
+  state = JSON.parse(history.pop());
+  refresh();
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  stopPlay();
+  state = makeLevel();
+  history = [];
+  refresh();
+});
+
+refresh();
+</script>
+</body>
+</html>
