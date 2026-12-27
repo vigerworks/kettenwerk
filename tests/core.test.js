@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = src.split('// CORE-START')[1].split('// CORE-END')[0];
-const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, LAGER_CAP, CAP_IN, LEVELS };`)();
-const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, LAGER_CAP, CAP_IN, LEVELS } = api;
+const api = new Function(core + `; return { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, placeRoute, LAGER_CAP, CAP_IN, LEVELS };`)();
+const { makeGrid, place, tick, accepts, deliver, goalsDone, feedSide, autoDir, realign, placeBandAuto, placeRoute, LAGER_CAP, CAP_IN, LEVELS } = api;
 
 let fails = 0;
 const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
@@ -155,6 +155,19 @@ const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fai
   place(h, 0, 'band', 0);
   placeBandAuto(h, 4, 0);                       // Ecke nach unten
   ok(h.cells[0].d === 1 && h.cells[4].d === 1, 'Ecke: das Ende biegt automatisch ab und der Fluss läuft weiter');
+}
+
+// 15. Zwei Punkte verbinden: Weg mit Ecke läuft automatisch
+{
+  const g = makeGrid(4, 3);
+  place(g, 0, 'saege');
+  place(g, 5, 'versand');
+  ok(placeRoute(g, 0, 5), 'Weg zwischen zwei Gebäuden wird gefunden');
+  const p = g.cells.findIndex((c, i) => c.k === 'band');
+  ok(g.cells[p].d === 1 || g.cells[p].d === 0, 'Bänder zeigen automatisch in Flussrichtung');
+  const h = makeGrid(4, 3);
+  place(h, 0, 'saege');
+  ok(placeRoute(h, 0, 3) && h.cells[1].d === 0 && h.cells[2].d === 0 && h.cells[3].k === 'band' && h.cells[3].d === 0, 'Gerader Weg läuft bis zum Endpunkt');
 }
 
 // 10. Levels sind konsistent

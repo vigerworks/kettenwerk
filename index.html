@@ -38,6 +38,7 @@
   <div class="row bar bar1" id="tools">
     <button data-tool="abriss">Abriss</button>
     <button data-tool="band">Band</button>
+    <button data-tool="verbinden">Verbinden</button>
     <button data-tool="quelle_holz">Quelle Holz</button>
     <button data-tool="quelle_erz">Quelle Erz</button>
     <button data-tool="saege">Säge</button>
@@ -166,6 +167,41 @@ function placeBandAuto(g, i, fallback) {
     g.cells[j].d = (link + 2) % 4;             // das offene Ende zeigt jetzt auf das neue Band
     g.cells[j].manual = false;
   }
+  return true;
+}
+// Richtung von Feld p zu einem benachbarten Feld q
+function dirBetween(g, p, q) {
+  for (let d = 0; d < 4; d++) if (nb(g, p, d) === q) return d;
+  return 0;
+}
+// Zwei Punkte verbinden: kürzester freier Weg, alle Bänder zeigen automatisch den Weg entlang
+function placeRoute(g, a, b) {
+  const free = (p) => g.cells[p].k === 'leer' && !g.forklifts.some(f => f.pos === p);
+  let starts;
+  if (g.cells[a].k === 'leer') starts = free(a) ? [a] : [];
+  else if (g.cells[a].k === 'band') { const n = nb(g, a, g.cells[a].d); starts = n >= 0 && free(n) ? [n] : []; }
+  else starts = neighbors(g, a).filter(free);
+  const goal = new Set(g.cells[b].k === 'leer' ? (free(b) ? [b] : []) : neighbors(g, b).filter(free));
+  const prev = new Map();
+  const queue = [];
+  for (const sp of starts) { prev.set(sp, -1); queue.push(sp); }
+  let end = -1;
+  for (let h = 0; h < queue.length && end < 0; h++) {
+    const p = queue[h];
+    if (goal.has(p)) { end = p; break; }
+    for (const q of neighbors(g, p)) if (!prev.has(q) && free(q)) { prev.set(q, p); queue.push(q); }
+  }
+  if (end < 0) return false;
+  const path = [];
+  for (let p = end; p !== -1; p = prev.get(p)) path.unshift(p);
+  for (const p of path) place(g, p, 'band', 0);
+  const endsOnB = g.cells[b].k === 'leer';
+  for (let k = 0; k < path.length; k++) {
+    if (k + 1 < path.length) g.cells[path[k]].d = dirBetween(g, path[k], path[k + 1]);
+    else if (!endsOnB) g.cells[path[k]].d = dirBetween(g, path[k], b);
+    else g.cells[path[k]].d = k > 0 ? g.cells[path[k - 1]].d : 0;
+  }
+  if (g.cells[a].k === 'band') { g.cells[a].d = dirBetween(g, a, path[0]); g.cells[a].manual = true; }
   return true;
 }
 // Ein neu gebautes Gebäude zieht Bänder mit offenem Ende zu sich, außer die Richtung wurde von Hand gewählt
@@ -878,9 +914,22 @@ renderer.domElement.addEventListener('wheel', (e) => {
   zoom = Math.min(14, Math.max(4, zoom * (1 + e.deltaY * 0.001)));
 }, { passive: false });
 
+let connectFrom = -1;
+function connectTap(i) {
+  if (connectFrom < 0) { connectFrom = i; updateHud(); return; }
+  const a = connectFrom;
+  connectFrom = -1;
+  if (a !== i && placeRoute(g, a, i)) {
+    for (let j = 0; j < g.cells.length; j++) syncCell(j);
+    syncForklifts();
+  }
+  updateHud();
+}
+
 function pick(e) {
   const i = cellAt(e);
   if (i < 0) return;
+  if (tool === 'verbinden') { connectTap(i); return; }
   if (place(g, i, tool, dirTool)) {
     realign(g, i);
     syncArea(i);
@@ -901,7 +950,7 @@ function updateHud() {
   document.getElementById('goal').textContent = L.text;
   document.getElementById('stats').textContent =
     L.goals.map(x => ITEM_LABEL[x.item] + ' ' + Math.min(g.delivered[x.item] || 0, x.n) + '/' + x.n).join(' · ') +
-    ' · Takt ' + g.ticks + (paused ? ' (Pause)' : '');
+    ' · Takt ' + g.ticks + (paused ? ' (Pause)' : '') + (connectFrom >= 0 ? ' · Verbinden: zweiten Punkt antippen' : '');
   document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
   document.getElementById('dirBtn').textContent = 'Richtung: ' + ARROWS[dirTool];
   document.getElementById('panBtn').classList.toggle('on', panMode);
@@ -978,7 +1027,7 @@ function frame(now) {
     phase = acc / tickMs;
   }
 
-  beltTex.offset.x = g.ticks + phase;
+  beltTex.offset.x = -(g.ticks + phase);
   updateItems();
   updateForklifts();
   for (let i = 0; i < g.cells.length; i++) {
