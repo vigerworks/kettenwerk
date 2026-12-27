@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feldgeschichten (Entwurf, Paket 1)</title>
+<meta name="claude:search" content="Feldgeschichten ist ein 3D-Hofspiel im Browser nach Art von FarmVille: Man dreht und zoomt eine Kamera über ein Gelände, pflügt Felder und sät darauf. Die Grafik besteht aus schlichten, bunten Low-Poly-Formen.">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#bfe6ff; font-family: system-ui, sans-serif; }
+  canvas { display:block; }
+  #hud { position:fixed; left:12px; top:12px; background:rgba(255,255,255,0.85); color:#23323d; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.5; max-width:340px; }
+  #hud b { font-size:16px; }
+  #hint { color:#56697a; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <b>Feldgeschichten</b> <span style="color:#56697a">· Paket 1</span><br>
+  <span id="stats"></span><br>
+  <span id="hint">Feld anklicken: pflügen, dann säen. Ziehen dreht die Kamera, Mausrad zoomt.</span>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// CORE-START
+// Reine Hof-Logik ohne DOM und ohne Three.js, damit sie getestet werden kann.
+const TILE_ORDER = ['gras', 'acker', 'saat'];
+
+function makeFarm(w = 10, h = 10) {
+  const tiles = [];
+  for (let i = 0; i < w * h; i++) tiles.push('gras');
+  return { w, h, tiles };
+}
+
+function tileAt(farm, x, y) {
+  if (x < 0 || y < 0 || x >= farm.w || y >= farm.h) return -1;
+  return y * farm.w + x;
+}
+
+// Klick schaltet ein Feld weiter: Gras -> Acker (gepflügt) -> Saat -> Gras.
+function cycleTile(farm, i) {
+  if (i < 0 || i >= farm.tiles.length) return false;
+  const k = TILE_ORDER.indexOf(farm.tiles[i]);
+  farm.tiles[i] = TILE_ORDER[(k + 1) % TILE_ORDER.length];
+  return true;
+}
+
+function countTiles(farm, kind) {
+  return farm.tiles.filter(t => t === kind).length;
+}
+// CORE-END
+
+// ---------- Darstellung ----------
+const farm = makeFarm(10, 10);
+const COLORS = { gras: 0x7cc26a, acker: 0x8a5a2b, saat: 0x6b4a24 };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfe6ff);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556644, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.position.set(6, 12, 8);
+scene.add(sun);
+
+// Kacheln: jede Kachel ist ein Quader, der Pflanzen-Kegel kommt bei Saat dazu.
+const tileMeshes = [];
+const geo = new THREE.BoxGeometry(0.94, 0.2, 0.94);
+const plantGeo = new THREE.ConeGeometry(0.28, 0.5, 6);
+const plantMat = new THREE.MeshLambertMaterial({ color: 0x3f9a3a });
+for (let i = 0; i < farm.tiles.length; i++) {
+  const x = i % farm.w, y = Math.floor(i / farm.w);
+  const mat = new THREE.MeshLambertMaterial({ color: COLORS.gras });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, -0.1, y);
+  mesh.userData.i = i;
+  scene.add(mesh);
+  const plant = new THREE.Mesh(plantGeo, plantMat);
+  plant.position.set(x, 0.35, y);
+  plant.visible = false;
+  scene.add(plant);
+  tileMeshes.push({ mesh, mat, plant });
+}
+
+function renderTile(i) {
+  const t = tileMeshes[i];
+  t.mat.color.setHex(COLORS[farm.tiles[i]]);
+  t.plant.visible = farm.tiles[i] === 'saat';
+}
+
+// Kamera als Kugelkoordinaten um die Mitte des Hofs
+const center = new THREE.Vector3(farm.w / 2 - 0.5, 0, farm.h / 2 - 0.5);
+const orbit = { theta: 0.6, phi: 0.9, radius: 14 };
+let dragging = false, moved = false, lastX = 0, lastY = 0;
+
+function updateCamera() {
+  const { theta, phi, radius } = orbit;
+  camera.position.set(
+    center.x + radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi),
+    center.z + radius * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(center);
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+  if (moved) {
+    orbit.theta -= dx * 0.005;
+    orbit.phi = Math.min(1.4, Math.max(0.3, orbit.phi - dy * 0.005));
+  }
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', (e) => {
+  if (!dragging) return;
+  dragging = false;
+  if (!moved) pick(e);
+});
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  orbit.radius = Math.min(30, Math.max(6, orbit.radius * (1 + e.deltaY * 0.001)));
+}, { passive: false });
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+function pick(e) {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(tileMeshes.map(t => t.mesh))[0];
+  if (!hit) return;
+  const i = hit.object.userData.i;
+  cycleTile(farm, i);
+  renderTile(i);
+  updateHud();
+}
+
+function updateHud() {
+  document.getElementById('stats').textContent =
+    'Acker: ' + countTiles(farm, 'acker') + ' · Saat: ' + countTiles(farm, 'saat');
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+updateHud();
+function loop() {
+  updateCamera();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
