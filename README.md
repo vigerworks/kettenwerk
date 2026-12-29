@@ -1,22 +1,18 @@
 # Kettenwerk
 
-Isometrisches Produktionsspiel im Browser. In einer Fabrik werden Rohwaren (Holz, Erz) über Förderbänder, Sägen, Schmelzen und Montage zu Fertigwaren verarbeitet. Gabelstapler bringen Waren aus dem Lager zu den Maschinen. Die Aufträge kennen keinen Zeitdruck.
+Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen aus Holz Bretter und Möbel, der LKW bringt sie in die Stadt. Kein Zeitdruck, keine Pleite.
 
 ## Spielen
+- Gebäude in der Leiste antippen, verschieben, „Bauen“ drücken
+- Vom Hersteller zum Abnehmer ziehen: Das Förderband sucht sich seinen Weg, auch um Ecken und als Brücke über andere Bänder
+- Gebäude oder Band antippen: ansehen oder abreißen (volle Erstattung)
+- Ein Finger verschiebt, zwei Finger zoomen, der runde Knopf dreht die Ansicht
 
-- Im Browser: `index.html` öffnen
-- Als App: Die Seite über GitHub Pages öffnen und im Browser „Zum Startbildschirm hinzufügen“ bzw. „App installieren“ wählen. Danach läuft sie auch offline.
+Der Spielstand liegt im Browser des Geräts.
 
-## Dateien
+## Aufbau
+- `index.html`: das ganze Spiel. Zwischen `CORE-START` und `CORE-END` steht die reine Spiellogik, darunter Darstellung und Bedienung
+- `manifest.webmanifest`, `sw.js`, `icon.svg`: installierbare App mit Offline-Betrieb
+- `tests/core.test.js`: Logiktests, Start mit `node tests/core.test.js`
 
-- `index.html`: das Spiel (Three.js über CDN)
-- `manifest.webmanifest`, `icon.svg`, `sw.js`: App-Installation und Offline-Betrieb
-- `tests/core.test.js`: Tests der Fabrik-Logik, Start: `node tests/core.test.js`
-
-## Aufträge
-
-1. Erste Bretter: 6 Bretter liefern
-2. Regale: 3 Regale liefern
-3. Großauftrag: 8 Regale liefern
-
-Konzept: siehe `claude/kettenwerk-konzept.md` im Projekt.
+Grafik mit Three.js, alle Modelle entstehen im Code.

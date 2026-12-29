@@ -2,1059 +2,1018 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Kettenwerk</title>
+<meta name="claude:search" content="Kettenwerk ist ein gemütliches Aufbauspiel im Browser: Auf einer sonnigen 3D-Insel baut man Holzfäller, Sägewerke und Möbelwerkstätten, zieht Förderbänder dazwischen und verkauft die Waren per LKW in die Stadt. Isometrische Ansicht, bunte Gebäude, Ziele mit Belohnung, kein Zeitdruck. Fabrikspiel, Tycoon, Produktionskette, Wirtschaftssimulation.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<meta name="theme-color" content="#3f8f5a">
+<meta name="theme-color" content="#1f9bb8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="claude:search" content="Kettenwerk ist ein isometrisches Produktionsspiel im Browser: Rohwaren wie Holz und Erz laufen über Förderbänder durch Sägen und Schmelzen zu Fertigwaren. Gabelstapler bringen Waren aus dem Lager zu den Maschinen. Die Aufträge kennen keinen Zeitdruck.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
-  html, body { margin:0; height:100%; overflow:hidden; background:#c9d6df; font-family: system-ui, sans-serif; }
-  canvas { display:block; }
-  #hud { position:fixed; left:8px; top:8px; background:rgba(255,255,255,0.85); color:#23323d; padding:6px 10px; border-radius:8px; font-size:12px; line-height:1.4; max-width:300px; }
-  #help { display:none; }
-  #hud b { font-size:16px; }
-  #hud .muted { color:#56697a; font-size:12px; }
-  #hud .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
-  #hud button { background:#e3ebf1; color:#23323d; border:0; border-radius:6px; padding:5px 8px; font-size:12px; cursor:pointer; }
-  #hud .bar { position:fixed; left:6px; right:6px; margin:0; padding:5px; border-radius:10px; gap:4px; flex-wrap:nowrap; overflow-x:auto; background:rgba(255,255,255,0.94); box-shadow:0 2px 8px rgba(0,0,0,0.12); }
-  #hud .bar1 { bottom:58px; }
-  #hud .bar2 { bottom:8px; }
-  #hud .bar button { flex:0 0 auto; }
-  #hud button.on { background:#3f8f5a; color:#fff; }
-  #win { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); background:#fff; padding:18px 24px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,0.2); text-align:center; font-size:16px; }
-  #win button { margin-top:10px; background:#3f8f5a; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
-  .hidden { display:none; }
+:root{--ink:#3b2a1c;--soft:#7d6650;--paper:#fff6e0;--edge:#c98f4a;--wood:#a8652f;--woodd:#7c4720;--go:#4fa83a;--god:#357a25;--gold:#ffc629;--bad:#d6452f;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2aa7c0;color:var(--ink);font:600 16px/1.3 Fredoka,"Baloo 2",ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.paper{background:var(--paper);border:3px solid var(--edge);border-radius:18px;box-shadow:0 4px 0 #0003}
+.coin{display:inline-block;width:1.05em;height:1.05em;border-radius:50%;background:radial-gradient(circle at 50% 50%,#ffe27a 0 38%,#f0a818 40% 62%,#ffd34d 64%);box-shadow:inset 0 0 0 .08em #b87608;vertical-align:-.16em;flex:none}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+#money{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 8px;font-size:22px;font-weight:700;white-space:nowrap;border-radius:26px}
+#money .coin{font-size:26px}
+#money small{display:block;font-size:13px;font-weight:600;color:var(--soft);line-height:1}
+#sp{flex:1}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
+.round svg{width:24px;height:24px;fill:none;stroke:var(--woodd);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#goal{position:fixed;top:calc(74px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));width:min(330px,calc(100vw - 16px));padding:8px 12px 10px;text-align:left}
+#goal b{display:block;font-weight:700;line-height:1.2;padding-right:70px}
+#goal p{margin:3px 0 0;font-size:14px;font-weight:500;color:var(--soft)}
+#goal .rw{position:absolute;right:10px;top:8px;font-size:15px;font-weight:700;color:#9a6200}
+#goal.zu p{display:none}
+.bar{height:12px;border-radius:8px;background:#e5cfa4;overflow:hidden;margin-top:7px;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(#7fd35f,#4fa83a);border-radius:8px;width:0}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#dock::-webkit-scrollbar{display:none}
+.card{flex:none;width:92px;padding:3px 2px 5px;border-radius:14px;background:var(--paper);border:3px solid #e2b878;text-align:center;box-shadow:0 3px 0 #0004;touch-action:pan-x}
+.card:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
+.card img{width:78px;height:58px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
+.card span{display:block;font-size:13px;line-height:1.1;min-height:1.1em;white-space:nowrap;letter-spacing:-.01em}
+.card em{font-style:normal;font-size:15px;font-weight:700}
+.card.arm em{color:var(--bad)}
+.card.zu{background:#d9c8a6}.card.zu img{filter:brightness(0) opacity(.35)}.card.zu em{font-size:13px;color:var(--soft)}
+.sheet{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 16px));padding:12px 14px 14px}
+.sheet h2{margin:0;font-size:20px;line-height:1.1;font-weight:700}
+.sheet p{margin:4px 0 0;font-size:15px;font-weight:500;color:var(--soft)}
+.sheet .hd{display:flex;gap:10px;align-items:center}
+.sheet .hd img{width:76px;height:60px;object-fit:contain;flex:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;min-height:48px;border-radius:14px;color:#fff;font-weight:700;font-size:17px;background:var(--go);box-shadow:0 4px 0 var(--god);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--god)}
+.btn[disabled]{background:#b3a78f;box-shadow:0 4px 0 #8d826c}
+.btn.alt{background:#c99a5b;box-shadow:0 4px 0 #94693a}.btn.alt:active{box-shadow:0 1px 0 #94693a}
+.btn.rot{background:var(--bad);box-shadow:0 4px 0 #98291a}.btn.rot:active{box-shadow:0 1px 0 #98291a}
+.flow{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:15px;flex-wrap:wrap}
+.flow img{width:36px;height:32px;object-fit:contain}
+.chip{display:flex;align-items:center;gap:2px;background:#f3e0b8;border-radius:10px;padding:1px 9px 1px 3px}
+.arr{color:var(--edge);font-size:20px}
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.bub{position:absolute;left:0;top:0;width:44px;height:44px;margin:-50px 0 0 -22px;border-radius:50%;background:#fff;border:3px solid var(--edge);display:grid;place-items:center;font-size:24px;font-weight:700;box-shadow:0 3px 6px #0004}
+.bub::after{content:"";position:absolute;bottom:-10px;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--edge);border-bottom:0}
+.bub img{width:34px;height:30px;object-fit:contain}
+.bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.bub.stau{color:var(--bad)}
+.float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
+#toast{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(74px + env(safe-area-inset-top));width:min(330px,calc(100vw - 16px));min-height:84px;display:grid;align-content:center;transform:scale(.85);opacity:0;pointer-events:none;padding:10px 14px;text-align:center;font-size:21px;font-weight:700;transition:.25s;background:#ffe9a8}
+#toast.an{opacity:1;transform:none}
+#toast .coin{font-size:20px}
+#toast small{display:block;font-size:16px;font-weight:600;color:var(--soft)}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
+#hint.bad{background:#b5341fe6}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#2aa7c0;color:#fff;font-size:30px;font-weight:700;text-align:center;padding:20px}
+#load small{display:block;font-size:16px;font-weight:500}
+[hidden]{display:none!important}
+@media(max-height:520px){#goal p{display:none}.card img{height:42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
-<div id="hud">
-  <div><b>Kettenwerk</b> <span id="lvl" class="muted"></span></div>
-  <div id="goal" class="muted"></div>
-  <div id="stats"></div>
-  <div class="row bar bar1" id="tools">
-    <button data-tool="abriss">Abriss</button>
-    <button data-tool="band">Band</button>
-    <button data-tool="verbinden">Verbinden</button>
-    <button data-tool="quelle_holz">Quelle Holz</button>
-    <button data-tool="quelle_erz">Quelle Erz</button>
-    <button data-tool="saege">Säge</button>
-    <button data-tool="schmelze">Schmelze</button>
-    <button data-tool="montage">Montage</button>
-    <button data-tool="lager">Lager</button>
-    <button data-tool="versand">Versand</button>
-    <button data-tool="stapler">Gabelstapler</button>
-  </div>
-  <div class="row bar bar2">
-    <button id="dirBtn">Richtung: →</button>
-    <button id="camL">Ansicht ⟲</button>
-    <button id="camR">Ansicht ⟳</button>
-    <button id="panBtn">Verschieben</button>
-    <button id="pause">Pause</button>
-    <button id="speed">Tempo 1x</button>
-  </div>
-  <div class="muted" id="help">Werkzeug wählen, Feld anklicken. Band: R dreht die Richtung, Klick auf ein Band dreht es. Q/E drehen die Ansicht, Mausrad zoomt. Gabelstapler: Feld neben einem Lager anklicken.</div>
+<canvas id="c" aria-label="Spielfeld"></canvas>
+<div id="labels"></div>
+<div id="top">
+  <div id="money" class="paper"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
+  <div id="sp"></div>
+  <button id="turn" class="paper round" aria-label="Ansicht drehen"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+  <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
-<div id="win" class="hidden">
-  <b>Auftrag erfüllt!</b><br>
-  <span id="winText"></span><br>
-  <button id="next">Nächster Auftrag</button>
+<button id="goal" class="paper"><b id="gt"></b><span class="rw" id="gr"></span><p id="gp"></p><div class="bar"><i id="gb"></i></div></button>
+<div id="hint" hidden></div>
+<div id="dock"></div>
+<div id="place" class="sheet paper" hidden>
+  <div class="hd"><img id="pi" alt=""><div><h2 id="pn"></h2><p id="pt"></p></div></div>
+  <div class="row"><button class="btn alt" id="pno">Fertig</button><button class="btn" id="pok"></button></div>
 </div>
-
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
-
+<div id="info" class="sheet paper" hidden>
+  <div class="hd"><img id="ii" alt=""><div><h2 id="in"></h2><p id="it"></p></div></div>
+  <div class="flow" id="if"></div>
+  <div class="bar" id="ibw"><i id="ib"></i></div>
+  <div class="row"><button class="btn alt" id="ino">Schließen</button><button class="btn rot" id="irm"></button></div>
+</div>
+<div id="men" class="sheet paper" hidden>
+  <h2>Kettenwerk</h2>
+  <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen oder abzureißen. Du bekommst dabei immer alles zurück.</p>
+  <p id="mst"></p>
+  <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
+</div>
+<div id="toast" class="paper"></div>
+<div id="load"><div>Kettenwerk<small id="lt">Insel wird gebaut …</small></div></div>
+<script>window.addEventListener('error',e=>{if(e.target.tagName==='LINK')return;const l=document.getElementById('lt');if(l)l.textContent='Laden fehlgeschlagen. Bitte Verbindung prüfen und neu laden.'},true)</script>
 <script type="module">
 import * as THREE from 'three';
 
-// CORE-START
-// Reine Fabrik-Logik ohne DOM und ohne Three.js, damit sie getestet werden kann.
-const GRID_W = 12;
-const GRID_H = 10;
-const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];  // rechts, unten, links, oben
-const CAP_IN = 2;        // Eingangspuffer je Maschine und Ware
-const CAP_OUT = 2;       // Ausgangspuffer je Maschine oder Quelle
-const LAGER_CAP = 12;    // Lagerplatz je Ware
-const QUELLE_TICKS = 2;  // Takte je Rohware
-
-const RECIPES = {
-  saege: { in: { holz: 1 }, out: 'brett', t: 2 },
-  schmelze: { in: { erz: 1 }, out: 'platte', t: 2 },
-  montage: { in: { brett: 1, platte: 1 }, out: 'regal', t: 3 }
+// CORE-START  Reine Spiellogik: kein DOM, kein Three.js. Wird von tests/core.test.js geprüft.
+const N = 28;                       // Raster N x N Felder, Feldmitte (x - N/2 + 0.5)
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const CAP_OUT = 4, BELT_SPEED = 1.5, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 3.6, FOREST_FULL = 6;
+const ITEMS = {
+  holz:   { name: 'Holz',   plural: 'Holz',    price: 2 },
+  brett:  { name: 'Brett',  plural: 'Bretter', price: 6 },
+  moebel: { name: 'Möbel',  plural: 'Möbel',   price: 22 }
 };
-const BUILD_KINDS = ['quelle', 'saege', 'schmelze', 'montage', 'lager', 'versand'];
-
-const LEVELS = [
-  { name: 'Erste Bretter', text: 'Liefere 6 Bretter an den Versand. Holz kommt von der Quelle, die Säge macht Bretter.', goals: [{ item: 'brett', n: 6 }] },
-  { name: 'Regale', text: 'Liefere 3 Regale. Ein Regal braucht ein Brett und eine Platte aus der Schmelze.', goals: [{ item: 'regal', n: 3 }] },
-  { name: 'Großauftrag', text: 'Liefere 8 Regale. Ein Gabelstapler holt Waren aus dem Lager, wo Förderbänder nicht hinkommen.', goals: [{ item: 'regal', n: 8 }] }
+const TYPES = {
+  forst:     { name: 'Holzfäller',      w: 2, h: 2, cost: 40,  in: {},           out: 'holz',   t: 2.5, forest: true, text: 'Schlägt Holz. Je mehr Bäume in der Nähe stehen, desto schneller.' },
+  saege:     { name: 'Sägewerk',        w: 2, h: 2, cost: 80,  in: { holz: 1 },  out: 'brett',  t: 2, text: 'Sägt aus Holz Bretter.' },
+  werkstatt: { name: 'Tischlerei',  w: 2, h: 2, cost: 220, in: { brett: 2 }, out: 'moebel', t: 4, unlock: 'werkstatt', text: 'Baut aus zwei Brettern ein Möbelstück.' },
+  markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Der LKW bringt sie in die Stadt.' },
+  baum:      { name: 'Baum',            w: 1, h: 1, cost: 5,   deco: true, text: 'Zählt als Wald für Holzfäller in der Nähe.' },
+  beet:      { name: 'Blumenbeet',      w: 1, h: 1, cost: 10,  deco: true, text: 'Macht deine Insel schöner.' }
+};
+const GOALS = [
+  { title: 'Baue einen Holzfäller an den Wald', tip: 'Tippe unten auf „Holzfäller“ und setze ihn neben die Bäume.', n: 1, of: s => count(s, 'forst'), reward: 10 },
+  { title: 'Verbinde ihn mit dem Verkaufshof', tip: 'Ziehe mit dem Finger vom Holzfäller zum Verkaufshof.', n: 1, of: s => s.routes.length, reward: 20 },
+  { title: 'Verkaufe 8 Holz', tip: 'Der LKW fährt von allein los, sobald er genug geladen hat.', n: 8, of: s => s.sold.holz, reward: 40 },
+  { title: 'Baue ein Sägewerk', tip: 'Bretter bringen dreimal so viel wie Holz.', n: 1, of: s => count(s, 'saege'), reward: 20 },
+  { title: 'Verkaufe 12 Bretter', tip: 'Holzfäller → Sägewerk → Verkaufshof. Ein altes Band kannst du antippen und abreißen.', n: 12, of: s => s.sold.brett, reward: 80, unlock: 'werkstatt' },
+  { title: 'Baue eine Tischlerei', tip: 'Neu freigeschaltet! Sie braucht zwei Bretter pro Möbelstück.', n: 1, of: s => count(s, 'werkstatt'), reward: 50 },
+  { title: 'Verkaufe 10 Möbel', tip: 'Zwei Sägewerke versorgen eine Tischlerei besser als eines.', n: 10, of: s => s.sold.moebel, reward: 150 },
+  { title: 'Betreibe 3 Holzfäller', tip: 'Mehrere Bänder dürfen in dasselbe Gebäude führen.', n: 3, of: s => count(s, 'forst'), reward: 100 },
+  { title: 'Pflanze 5 Blumenbeete', tip: 'Eine schöne Insel ist auch etwas wert.', n: 5, of: s => count(s, 'beet'), reward: 120 },
+  { title: 'Verkaufe 60 Möbel', tip: 'Baue eine zweite Tischlerei und verteile die Bretter.', n: 60, of: s => s.sold.moebel, reward: 500 }
 ];
+// Nach den festen Zielen geht es mit wachsenden Lieferzielen endlos weiter
+function goalAt(s) {
+  if (s.goal < GOALS.length) return GOALS[s.goal];
+  const k = s.goal - GOALS.length, item = ['brett', 'moebel', 'holz'][k % 3];
+  const n = Math.round((item === 'moebel' ? 40 : 80) * (1 + k * 0.35) / 5) * 5;
+  return { title: 'Liefere ' + n + ' ' + ITEMS[item].plural, tip: 'Großauftrag aus der Stadt, ganz ohne Eile.', n, of: q => q.sold[item] - (q.base[item] || 0), reward: Math.round(n * ITEMS[item].price * 0.6 / 10) * 10 };
+}
+function count(s, type) { return s.buildings.filter(b => b.type === type).length; }
 
-function isBuilding(c) { return BUILD_KINDS.includes(c.k) || !!RECIPES[c.k]; }
-function idxOf(g, x, y) {
-  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return -1;
-  return y * g.w + x;
+// ---- Gelände ----
+const idx = (x, y) => y * N + x;
+const inGrid = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+function shoreR(a) { return 11.9 + 0.8 * Math.sin(2 * a + 1) + 0.6 * Math.sin(3 * a + 0.5) + 0.35 * Math.sin(5 * a + 2); }
+function hash(x, y) { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }
+function terrain(x, y) {            // 'wasser' | 'strasse' | 'fels' | 'wiese'
+  if (!inGrid(x, y)) return 'wasser';
+  const wx = x - N / 2 + 0.5, wz = y - N / 2 + 0.5;
+  if ((x === 16 || x === 17) && y <= 12) return 'strasse';
+  for (const [dx, dz] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]])
+    if (Math.hypot(wx + dx, wz + dz) > shoreR(Math.atan2(wz + dz, wx + dx)) - 0.35) return 'wasser';
+  if (Math.hypot(wx + 5.4, (wz + 7.2) * 1.1) < 3.3) return 'fels';
+  return 'wiese';
 }
-function xyOf(g, i) { return [i % g.w, Math.floor(i / g.w)]; }
-function nb(g, i, d) {
-  const [x, y] = xyOf(g, i);
-  return idxOf(g, x + DIRS[d][0], y + DIRS[d][1]);
+function startTrees() {
+  const t = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (terrain(x, y) !== 'wiese') continue;
+    const wx = x - N / 2 + 0.5, wz = y - N / 2 + 0.5, h = hash(x, y);
+    const a = Math.hypot(wx + 7.5, wz - 1.5), b = Math.hypot(wx - 8, wz + 3.5), c = Math.hypot(wx + 2, wz - 9.5);
+    if ((a < 3.4 && h < 0.72) || (b < 2.7 && h < 0.72) || (c < 2.3 && h < 0.7) || h < 0.018) t.push(idx(x, y));
+  }
+  return t;
 }
-function neighbors(g, i) {
-  const r = [];
-  for (let d = 0; d < 4; d++) { const j = nb(g, i, d); if (j >= 0) r.push(j); }
+function newState() {
+  return { v: 2, money: 150, earned: 0, goal: 0, base: {}, unlocked: [], nextId: 2, time: 0,
+    buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
+    routes: [], trees: startTrees(), stock: { holz: 0, brett: 0, moebel: 0 }, sold: { holz: 0, brett: 0, moebel: 0 },
+    truck: { phase: 'laden', t: 0, cargo: [] }, ev: [] };
+}
+
+// ---- Belegung ----
+// Karte Feld -> {b:Gebäude-Id} | {tree:true} | {routes:[{id,in,out,over}]}
+function occupancy(s) {
+  const o = new Array(N * N).fill(null);
+  for (const t of s.trees) o[t] = { tree: true };
+  for (const b of s.buildings) { const T = TYPES[b.type]; for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) o[idx(b.x + x, b.y + y)] = { b: b.id }; }
+  for (const r of s.routes) {
+    const d = routeDirs(r);
+    r.cells.forEach((c, k) => { (o[c] = o[c] && o[c].routes ? o[c] : { routes: [] }).routes.push({ id: r.id, in: d[k], out: d[k + 1], over: !!r.over[k] }); });
+  }
+  return o;
+}
+function stepDir(a, b) { const dx = b % N - a % N, dy = Math.floor(b / N) - Math.floor(a / N); return DIRS.findIndex(d => d[0] === dx && d[1] === dy); }
+function routeNodes(r) { return [r.a, ...r.cells, r.b]; }           // a, b: Randfelder der Gebäude
+function routeDirs(r) { const n = routeNodes(r), d = []; for (let k = 0; k + 1 < n.length; k++) d.push(stepDir(n[k], n[k + 1])); return d; }
+const byId = (s, id) => s.buildings.find(b => b.id === id);
+function center(b) { const T = TYPES[b.type]; return [b.x + T.w / 2 - N / 2, b.y + T.h / 2 - N / 2]; }
+
+function forestAt(s, type, x, y) {   // 0..1: wie gut der Wald um den Platz ist
+  const T = TYPES[type], cx = x + T.w / 2 - 0.5, cy = y + T.h / 2 - 0.5;
+  let n = 0;
+  for (const t of s.trees) {
+    const tx = t % N, ty = Math.floor(t / N);
+    if (tx >= x && ty >= y && tx < x + T.w && ty < y + T.h) continue;      // wird beim Bau gerodet
+    if (Math.hypot(tx - cx, ty - cy) <= FOREST_R) n++;
+  }
+  return Math.min(1, n / FOREST_FULL);
+}
+function price(s, type) { const T = TYPES[type]; return T.deco ? T.cost : Math.round(T.cost * Math.pow(1.15, count(s, type)) / 5) * 5; }
+function canPlace(s, type, x, y) {   // null = geht, sonst Grund
+  const T = TYPES[type], o = occupancy(s);
+  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) {
+    const g = terrain(x + i, y + j);
+    if (g !== 'wiese') return g === 'wasser' ? 'Hier ist Wasser' : g === 'fels' ? 'Hier sind Felsen' : 'Hier ist die Straße';
+    const c = o[idx(x + i, y + j)];
+    if (c && !(c.tree && type !== 'baum')) return c.tree ? 'Hier steht schon ein Baum' : 'Hier ist schon etwas';
+  }
+  if (T.forest && forestAt(s, type, x, y) === 0) return 'Zu weit weg vom Wald';
+  if (s.money < price(s, type)) return 'Zu wenig Münzen';
+  return null;
+}
+function build(s, type, x, y) {
+  if (canPlace(s, type, x, y)) return null;
+  const paid = price(s, type);
+  s.money -= paid;
+  if (type === 'baum') { s.trees.push(idx(x, y)); return { type }; }
+  const T = TYPES[type];
+  s.trees = s.trees.filter(t => !(t % N >= x && t % N < x + T.w && Math.floor(t / N) >= y && Math.floor(t / N) < y + T.h));
+  const b = { id: s.nextId++, type, x, y, paid, inb: {}, out: 0, p: 0, busy: false, rr: 0 };
+  s.buildings.push(b);
+  return b;
+}
+function removeRoute(s, id) {
+  const k = s.routes.findIndex(r => r.id === id);
+  if (k < 0) return 0;
+  const [r] = s.routes.splice(k, 1);
+  s.money += r.paid;
+  return r.paid;
+}
+function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie festfährt
+  const b = byId(s, id);
+  if (!b || TYPES[b.type].fixed) return 0;
+  let back = b.paid;
+  for (const r of s.routes.filter(r => r.from === id || r.to === id)) back += removeRoute(s, r.id);
+  s.buildings.splice(s.buildings.indexOf(b), 1);
+  s.money += b.paid;
+  return back;
+}
+
+// ---- Bänder: kürzester Weg, wenige Ecken, Kreuzungen als Brücke ----
+function takes(b, item) { const T = TYPES[b.type]; return !!T.sink || !!(T.in && T.in[item]); }
+function canLink(s, A, B) {
+  if (!A || !B || A === B || !TYPES[A.type].out || !takes(B, TYPES[A.type].out)) return false;
+  return !s.routes.some(r => r.from === A.id && r.to === B.id);
+}
+function findPath(s, A, B, goalCell = -1) {
+  const o = occupancy(s), T = TYPES[A.type], INF = 1e9;
+  const best = new Float64Array(N * N * 4).fill(INF), prev = new Int32Array(N * N * 4).fill(-1), from = new Int32Array(N * N * 4).fill(-1);
+  const heap = [];
+  const push = (c, n) => { let i = heap.length; heap.push([c, n]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = 2 * i + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1][0] < heap[m][0]) m++; if (heap[i][0] <= heap[m][0]) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return r; };
+  const inB = c => B && o[c] && o[c].b === B.id;
+  // Feld c in Richtung d betreten: Kosten oder INF
+  const enter = (x, y, d) => {
+    if (terrain(x, y) !== 'wiese') return INF;
+    const c = o[idx(x, y)];
+    if (!c) return 1;
+    if (c.tree) return 4;                                // Baum im Weg wird gerodet, Umweg bevorzugt
+    if (!c.routes || c.routes.length > 1) return INF;
+    const r = c.routes[0];
+    return r.in === r.out && (r.in + d) % 2 === 1 ? 3 : INF;
+  };
+  let end = null;
+  const cx = A.x + T.w / 2 - 0.5, cy = A.y + T.h / 2 - 0.5;
+  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) for (let d = 0; d < 4; d++) {
+    const ax = A.x + i, ay = A.y + j, x = ax + DIRS[d][0], y = ay + DIRS[d][1];
+    if (!inGrid(x, y) || (o[idx(x, y)] && o[idx(x, y)].b === A.id)) continue;
+    if (inB(idx(x, y))) return { a: idx(ax, ay), b: idx(x, y), cells: [], over: [] };   // Gebäude stehen Wand an Wand
+    const c = enter(x, y, d);
+    if (c >= INF) continue;
+    const n = idx(x, y) * 4 + d;
+    if (c < best[n]) { best[n] = c; from[n] = idx(ax, ay); push(c, n); }
+  }
+  while (heap.length) {
+    const [cost, n] = pop();
+    if (n < 0) { end = -n - 1; break; }                // Ziel: Knoten kodiert als -(Knoten*4+Richtung)-1
+    if (cost > best[n]) continue;
+    const c = n >> 2, d = n & 3, x = c % N, y = Math.floor(c / N), crossing = o[c] && o[c].routes;
+    if (c === goalCell && !crossing) { end = n * 4 + d; break; }
+    for (let e = 0; e < 4; e++) {
+      if (e === (d + 2) % 4 || (crossing && e !== d)) continue;
+      const nx = x + DIRS[e][0], ny = y + DIRS[e][1];
+      if (!inGrid(nx, ny)) continue;
+      const turn = e === d ? 0 : 0.4;
+      if (inB(idx(nx, ny))) { push(cost + turn, -(n * 4 + e) - 1); continue; }
+      const w = enter(nx, ny, e);
+      if (w >= INF) continue;
+      const m = idx(nx, ny) * 4 + e;
+      if (cost + w + turn < best[m]) { best[m] = cost + w + turn; prev[m] = n; push(best[m], m); }
+    }
+  }
+  if (end === null) return null;
+  const last = end >> 2, dir = end & 3, cells = [];
+  let n = last;
+  for (;;) { cells.unshift(n >> 2); if (prev[n] < 0) break; n = prev[n]; }
+  const lc = last >> 2;
+  return { a: from[n], b: idx(lc % N + DIRS[dir][0], Math.floor(lc / N) + DIRS[dir][1]), cells,
+    over: cells.map(c => o[c] && o[c].routes ? (o[c].routes[0].over ? 0 : 1) : 0) };
+}
+const pathCost = p => p.cells.length * BELT_COST;
+function link(s, A, B) {
+  if (!canLink(s, A, B)) return null;
+  const p = findPath(s, A, B);
+  if (!p || pathCost(p) > s.money) return null;
+  const r = { id: s.nextId++, from: A.id, to: B.id, a: p.a, b: p.b, cells: p.cells, over: p.over, paid: pathCost(p), items: [] };
+  s.money -= r.paid;
+  s.routes.push(r);
+  s.trees = s.trees.filter(t => !r.cells.includes(t));
   return r;
 }
-function adjacent(g, a, b) { return neighbors(g, a).includes(b); }
-// Eckstück: Seite, von der ein Band quer (abbiegend) gespeist wird, sonst -1
-function feedSide(g, i) {
-  const c = g.cells[i];
-  if (c.k !== 'band') return -1;
-  for (let k = 0; k < 4; k++) {
-    const j = nb(g, i, k);
-    if (j < 0 || g.cells[j].k !== 'band') continue;
-    const feeds = (k + 2) % 4;
-    if (g.cells[j].d === feeds && (feeds - c.d + 4) % 2 === 1) return k;
-  }
-  return -1;
+const routeLen = r => r.cells.length + 1;
+// Punkt auf dem Band: d = Weg in Feldern. Kurven sind Viertelkreise. Ergebnis [x, z, Höhe, tx, tz]
+function routePoint(r, d) {
+  const n = routeNodes(r), dirs = r.dirs || (r.dirs = routeDirs(r)), L = routeLen(r);
+  d = Math.max(0, Math.min(L, d));
+  const w = c => [c % N - N / 2 + 0.5, Math.floor(c / N) - N / 2 + 0.5];
+  let h = 0;
+  for (let k = 0; k < r.cells.length; k++) if (r.over[k]) { const q = Math.max(0, Math.min(1, (1.3 - Math.abs(d - k - 1)) / 0.8)); h = Math.max(h, 0.42 * q * q * (3 - 2 * q)); }
+  if (d <= 0.5) { const [x, z] = w(n[0]), D = DIRS[dirs[0]]; return [x + D[0] * d, z + D[1] * d, h, D[0], D[1]]; }
+  if (d >= L - 0.5) { const [x, z] = w(n[n.length - 1]), D = DIRS[dirs[dirs.length - 1]], q = L - d; return [x - D[0] * q, z - D[1] * q, h, D[0], D[1]]; }
+  const k = Math.min(r.cells.length, Math.floor(d + 0.5)), t = d + 0.5 - k, [x, z] = w(n[k]), I = DIRS[dirs[k - 1]], O = DIRS[dirs[k]];
+  if (dirs[k - 1] === dirs[k]) return [x + I[0] * (t - 0.5), z + I[1] * (t - 0.5), h, I[0], I[1]];
+  const px = x - I[0] * 0.5 + O[0] * 0.5, pz = z - I[1] * 0.5 + O[1] * 0.5, a = t * Math.PI / 2, S = Math.sin(a), C = Math.cos(a);
+  return [px - O[0] * 0.5 * C + I[0] * 0.5 * S, pz - O[1] * 0.5 * C + I[1] * 0.5 * S, h, I[0] * C + O[0] * S, I[1] * C + O[1] * S];
 }
-// Gebäude, in die Ware geliefert werden kann
-const ACCEPTS_BUILD = ['saege', 'schmelze', 'montage', 'versand'];
-// Automatische Richtung für ein neues Band (null = keine Vorgabe).
-// avoid: Richtung, die nicht gewählt werden darf (zurück in die Linie).
-// buildFirst: bei Linienende zuerst zum Gebäude, sonst zuerst der Linie folgen.
-function autoDir(g, i, avoid = -1, buildFirst = false) {
-  const toBuild = () => {
-    for (let d = 0; d < 4; d++) {
-      const j = nb(g, i, d);
-      if (d !== avoid && j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) return d;
+
+// ---- Ablauf ----
+const LOAD_TIME = 0.35, DRIVE_TIME = 13;
+function step(s, dt) {
+  s.time += dt;
+  for (const b of s.buildings) {
+    const T = TYPES[b.type];
+    if (!T.out) continue;
+    const speed = T.forest ? forestAt(s, b.type, b.x, b.y) : 1;
+    b.speed = speed;
+    if (b.busy) { b.p += dt * speed / T.t; if (b.p >= 1) { b.p = 0; b.busy = false; b.out++; } }
+    if (!b.busy && b.out < CAP_OUT && speed > 0 && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) {
+      for (const k in T.in) b.inb[k] -= T.in[k];
+      b.busy = true; b.p = 0;
     }
-    return null;
-  };
-  const toLine = () => {
-    for (let k = 0; k < 4; k++) {
-      const j = nb(g, i, k);
-      const out = (k + 2) % 4;
-      if (j >= 0 && g.cells[j].k === 'band' && g.cells[j].d === out && out !== avoid) return out;
-    }
-    return null;
-  };
-  if (buildFirst) return toBuild() ?? toLine();
-  return toLine() ?? toBuild();
-}
-// Band setzen und an offene Bandenden anschließen: der Fluss läuft weiter, auch über Ecken
-function placeBandAuto(g, i, fallback) {
-  let link = -1;                               // Richtung von i zum offenen Bandende
-  for (let k = 0; k < 4 && link < 0; k++) {
-    const j = nb(g, i, k);
-    if (j < 0 || g.cells[j].k !== 'band') continue;
-    const t = nb(g, j, g.cells[j].d);
-    if (t < 0 || g.cells[t].k === 'leer') link = k;
-  }
-  let d = link >= 0 ? (link + 2) % 4 : fallback;   // weiter in Flussrichtung
-  for (let e = 0; e < 4; e++) {                     // Gebäude daneben hat Vorrang
-    if (e === link) continue;
-    const j = nb(g, i, e);
-    if (j >= 0 && ACCEPTS_BUILD.includes(g.cells[j].k)) { d = e; break; }
-  }
-  if (!place(g, i, 'band', d)) return false;
-  if (link >= 0) {
-    const j = nb(g, i, link);
-    g.cells[j].d = (link + 2) % 4;             // das offene Ende zeigt jetzt auf das neue Band
-    g.cells[j].manual = false;
-  }
-  return true;
-}
-// Richtung von Feld p zu einem benachbarten Feld q
-function dirBetween(g, p, q) {
-  for (let d = 0; d < 4; d++) if (nb(g, p, d) === q) return d;
-  return 0;
-}
-// Zwei Punkte verbinden: kürzester freier Weg, alle Bänder zeigen automatisch den Weg entlang
-function placeRoute(g, a, b) {
-  const free = (p) => g.cells[p].k === 'leer' && !g.forklifts.some(f => f.pos === p);
-  let starts;
-  if (g.cells[a].k === 'leer') starts = free(a) ? [a] : [];
-  else if (g.cells[a].k === 'band') { const n = nb(g, a, g.cells[a].d); starts = n >= 0 && free(n) ? [n] : []; }
-  else starts = neighbors(g, a).filter(free);
-  const goal = new Set(g.cells[b].k === 'leer' ? (free(b) ? [b] : []) : neighbors(g, b).filter(free));
-  const prev = new Map();
-  const queue = [];
-  for (const sp of starts) { prev.set(sp, -1); queue.push(sp); }
-  let end = -1;
-  for (let h = 0; h < queue.length && end < 0; h++) {
-    const p = queue[h];
-    if (goal.has(p)) { end = p; break; }
-    for (const q of neighbors(g, p)) if (!prev.has(q) && free(q)) { prev.set(q, p); queue.push(q); }
-  }
-  if (end < 0) return false;
-  const path = [];
-  for (let p = end; p !== -1; p = prev.get(p)) path.unshift(p);
-  for (const p of path) place(g, p, 'band', 0);
-  const endsOnB = g.cells[b].k === 'leer';
-  for (let k = 0; k < path.length; k++) {
-    if (k + 1 < path.length) g.cells[path[k]].d = dirBetween(g, path[k], path[k + 1]);
-    else if (!endsOnB) g.cells[path[k]].d = dirBetween(g, path[k], b);
-    else g.cells[path[k]].d = k > 0 ? g.cells[path[k - 1]].d : 0;
-  }
-  if (g.cells[a].k === 'band') { g.cells[a].d = dirBetween(g, a, path[0]); g.cells[a].manual = true; }
-  return true;
-}
-// Ein neu gebautes Gebäude zieht Bänder mit offenem Ende zu sich, außer die Richtung wurde von Hand gewählt
-function realign(g, i) {
-  if (!ACCEPTS_BUILD.includes(g.cells[i].k)) return;
-  for (const j of neighbors(g, i)) {
-    const c = g.cells[j];
-    if (c.k !== 'band' || c.manual) continue;
-    const t = nb(g, j, c.d);
-    if (t < 0 || g.cells[t].k === 'leer') {
-      for (let d = 0; d < 4; d++) if (nb(g, j, d) === i) c.d = d;
-    }
-  }
-}
-function passable(g, i) { const c = g.cells[i]; return c.k === 'leer' || c.k === 'band'; }
-
-function makeGrid(w = GRID_W, h = GRID_H, goals = LEVELS[0].goals) {
-  const cells = [];
-  for (let i = 0; i < w * h; i++) cells.push({ k: 'leer' });
-  return { w, h, cells, forklifts: [], goals, delivered: {}, ticks: 0 };
-}
-
-// Bauen, drehen, abreißen. Liefert true, wenn sich etwas geändert hat.
-function place(g, i, tool, d = 0) {
-  if (i < 0 || i >= g.cells.length) return false;
-  const c = g.cells[i];
-  if (tool === 'abriss') {
-    const before = g.forklifts.length;
-    g.forklifts = g.forklifts.filter(f => f.pos !== i);
-    if (g.forklifts.length !== before) return true;
-    if (c.k === 'leer') return false;
-    g.cells[i] = { k: 'leer' };
-    return true;
-  }
-  if (g.forklifts.some(f => f.pos === i)) return false;
-  if (c.k === 'band' && tool === 'band') { c.d = (c.d + 1) % 4; return true; }
-  if (c.k !== 'leer') return false;
-  if (tool === 'band') { g.cells[i] = { k: 'band', d, item: null, from: null, fresh: false }; return true; }
-  if (tool === 'quelle_holz' || tool === 'quelle_erz') {
-    g.cells[i] = { k: 'quelle', res: tool === 'quelle_holz' ? 'holz' : 'erz', timer: 0, out: [] };
-    return true;
-  }
-  if (RECIPES[tool]) { g.cells[i] = { k: tool, inbox: {}, out: [], timer: 0, working: false }; return true; }
-  if (tool === 'lager') { g.cells[i] = { k: 'lager', stock: {} }; return true; }
-  if (tool === 'versand') { g.cells[i] = { k: 'versand' }; return true; }
-  if (tool === 'stapler') {
-    const home = neighbors(g, i).find(j => g.cells[j].k === 'lager');
-    if (home === undefined) return false;
-    g.forklifts.push({ pos: i, prev: i, home, path: [], job: null, carry: null, fail: 0 });
-    return true;
-  }
-  return false;
-}
-
-function accepts(g, t, item) {
-  if (t.k === 'versand') return true;
-  if (t.k === 'lager') return (t.stock[item] || 0) < LAGER_CAP;
-  const r = RECIPES[t.k];
-  return !!r && r.in[item] !== undefined && (t.inbox[item] || 0) < CAP_IN;
-}
-
-function deliver(g, t, item) {
-  if (t.k === 'versand') g.delivered[item] = (g.delivered[item] || 0) + 1;
-  else if (t.k === 'lager') t.stock[item] = (t.stock[item] || 0) + 1;
-  else t.inbox[item] = (t.inbox[item] || 0) + 1;
-}
-
-// Ein Takt: Quellen und Maschinen arbeiten, Waren werden abgegeben,
-// Förderbänder bewegen sich, Gabelstapler fahren.
-function tick(g) {
-  g.ticks++;
-  for (const c of g.cells) if (c.k === 'band') { c.from = null; c.fresh = false; }
-
-  // 1. Quellen
-  for (const c of g.cells) {
-    if (c.k === 'quelle') {
-      c.timer++;
-      if (c.timer >= QUELLE_TICKS && c.out.length < CAP_OUT) { c.out.push(c.res); c.timer = 0; }
-    }
-  }
-
-  // 2. Maschinen
-  for (const c of g.cells) {
-    const r = RECIPES[c.k];
-    if (!r) continue;
-    if (c.working) {
-      c.timer--;
-      if (c.timer <= 0 && c.out.length < CAP_OUT) { c.out.push(r.out); c.working = false; }
-    }
-    if (!c.working && c.out.length < CAP_OUT && Object.keys(r.in).every(k => (c.inbox[k] || 0) >= r.in[k])) {
-      for (const k of Object.keys(r.in)) c.inbox[k] -= r.in[k];
-      c.working = true;
-      c.timer = r.t;
-    }
-  }
-
-  // 3. Ausgabe auf freie Bänder, die nicht in das Gebäude zeigen
-  for (let i = 0; i < g.cells.length; i++) {
-    const c = g.cells[i];
-    if (!c.out || c.out.length === 0) continue;
-    for (const j of neighbors(g, i)) {
-      const t = g.cells[j];
-      if (t.k === 'band' && t.item === null && nb(g, j, t.d) !== i) {
-        t.item = c.out.shift();
-        t.from = i;
-        t.fresh = true;
-        break;
+    if (b.out > 0) {
+      const rs = s.routes.filter(r => r.from === b.id);
+      for (let k = 0; k < rs.length && b.out > 0; k++) {
+        const r = rs[(b.rr + k) % rs.length], last = r.items[r.items.length - 1];
+        if (!last || last.d >= ITEM_GAP) { r.items.push({ k: T.out, d: 0 }); b.out--; b.rr = (b.rr + k + 1) % rs.length; break; }
       }
     }
   }
-
-  // 4. Bänder bewegen sich (Zustand vor diesem Takt als Grundlage)
-  const moves = [];
-  const claimed = new Set();
-  for (let i = 0; i < g.cells.length; i++) {
-    const c = g.cells[i];
-    if (c.k !== 'band' || c.item === null || c.fresh) continue;
-    const j = nb(g, i, c.d);
-    if (j < 0) continue;
-    const t = g.cells[j];
-    if (t.k === 'band' && t.item === null && !claimed.has(j)) {
-      claimed.add(j);
-      moves.push([i, j, false]);
-    } else if (isBuilding(t) && accepts(g, t, c.item)) {
-      moves.push([i, j, true]);
+  for (const r of s.routes) {
+    let limit = routeLen(r);
+    for (const it of r.items) { it.d = Math.max(it.d, Math.min(it.d + BELT_SPEED * dt, limit)); limit = it.d - ITEM_GAP; }
+    const f = r.items[0], B = byId(s, r.to);
+    if (f && f.d >= routeLen(r) - 1e-6) {
+      if (TYPES[B.type].sink) { s.stock[f.k]++; r.items.shift(); }
+      else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); }
     }
   }
-  for (const [i, j, sink] of moves) {
-    const s = g.cells[i];
-    const item = s.item;
-    s.item = null;
-    const t = g.cells[j];
-    if (sink) deliver(g, t, item);
-    else { t.item = item; t.from = i; }
-  }
-
-  // 5. Gabelstapler
-  for (const f of g.forklifts) forkliftStep(g, f);
-}
-
-function findJob(g, home) {
-  const L = g.cells[home];
-  if (!L || L.k !== 'lager') return null;
-  for (let i = 0; i < g.cells.length; i++) {
-    if (g.cells[i].k === 'versand' && (L.stock.regal || 0) > 0) return { item: 'regal', target: i };
-  }
-  for (let i = 0; i < g.cells.length; i++) {
-    const c = g.cells[i];
-    const r = RECIPES[c.k];
-    if (!r) continue;
-    for (const item of Object.keys(r.in)) {
-      if ((L.stock[item] || 0) > 0 && accepts(g, c, item)) return { item, target: i };
+  // LKW: lädt nach und nach, nimmt bei der Abfahrt alles mit und bezahlt dabei
+  const t = s.truck;
+  t.t += dt;
+  if (t.phase === 'laden') {
+    const total = s.stock.holz + s.stock.brett + s.stock.moebel;
+    if (total === 0) t.t = 0;
+    if (total > 0 && t.t >= Math.min(8, 2 + total * LOAD_TIME) && (total >= 8 || t.t >= 8)) {
+      let sum = 0;
+      t.cargo = [];
+      for (const k in s.stock) { for (let i = 0; i < s.stock[k] && t.cargo.length < 9; i++) t.cargo.push(k); sum += s.stock[k] * ITEMS[k].price; s.sold[k] += s.stock[k]; s.stock[k] = 0; }
+      s.money += sum; s.earned += sum;
+      s.ev.push({ e: 'verkauf', sum });
+      t.phase = 'fahrt'; t.t = 0;
     }
-  }
-  return null;
-}
-
-// Breitensuche über begehbare Felder bis zum ersten Ziel. Liefert den Weg ohne Start oder null.
-function bfsTo(g, start, goal) {
-  if (goal(start)) return [];
-  const prev = new Map([[start, -1]]);
-  const q = [start];
-  for (let k = 0; k < q.length; k++) {
-    const cur = q[k];
-    for (const j of neighbors(g, cur)) {
-      if (prev.has(j) || !passable(g, j)) continue;
-      prev.set(j, cur);
-      if (goal(j)) {
-        const path = [];
-        for (let x = j; x !== start; x = prev.get(x)) path.unshift(x);
-        return path;
-      }
-      q.push(j);
-    }
-  }
-  return null;
-}
-
-function toAdj(g, start, target) {
-  return bfsTo(g, start, i => passable(g, i) && adjacent(g, i, target));
-}
-
-function forkliftStep(g, f) {
-  const home = g.cells[f.home];
-  if (!home || home.k !== 'lager') return;
-  f.prev = f.pos;
-  if (f.path.length) { f.pos = f.path.shift(); return; }
-
-  if (f.carry === null) {
-    if (!f.job) { f.job = findJob(g, f.home); if (!f.job) return; }
-    if (adjacent(g, f.pos, f.home)) {
-      if ((home.stock[f.job.item] || 0) > 0) { home.stock[f.job.item]--; f.carry = f.job.item; f.fail = 0; }
-      else f.job = null;
-      return;
-    }
-    const p = toAdj(g, f.pos, f.home);
-    if (p) f.path = p; else if (++f.fail > 5) f.job = null;
-    return;
-  }
-
-  const t = g.cells[f.job.target];
-  if (!t || !isBuilding(t)) {
-    home.stock[f.carry] = (home.stock[f.carry] || 0) + 1;
-    f.carry = null; f.job = null;
-    return;
-  }
-  if (adjacent(g, f.pos, f.job.target)) {
-    if (accepts(g, t, f.carry)) { deliver(g, t, f.carry); f.carry = null; f.job = null; f.fail = 0; }
-    return;
-  }
-  const p = toAdj(g, f.pos, f.job.target);
-  if (p) f.path = p;
-  else if (++f.fail > 5) {
-    home.stock[f.carry] = (home.stock[f.carry] || 0) + 1;
-    f.carry = null; f.job = null; f.fail = 0;
+  } else if (t.t >= DRIVE_TIME) { t.phase = 'laden'; t.t = 0; t.cargo = []; }
+  // Ziele
+  const g = goalAt(s);
+  if (g.of(s) >= g.n) {
+    s.money += g.reward;
+    if (g.unlock) s.unlocked.push(g.unlock);
+    s.goal++;
+    s.base = { ...s.sold };
+    s.ev.push({ e: 'ziel', title: g.title, reward: g.reward, unlock: g.unlock });
   }
 }
-
-function goalsDone(g) {
-  return g.goals.every(x => (g.delivered[x.item] || 0) >= x.n);
+// Zustand eines Gebäudes für die Anzeige
+function status(s, b) {
+  const T = TYPES[b.type];
+  if (!T.out) return 'ok';
+  const hasOut = s.routes.some(r => r.from === b.id);
+  if (!hasOut) return 'ohneband';
+  if (!b.busy && b.out < CAP_OUT) { for (const k in T.in) if ((b.inb[k] || 0) < T.in[k]) return 'wartet:' + k; if (b.speed === 0) return 'keinwald'; }
+  return b.out >= CAP_OUT ? 'stau' : 'ok';
+}
+function save(s) { return JSON.stringify({ ...s, ev: [], routes: s.routes.map(({ dirs, ...r }) => r) }); }
+function load(txt) {
+  try { const s = JSON.parse(txt); return s && s.v === 2 && Array.isArray(s.buildings) && Array.isArray(s.routes) ? { ...newState(), ...s } : null; } catch { return null; }
 }
 // CORE-END
 
-// ---------- Darstellung ----------
-const ITEM_COLOR = { holz: 0xb07a3c, erz: 0x5f6f80, brett: 0xe2b774, platte: 0xa9bccf, regal: 0xf3ead7 };
-const ITEM_LABEL = { holz: 'Holz', erz: 'Erz', brett: 'Brett', platte: 'Platte', regal: 'Regal' };
-const RES_COLOR = { holz: 0x8a6a3a, erz: 0x5a6a7c };
-const MACHINE_COLOR = { saege: 0xd98e3a, schmelze: 0x9c3d33, montage: 0x3a7bd5 };
-const MACHINE_LABEL = { saege: 'Säge', schmelze: 'Schmelze', montage: 'Montage' };
-const TICK_BASE = 700;   // Millisekunden je Takt bei 1x
-
-let g = null;
-let level = 0;
-let tool = 'band';
-let dirTool = 0;
-let camRot = 0;
-let panX = 0, panZ = 0;
-let panMode = false;
-let zoom = 7;
-let paused = false;
-let speed = 1;
-let acc = 0;
-let phase = 0;
-let won = false;
-let lastNow = performance.now();
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+// ================= Darstellung =================
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(dpr);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-
+renderer.shadowMap.autoUpdate = false;             // nur neu, wenn sich etwas Festes ändert
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9d6df);
-const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 1.0);
-sun.position.set(8, 16, 6);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 160);
+scene.add(new THREE.HemisphereLight(0xd6f0ff, 0x8a9a55, 1.75));
+const sun = new THREE.DirectionalLight(0xffedc4, 2.7);
+sun.position.set(-9, 26, 8); sun.target.position.set(0, 0, -8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
-scene.add(sun);
+Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 26, bottom: -26, near: 1, far: 70 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+sun.shadow.intensity = 1;
+scene.add(sun, sun.target);
 
-const CX = (GRID_W - 1) / 2;
-const CZ = (GRID_H - 1) / 2;
+const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+const wx = c => c % N - N / 2 + 0.5, wz = c => Math.floor(c / N) - N / 2 + 0.5;
 
-const matCache = new Map();
-function mat(color) {
-  if (!matCache.has(color)) matCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
-  return matCache.get(color);
-}
-
-// Förderband-Textur: Streifen quer zur Laufrichtung, die sich mit den Takten verschieben
-function makeBeltTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
-  const x = c.getContext('2d');
-  x.fillStyle = '#3a424c';
-  x.fillRect(0, 0, 64, 64);
-  x.fillStyle = '#d6b84a';
-  for (let s = 0; s < 64; s += 32) x.fillRect(s, 0, 8, 64);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping;
-  t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const beltTex = makeBeltTexture();
-const beltMat = new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.6 });
-
-const itemMats = {};
-function itemMat(item) {
-  if (!itemMats[item]) itemMats[item] = new THREE.MeshStandardMaterial({ color: ITEM_COLOR[item], roughness: 0.7 });
-  return itemMats[item];
-}
-
-function cellPos(i) {
-  const [x, y] = xyOf(g, i);
-  return new THREE.Vector3(x, 0, y);
-}
-
-// Jede Kachel: Boden und ein Objekt (Band, Maschine, Lager ...)
-const recs = [];
-for (let i = 0; i < GRID_W * GRID_H; i++) {
-  const grp = new THREE.Group();
-  const p = new THREE.Vector3(i % GRID_W, 0, Math.floor(i / GRID_W));
-  grp.position.copy(p);
-  grp.userData.i = i;
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.1, 0.98), mat(0x9aa2a8));
-  floor.position.y = -0.05;
-  floor.receiveShadow = true;
-  floor.userData.i = i;
-  grp.add(floor);
-  scene.add(grp);
-  recs.push({ grp, key: '', obj: null, gear: null, glow: null });
-}
-
-function cellKey(c, i) {
-  if (c.k === 'band') return 'band' + c.d + ':' + feedSide(g, i);
-  if (c.k === 'quelle') return 'quelle' + c.res;
-  if (c.k === 'lager') return 'lager' + Object.values(c.stock).reduce((a, b) => a + b, 0);
-  return c.k;
-}
-
-function buildObj(c, rec, i) {
-  const grp = new THREE.Group();
-  const box = (w, h, d, material, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    grp.add(m);
-    return m;
+// Baukasten: viele Grundformen werden zu einem einzigen Netz mit Eckpunktfarben verschmolzen
+function kit() {
+  const pos = [], nor = [], col = [], c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const K = {
+    geo(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, flat = false) {
+      g = g.index ? g.toNonIndexed() : g.clone();
+      g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
+      if (flat) g.computeVertexNormals();
+      const p = g.attributes.position.array, n = g.attributes.normal.array;
+      c.set(color);
+      for (let i = 0; i < p.length; i += 3) {
+        const ao = 0.78 + 0.22 * Math.min(1, Math.max(0, p[i + 1] / 0.5 + 0.1));
+        pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r * ao, c.g * ao, c.b * ao);
+      }
+      return K;
+    },
+    box: (w, h, d, color, x, y, z, ry = 0, rx = 0, rz = 0) => K.geo(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, rx, ry, rz),
+    cyl: (r1, r2, h, color, x, y, z, s = 14, rx = 0, rz = 0) => K.geo(new THREE.CylinderGeometry(r1, r2, h, s), color, x, y + h / 2, z, rx, 0, rz),
+    ball: (r, color, x, y, z, sy = 1) => K.geo(new THREE.SphereGeometry(r, 12, 9), color, x, y, z, 0, 0, 0, 1, sy, 1),
+    rock: (r, color, x, y, z, ry = 0, sy = 1) => K.geo(new THREE.IcosahedronGeometry(r, 0), color, x, y, z, 0.3, ry, 0.2, 1, sy, 1, true),
+    // Satteldach, First entlang z (ry dreht)
+    roof(w, h, d, color, x, y, z, ry = 0) {
+      const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
+      const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2);
+      return K.geo(g, color, x, y, z, 0, ry, 0);
+    },
+    // Dachflächen mit Überstand und Ziegelreihen
+    tiles(w, h, d, color, dark, x, y, z, ry = 0) {
+      const L = Math.hypot(w / 2, h) + 0.1, a = Math.atan2(h, w / 2), g = new THREE.Group();
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const t = (i + 0.5) / 4, px = s * (w / 2 + 0.07) * (1 - t), py = (h + 0.03) * t + 0.03;
+        const o = new THREE.Object3D(); o.position.set(px, py, 0); o.rotation.z = -s * a; 
+        const p = new THREE.Vector3(px, py, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+        const gg = new THREE.BoxGeometry(L / 4 + 0.02, 0.055 + (i % 2) * 0.012, d + 0.14); gg.rotateZ(-s * a); gg.rotateY(ry);
+        K.geo(gg, i % 2 ? color : dark, x + p.x, y + p.y, z + p.z);
+      }
+      return K;
+    },
+    win(x, y, z, ry = 0, w = 0.2, h = 0.22) { const s = Math.sin(ry), c2 = Math.cos(ry); K.box(w + 0.07, h + 0.07, 0.03, '#fff3dc', x, y, z, ry); K.box(w, h, 0.03, '#ffd86b', x + s * 0.012, y + 0.035, z + c2 * 0.012, ry); return K; },
+    build() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      return g;
+    },
+    mesh(shadow = true) { const o = new THREE.Mesh(K.build(), solid); o.castShadow = shadow; o.receiveShadow = true; return o; }
   };
-  // Drehteil aus zwei gekreuzten Balken, dreht sich um die Hochachse
-  const spinner = (y, material) => {
-    const s = new THREE.Group();
-    s.position.set(0, y, 0);
-    const a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.08), material);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.6), material);
-    s.add(a, b);
-    grp.add(s);
-    return s;
+  return K;
+}
+
+// ---------- Waren ----------
+const itemGeo = {
+  holz: (() => { const k = kit(); for (const [x, y] of [[-.1, .1], [.1, .1], [0, .26]]) { k.geo(new THREE.CylinderGeometry(.095, .095, .42, 10), '#8a5a30', 0, y, x, 0, 0, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.075, .075, .43, 10), '#f0c98a', 0, y, x, 0, 0, Math.PI / 2); } return k.build(); })(),
+  brett: (() => { const k = kit(); for (let i = 0; i < 3; i++) for (const z of [-.1, .1]) k.box(.44, .055, .17, i % 2 ? '#f4cd86' : '#e3b163', 0, i * .075 + .01, z); return k.build(); })(),
+  moebel: (() => { const k = kit(); k.box(.3, .05, .3, '#d6452f', 0, .17, 0); for (const x of [-.12, .12]) for (const z of [-.12, .12]) k.box(.05, .17, .05, '#8a4f22', x, 0, z); k.box(.05, .3, .3, '#a9632c', -.13, .2, 0); k.box(.06, .16, .22, '#e8604a', -.12, .28, 0); return k.build(); })()
+};
+const itemMesh = {};
+for (const k in itemGeo) { const m = itemMesh[k] = new THREE.InstancedMesh(itemGeo[k], solid, 1200); m.count = 0; m.frustumCulled = false; scene.add(m); }
+
+// ---------- Gebäude ----------
+function worker(shirt, hat) { const k = kit(); k.cyl(.075, .1, .17, '#3f5d8a', 0, 0, 0, 8); k.cyl(.07, .1, .16, shirt, 0, .16, 0, 8); k.ball(.085, '#f2c094', 0, .4, 0); k.cyl(.06, .1, .07, hat, 0, .44, 0, 10); return k.mesh(false); }
+const MODELS = {
+  forst() {
+    const g = new THREE.Group(), k = kit();
+    k.box(1.9, .05, 1.9, '#b98d55', 0, 0, 0);
+    for (let i = 0; i < 6; i++) k.box(1.1, .115, .95, i % 2 ? '#a8652f' : '#93552a', -.3, .05 + i * .115, -.36);
+    k.roof(1, .5, 1.08, '#93552a', -.3, .74, -.36, Math.PI / 2); k.tiles(1.0, .5, 1.2, '#4e9a44', '#3f8538', -.3, .74, -.36, Math.PI / 2);
+    k.box(.26, .42, .04, '#5a3216', -.45, .05, .13); k.win(-.02, .3, .125);
+    k.box(.16, .5, .16, '#9b9186', -.62, .95, -.5); k.box(.2, .06, .2, '#7d746b', -.62, 1.43, -.5);
+    for (const [y, n] of [[0, 3], [1, 2], [2, 1]]) for (let i = 0; i < n; i++) { const z = -.62 + i * .23 + y * .115, h = .16 + y * .19; k.geo(new THREE.CylinderGeometry(.11, .11, .62, 10), '#8a5a30', .6, h, z, 0, 0, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.085, .085, .64, 10), '#f0c98a', .6, h, z, 0, 0, Math.PI / 2); }
+    k.cyl(.15, .17, .2, '#8a5a30', .38, .05, .55, 12); k.cyl(.13, .13, .012, '#f0c98a', .38, .25, .55, 12);
+    g.add(k.mesh());
+    const w = worker('#d6452f', '#f2b632'); w.position.set(.08, .05, .62); w.rotation.y = Math.PI / 2; g.add(w);
+    const ax = new THREE.Group(); const a = kit(); a.box(.03, .36, .03, '#c98f4a', 0, 0, 0); a.box(.13, .1, .03, '#cfd8dd', .05, .27, 0); ax.add(a.mesh(false)); ax.position.set(.14, .28, .62); g.add(ax);
+    g.userData = { smoke: [-.62, 1.5, -.5], anim(t, on) { const s = on ? Math.pow(Math.abs(Math.sin(t * 3)), .6) : 0; ax.rotation.z = -1.5 + s * 1.6; w.position.y = .05 + (on ? s * .03 : 0); } };
+    return g;
+  },
+  saege() {
+    const g = new THREE.Group(), k = kit();
+    k.box(1.9, .05, 1.9, '#c7a36a', 0, 0, 0);
+    k.box(1.7, .75, .95, '#e2b878', 0, .05, -.38); for (let i = 0; i < 8; i++) k.box(.025, .75, .97, '#c4955a', -.75 + i * .214, .05, -.375);
+    k.roof(.95, .5, 1.66, '#e2b878', 0, .8, -.38, Math.PI / 2); k.tiles(1.0, .52, 1.75, '#2f8fb0', '#25789a', 0, .8, -.38, Math.PI / 2);
+    k.box(.5, .5, .04, '#5a3216', -.5, .05, .1); k.win(.05, .32, .1); k.win(.45, .32, .1);
+    k.win(.86, .3, -.38, Math.PI / 2, .3, .24);
+    k.box(1.35, .3, .4, '#a8652f', .12, .05, .55); k.box(1.45, .05, .46, '#d9995a', .12, .35, .55);
+    for (let i = 0; i < 4; i++) k.box(.5, .045, .3, i % 2 ? '#f4cd86' : '#e3b163', -.62, .05 + i * .055, .62, .1 * (i % 2));
+    for (let i = 0; i < 7; i++) k.ball(.05, '#f0d49a', .1 + Math.sin(i * 2) * .16, .06, .86 + Math.cos(i * 3) * .05, .6);
+    k.cyl(.09, .11, .55, '#b5533c', .6, 1.0, -.55, 10); k.cyl(.12, .12, .06, '#8c3b28', .6, 1.52, -.55, 10);
+    g.add(k.mesh());
+    const b = kit(); b.geo(new THREE.CylinderGeometry(.27, .27, .025, 24), '#dfe7ea', 0, 0, 0, Math.PI / 2); b.geo(new THREE.CylinderGeometry(.08, .08, .035, 12), '#d6452f', 0, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; b.geo(new THREE.BoxGeometry(.07, .07, .025), '#a9b6bc', Math.cos(a) * .27, Math.sin(a) * .27, 0, 0, 0, a + .5); }
+    const blade = b.mesh(false); blade.position.set(.2, .42, .55); g.add(blade);
+    const log = kit(); log.geo(new THREE.CylinderGeometry(.09, .09, .5, 10), '#8a5a30', 0, 0, 0, 0, 0, Math.PI / 2); log.geo(new THREE.CylinderGeometry(.07, .07, .51, 10), '#f0c98a', 0, 0, 0, 0, 0, Math.PI / 2);
+    const lm = log.mesh(false); lm.position.set(.6, .49, .55); g.add(lm);
+    g.userData = { smoke: [.6, 1.6, -.55], anim(t, on, p) { if (on) blade.rotation.z = t * 14; lm.visible = on; lm.position.x = .7 - p * .75; } };
+    return g;
+  },
+  werkstatt() {
+    const g = new THREE.Group(), k = kit();
+    k.box(1.9, .05, 1.9, '#b9b2a4', 0, 0, 0);
+    k.box(1.7, .85, 1.35, '#c9583f', -.02, .05, -.2); k.box(1.74, .1, 1.39, '#8f8577', -.02, .05, -.2); k.box(1.74, .07, 1.39, '#f3e3c3', -.02, .86, -.2);
+    for (let i = 0; i < 3; i++) {                                   // Sheddach
+      const x = -.6 + i * .57, s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.57, 0), new THREE.Vector2(.57, .36)]);
+      const e = new THREE.ExtrudeGeometry(s, { depth: 1.35, bevelEnabled: false }); k.geo(e, '#8b4a86', x - .27, .93, -.875);
+      k.box(.02, .24, 1.2, '#bfeaf5', x + .305, .96, -.2);
+    }
+    k.box(.5, .5, .04, '#7a4a78', -.45, .05, .48); for (let i = 0; i < 4; i++) k.box(.5, .02, .05, '#a573a2', -.45, .13 + i * .11, .485);
+    k.win(.12, .36, .475, 0, .26, .26); k.win(.55, .36, .475, 0, .26, .26); k.win(.83, .36, -.5, Math.PI / 2, .26, .26); k.win(.83, .36, 0, Math.PI / 2, .26, .26);
+    k.cyl(.12, .16, 1.15, '#b04a34', -.66, .7, -.66, 12); k.cyl(.15, .15, .1, '#f3e3c3', -.66, 1.6, -.66, 12); k.cyl(.15, .15, .07, '#8c3b28', -.66, 1.83, -.66, 12);
+    k.box(.5, .42, .5, '#d9a860', .62, .05, .7); k.box(.53, .05, .53, '#a8763a', .62, .2, .7);
+    g.add(k.mesh());
+    const c = new THREE.Mesh(itemGeo.moebel, solid); c.scale.setScalar(1.25); c.position.set(-.45, .05, .76); c.rotation.y = -Math.PI / 2; g.add(c);
+    const gear = kit(); gear.geo(new THREE.CylinderGeometry(.17, .17, .05, 18), '#ffc629', 0, 0, 0, Math.PI / 2); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; gear.geo(new THREE.BoxGeometry(.09, .08, .05), '#ffc629', Math.cos(a) * .18, Math.sin(a) * .18, 0, 0, 0, a); } gear.geo(new THREE.CylinderGeometry(.06, .06, .06, 12), '#8f5a10', 0, 0, 0, Math.PI / 2);
+    const gm = gear.mesh(false); gm.position.set(-.45, .77, .53); g.add(gm);
+    g.userData = { smoke: [-.66, 1.95, -.66], big: true, anim(t, on) { if (on) { gm.rotation.z = -t * 2; c.position.y = .05 + Math.abs(Math.sin(t * 4)) * .05; } } };
+    return g;
+  },
+  markt() {
+    const g = new THREE.Group(), k = kit();
+    k.box(2.94, .06, 2.94, '#cbbfa8', 0, 0, 0); k.box(2.7, .065, 2.7, '#ddd2ba', 0, 0, 0);
+    k.box(1.75, .95, 1.9, '#f7e7c6', -.45, .06, -.4); k.box(1.79, .16, 1.94, '#8f8577', -.45, .06, -.4);
+    k.roof(1.75, .62, 1.9, '#f7e7c6', -.45, 1.01, -.4); k.tiles(1.8, .64, 1.95, '#e0533a', '#c8432c', -.45, 1.01, -.4);
+    k.box(.8, .68, .04, '#7c4720', -.45, .06, .56); for (let i = 0; i < 5; i++) k.box(.8, .025, .05, '#a8652f', -.45, .14 + i * .13, .565);
+    k.cyl(.17, .17, .05, '#ffc629', -.45, 1.18, .575, 20, Math.PI / 2); k.cyl(.12, .12, .06, '#e39a12', -.45, 1.175, .578, 20, Math.PI / 2);
+    for (let i = 0; i < 6; i++) k.box(.1833, .04, .5, i % 2 ? '#fff' : '#2f8fb0', -.91 + i * .1833, .82, .78, 0, .38);
+    k.box(.04, .72, .04, '#8a5a30', -.98, .06, .98); k.box(.04, .72, .04, '#8a5a30', .08, .06, .98);
+    k.win(.43, .42, -.85, Math.PI / 2, .3, .3); k.win(.43, .42, -.1, Math.PI / 2, .3, .3);
+    k.cyl(.02, .02, 1.1, '#efe6d2', -1.3, 1.0, .5, 6); 
+    k.box(.36, .24, .36, '#d9a860', -1.2, .06, 1.2); k.box(.3, .22, .3, '#c98f4a', -1.18, .3, 1.2, .3);
+    k.box(.3, .22, .3, '#d9a860', -.82, .06, 1.25, .2);
+    g.add(k.mesh());
+    const f = kit(); f.box(.42, .26, .02, '#2f8fb0', .21, 0, 0); f.box(.42, .09, .025, '#ffc629', .21, .085, 0); const flag = f.mesh(false); flag.position.set(-1.3, 1.8, .5); g.add(flag);
+    const l = kit(); l.box(.34, .16, .24, '#f2a01e', 0, .08, 0); l.box(.14, .1, .22, '#3b4650', -.1, .24, 0); for (const z of [-.1, .1]) { l.box(.025, .36, .025, '#3b4650', .06, .22, z); l.box(.025, .5, .025, '#59656f', .19, .06, z); l.box(.22, .02, .04, '#59656f', .3, .07, z * .7); for (const x of [-.11, .11]) l.geo(new THREE.CylinderGeometry(.065, .065, .05, 10), '#2b3036', x, .065, z * 1.2, Math.PI / 2); }
+    l.box(.26, .025, .26, '#f2a01e', -.02, .58, 0); l.ball(.06, '#f2c094', -.03, .42, 0);
+    const lift = new THREE.Group(); lift.add(l.mesh(false)); const cr = kit().box(.24, .2, .24, '#d9a860', .32, .1, 0).box(.25, .03, .25, '#a8763a', .32, .18, 0).mesh(false); lift.add(cr); g.add(lift);
+    g.userData = { anim(t, on) {
+      flag.rotation.y = Math.sin(t * 2) * .25;
+      const u = on ? (t * .35) % 2 : 0, q = u < 1 ? u : 2 - u, s = q * q * (3 - 2 * q);
+      lift.position.set(-.35 + 1.4 * s, .065, 1.12 - .55 * s); lift.rotation.y = .37; cr.visible = on && u < 1;
+    } };
+    return g;
+  },
+  beet() {
+    const g = new THREE.Group(), k = kit();
+    k.box(.86, .1, .86, '#a8652f', 0, 0, 0); k.box(.76, .11, .76, '#6b4426', 0, 0, 0);
+    const c = ['#ff5d5d', '#ffd23f', '#ff8fd0', '#fff', '#a46bff'];
+    for (let i = 0; i < 16; i++) { const x = -.27 + (i % 4) * .18, z = -.27 + (i >> 2) * .18, h = .1 + hash(i, 3) * .1; k.cyl(.012, .018, h, '#4e9a44', x, .1, z, 5); k.ball(.065, c[(i * 3 + (i >> 2)) % 5], x, .12 + h, z, .7); k.ball(.028, '#f0a818', x, .16 + h, z); }
+    g.add(k.mesh()); return g;
+  },
+  baum() { const g = new THREE.Group(); const m = new THREE.Mesh(treeGeo[0], solid); g.add(m); return g; }
+};
+
+// ---------- Natur ----------
+const treeGeo = [
+  (() => { const k = kit(); k.cyl(.06, .1, .42, '#8a5a30', 0, 0, 0, 7); k.ball(.36, '#58a83f', 0, .72, 0); k.ball(.27, '#6cbf4a', .17, .92, .1); k.ball(.25, '#4f9a3a', -.2, .84, -.08); k.ball(.2, '#7fd058', -.02, 1.08, .04); return k.build(); })(),
+  (() => { const k = kit(); k.cyl(.06, .09, .3, '#7c4720', 0, 0, 0, 7); for (let i = 0; i < 4; i++) k.cyl(.03 + (i === 3 ? 0 : .08), .42 - i * .09, .4, i % 2 ? '#2f8a4c' : '#287a42', 0, .24 + i * .25, 0, 9); return k.build(); })()
+];
+const treeMesh = treeGeo.map(g => { const m = new THREE.InstancedMesh(g, solid, 420); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+const tuftMesh = [
+  (() => { const k = kit(); for (let i = 0; i < 5; i++) k.geo(new THREE.ConeGeometry(.022, .17, 4), '#5cab3e', Math.cos(i * 1.3) * .05, .07, Math.sin(i * 1.3) * .05, Math.sin(i) * .4, 0, Math.cos(i) * .4); return k.build(); })(),
+  (() => { const k = kit(); for (let i = 0; i < 3; i++) { const x = Math.cos(i * 2.1) * .1, z = Math.sin(i * 2.1) * .1; k.cyl(.01, .01, .1, '#4e9a44', x, 0, z, 4); k.ball(.035, i ? '#fff' : '#ffd23f', x, .12, z); } return k.build(); })()
+].map(g => { const m = new THREE.InstancedMesh(g, solid, 260); m.frustumCulled = false; scene.add(m); return m; });
+
+function blob(rf, grow, y, depth, material) {      // Inselplatte mit Uferform
+  const p = []; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = rf(a) + grow; p.push(new THREE.Vector2(Math.cos(a) * r, -Math.sin(a) * r)); }
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth, bevelEnabled: true, bevelSize: .16, bevelThickness: .1, bevelSegments: 2, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, material); m.position.y = y - depth - .1; m.receiveShadow = true; return m;
+}
+const TOWN = [3, -25], townR = a => 6.2 + .5 * Math.sin(3 * a) + .3 * Math.sin(5 * a + 1);
+{
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+  x.fillStyle = '#8fce58'; x.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) { x.fillStyle = i % 2 ? '#a3da6a22' : '#6fb54422'; x.beginPath(); x.ellipse(hash(i, 1) * 1024, hash(i, 2) * 1024, 30 + hash(i, 3) * 80, 20 + hash(i, 4) * 60, hash(i, 5) * 3, 0, 7); x.fill(); }
+  for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) if ((i + j) % 2) { x.fillStyle = '#ffffff10'; x.fillRect(i * 32, j * 32, 32, 32); }
+  for (let i = 0; i < 2600; i++) { x.fillStyle = i % 3 ? '#6aae4066' : '#c2ec8a77'; x.fillRect(hash(i, 7) * 1024, hash(i, 8) * 1024, 2, 5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 32, 1 / 32); t.anisotropy = 4;
+  const grass = new THREE.MeshLambertMaterial({ map: t }), side = new THREE.MeshLambertMaterial({ color: '#a9774a' }), sand = new THREE.MeshLambertMaterial({ color: '#f6dfa4' });
+  scene.add(blob(shoreR, 0, 0, .4, [grass, side]), blob(shoreR, 1.0, -.3, .5, sand));
+  const a = blob(townR, 0, 0, .4, [grass, side]), b = blob(townR, .8, -.3, .5, sand); a.position.x = b.position.x = TOWN[0]; a.position.z = b.position.z = TOWN[1]; scene.add(a, b);
+}
+const water = new THREE.Mesh(new THREE.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0 } },
+  vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 p;uniform float t;
+  float A(vec2 q){float a=atan(q.y,q.x);return length(q)-(12.95+.8*sin(2.*a+1.)+.6*sin(3.*a+.5)+.35*sin(5.*a+2.));}
+  float B(vec2 q){float a=atan(q.y,q.x);return length(q)-(7.05+.5*sin(3.*a)+.3*sin(5.*a+1.));}
+  void main(){float d=min(A(p),B(p-vec2(3.,-25.)));
+  float w=sin(p.x*1.3+t*.6+sin(p.y*.9+t*.4)*1.4)*sin(p.y*1.1-t*.5+sin(p.x*.7)*1.6);
+  vec3 c=mix(vec3(.36,.85,.82),vec3(.13,.62,.74),smoothstep(.2,3.4,d+w*.25));c=mix(c,vec3(.08,.48,.65),smoothstep(3.,16.,d));
+  c+=smoothstep(.8,.97,w)*.13;
+  float f=d-.28-.13*sin(t*1.1)-w*.08;c=mix(c,vec3(1.),(1.-smoothstep(.0,.1,f))*.9);
+  float g=d-1.25-.25*sin(t*.8+1.)-w*.2;c=mix(c,vec3(1.),(1.-smoothstep(.02,.07,abs(g)))*.38);
+  gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+  #include <colorspace_fragment>
+  }` }));
+water.position.y = -.62; scene.add(water);
+
+{ // Straße, Brücke, Berg, Stadt: ein einziges festes Netz
+  const k = kit(), road = '#6f7680';
+  k.box(2, .03, 11.6, '#e8d9b4', 3, 0, -6.8); k.box(1.76, .04, 11.6, road, 3, 0, -6.8); k.cyl(.88, .88, .04, road, 3, 0, -1.5, 24); k.cyl(1, 1, .03, '#e8d9b4', 3, 0, -1.5, 24);
+  k.box(1.76, .04, 9, road, 3, 0, -23.7);
+  for (let z = -2.4; z > -28; z -= .8) k.box(.07, .045, .36, '#fff', 3, z < -11.6 && z > -20 ? .012 : 0, z);
+  const b0 = -11.6, b1 = -20;                                   // Brücke
+  k.box(2.1, .16, b0 - b1, '#c9b08a', 3, -.12, (b0 + b1) / 2); k.box(1.76, .05, b0 - b1, road, 3, 0, (b0 + b1) / 2);
+  for (let z = b0 - .2; z > b1; z -= 1.15) { for (const x of [1.98, 4.02]) { k.box(.13, .42, .13, '#fff3dc', x, 0, z); } k.box(1.9, .8, .22, '#a99878', 3, -.95, z); }
+  for (const x of [1.98, 4.02]) k.box(.08, .07, b0 - b1, '#d6452f', x, .32, (b0 + b1) / 2);
+  const M = (r, h, x, z, c, snow) => { k.geo(new THREE.ConeGeometry(r, h, 7, 1), c, x, h / 2 - .1, z, 0, x * 3, 0, 1, 1, 1, true); if (snow) k.geo(new THREE.ConeGeometry(r * .37, h * .36, 7, 1), '#fff', x, h * .83 - .09, z, 0, x * 3, 0, 1, 1, 1, true); };
+  M(1.9, 3.5, -5.5, -7.5, '#9a9ba6', 1); M(1.45, 2.4, -7.1, -6.4, '#8d8f9c', 1); M(1.2, 1.7, -4.0, -6.7, '#a3a3ab'); M(1.1, 1.5, -6.0, -5.7, '#94959f'); M(.8, 1.0, -3.9, -8.2, '#9a9ba6');
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k.rock(.2 + hash(i, 9) * .2, '#a5a6ad', -5.4 + Math.cos(a) * 2.9, .08, -7.2 + Math.sin(a) * 2.5, i); }
+  for (const [x, y, z] of [[-4.5, .3, -5.1], [-5.6, .25, -4.7], [-3.1, .3, -6.2]]) { k.rock(.24, '#c77b46', x, y - .1, z, x); k.rock(.12, '#e39a5a', x + .16, y + .05, z + .1, z); }
+  for (let i = 0; i < 46; i++) { const a = hash(i, 20) * 6.283, r = shoreR(a) + .35 + hash(i, 21) * .8; k.rock(.09 + hash(i, 22) * .16, i % 3 ? '#b9b4a8' : '#9fa0a5', Math.cos(a) * r, -.2, Math.sin(a) * r, i); }
+  // Stadt
+  const H = ['#fff1d6', '#ffd9b8', '#cfe8f3', '#ffe08f', '#f7c6c6', '#dcefc6'], R = ['#e0533a', '#2f8fb0', '#8b4a86', '#4e9a44', '#c98f2a'];
+  const house = (x, z, w, h, d, i, ry = 0) => { k.box(w, h, d, H[i % 6], x, 0, z, ry); k.roof(w, w * .5, d, H[i % 6], x, h, z, ry); k.tiles(w, w * .5, d, R[i % 5], new THREE.Color(R[i % 5]).multiplyScalar(.82), x, h, z, ry);
+    for (let y = .18; y + .3 < h; y += .42) for (const o of [-.2, .2]) { k.box(.17, .2, .02, '#ffd86b', x + o, y + .02, z + d / 2 + .005); k.box(.02, .2, .17, '#ffd86b', x + w / 2 + .005, y + .02, z + o); } };
+  [[-3.7, -1, .95, 1.1, .9], [-2.1, 1.7, .9, .8, .9], [-2.2, .1, .9, 1.4, .9], [-2.1, -1.6, 1, .95, 1], [-3.7, 1, .9, .75, .9], [-2.2, -3.6, .9, 1.1, .9], [2.1, 2.2, .9, 1.0, .9], [2.1, .7, .95, 1.6, .95], [3.7, 1.6, .9, .8, .9], [3.8, 0, .95, 1.15, .9], [2.2, -3.6, .95, .85, .9], [3.6, -2.8, .9, 1.2, .9], [0, -4.6, 1.2, .9, .9]].forEach((h, i) => house(TOWN[0] + h[0], TOWN[1] + h[1], h[2], h[3], h[4], i));
+  const tx = TOWN[0] + 2.2, tz = TOWN[1] - 1.5; k.box(.8, 2.1, .8, '#f7e7c6', tx, 0, tz); k.box(.92, .1, .92, '#c98f4a', tx, 2.1, tz); k.geo(new THREE.ConeGeometry(.68, 1.1, 4), '#2f8fb0', tx, 2.75, tz, 0, Math.PI / 4, 0, 1, 1, 1, true); k.ball(.08, '#ffc629', tx, 3.35, tz);
+  k.geo(new THREE.CylinderGeometry(.24, .24, .03, 20), '#fff', tx, 1.7, tz + .41, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.24, .24, .03, 20), '#fff', tx + .41, 1.7, tz, 0, 0, Math.PI / 2);
+  k.box(.03, .17, .02, '#3b2a1c', tx, 1.7, tz + .43); k.box(.13, .03, .02, '#3b2a1c', tx + .05, 1.69, tz + .43);
+  const m = k.mesh(); scene.add(m);
+}
+const boat = (() => { const k = kit(); k.box(.5, .2, 1.2, '#d6452f', 0, 0, 0); k.geo(new THREE.ConeGeometry(.25, .5, 4), '#d6452f', 0, .1, .84, Math.PI / 2, 0, 0, 1.4, 1, .55); k.box(.42, .03, 1.1, '#e2b878', 0, .2, 0); k.cyl(.03, .03, 1.7, '#8a5a30', 0, .2, .1, 6);
+  const s = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.85, 0), new THREE.Vector2(0, 1.35)]), { depth: .02, bevelEnabled: false }); k.geo(s, '#fff8e6', 0, .5, .06, 0, Math.PI / 2, 0); const m = k.mesh(false); scene.add(m); return m; })();
+
+// LKW auf einer Rundstrecke zwischen Hof und Stadt
+const truck = new THREE.Group(), cargo = [];
+{ const k = kit(); k.box(.5, .1, 1.35, '#3b4650', 0, .12, 0); k.box(.56, .06, .92, '#a8652f', 0, .22, -.24); for (const x of [-.27, .27]) k.box(.03, .16, .92, '#d9995a', x, .28, -.24); k.box(.56, .16, .03, '#d9995a', 0, .28, -.7);
+  k.box(.54, .44, .38, '#e0533a', 0, .2, .46); k.box(.5, .2, .3, '#e0533a', 0, .62, .42); k.box(.46, .19, .02, '#bfeaf5', 0, .42, .655); k.box(.55, .17, .2, '#bfeaf5', 0, .44, .5); k.box(.56, .07, .04, '#fff3dc', 0, .22, .66); for (const x of [-.18, .18]) k.box(.09, .07, .03, '#ffe27a', x, .31, .66);
+  for (const z of [.42, -.12, -.5]) for (const x of [-.25, .25]) k.geo(new THREE.CylinderGeometry(.13, .13, .1, 12), '#2b3036', x, .13, z, 0, 0, Math.PI / 2);
+  truck.add(k.mesh(false)); const sh = new THREE.Mesh(new THREE.PlaneGeometry(.95, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false })); sh.position.set(.1, .062, -.05); truck.add(sh);
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(itemGeo.holz, solid); m.scale.setScalar(.55); m.position.set(-.16 + (i % 3) * .16, .28 + Math.floor(i / 9) * .2, -.55 + Math.floor(i / 3) * .3); m.scale.setScalar(.62); m.visible = false; truck.add(m); cargo.push(m); }
+  scene.add(truck); }
+const X0 = 2.55, X1 = 3.45, ZL = -3.5, ZA = -1.6, ZB = -26.4, RT = .45;
+const seg = [ZA - ZL, Math.PI * RT, ZA - ZB, Math.PI * RT, ZL - ZB], loopLen = seg.reduce((a, b) => a + b);
+function truckAt(d) {
+  if (d < seg[0]) return [X0, ZL + d, 0]; d -= seg[0];
+  if (d < seg[1]) { const a = d / RT; return [3 - Math.cos(a) * RT, ZA + Math.sin(a) * RT, a]; } d -= seg[1];
+  if (d < seg[2]) return [X1, ZA - d, Math.PI]; d -= seg[2];
+  if (d < seg[3]) { const a = d / RT; return [3 + Math.cos(a) * RT, ZB - Math.sin(a) * RT, Math.PI + a]; } d -= seg[3];
+  return [X0, ZB + d, 0];
+}
+const smooth = q => q * q * (3 - 2 * q);
+
+// ---------- Bänder ----------
+const beltTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4a5058'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#41464e'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 4, 128); x.strokeStyle = '#8d97a1'; x.lineWidth = 11; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(46, 34); x.lineTo(76, 64); x.lineTo(46, 94); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
+const beltTop = new THREE.MeshLambertMaterial({ map: beltTex });
+function beltGeo(r) {
+  const L = routeLen(r), n = Math.ceil(L * 8), S = [];
+  for (let i = 0; i <= n; i++) { const d = i / n * L, [x, z, h, tx, tz] = routePoint(r, d), l = Math.hypot(tx, tz) || 1; S.push({ d, x, z, h, sx: -tz / l, sz: tx / l }); }
+  const P = (s, o, y) => [s.x + s.sx * o, y + s.h, s.z + s.sz * o];
+  const strip = (prof, color, uv) => {
+    const pos = [], nor = [], col = [], tex = [], c = new THREE.Color(color || '#fff');
+    for (let e = 0; e + 1 < prof.length; e++) {
+      const [o0, y0] = prof[e], [o1, y1] = prof[e + 1], el = Math.hypot(o1 - o0, y1 - y0), no = -(y1 - y0) / el, ny = (o1 - o0) / el;
+      for (let i = 0; i < n; i++) {
+        const a = S[i], b = S[i + 1], A = P(a, o0, y0), B = P(b, o0, y0), C2 = P(b, o1, y1), D = P(a, o1, y1);
+        const nx = a.sx * no, nz = a.sz * no;
+        for (const [p, s, v] of [[A, a, 0], [D, a, 1], [C2, b, 1], [A, a, 0], [C2, b, 1], [B, b, 0]]) { pos.push(...p); nor.push(nx, ny, nz); col.push(c.r, c.g, c.b); tex.push(s.d * 1.5, v); }
+      }
+    }
+    return { pos, nor, col, tex };
   };
+  const merge = l => { const g = new THREE.BufferGeometry(); for (const [n2, k, s] of [['position', 'pos', 3], ['normal', 'nor', 3], ['color', 'col', 3], ['uv', 'tex', 2]]) g.setAttribute(n2, new THREE.Float32BufferAttribute(l.flatMap(q => q[k]), s)); return g; };
+  // Profile laufen von -o nach +o, Normalen zeigen nach außen/oben
+  const top = merge([strip([[-.27, .15], [.27, .15]])]);
+  const rail = '#f0a52c', legs = kit();
+  const sides = [strip([[-.34, .03], [-.34, .2], [-.27, .2], [-.27, .14]], rail), strip([[.27, .14], [.27, .2], [.34, .2], [.34, .03]], rail)];
+  for (let i = 2; i < n - 1; i += 4) { const s = S[i]; if (s.h > .12 && !r.over.some((v, k) => v && Math.abs(s.d - k - 1) < .42)) for (const o of [-.3, .3]) legs.box(.07, s.h + .06, .07, '#7d858d', s.x + s.sx * o, 0, s.z + s.sz * o); }
+  const lg = legs.build();
+  sides.push({ pos: [...lg.attributes.position.array], nor: [...lg.attributes.normal.array], col: [...lg.attributes.color.array], tex: new Array(lg.attributes.position.count * 2).fill(0) });
+  return [top, merge(sides)];
+}
+const railMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const beltTop2 = beltTop; beltTop2.side = THREE.DoubleSide;
 
-  switch (c.k) {
-    case 'band': {
-      box(0.96, 0.1, 0.96, mat(0x2b3138), 0, 0.05, 0);
-      const k = feedSide(g, i);
-      if (k < 0) {
-        const belt = box(0.8, 0.04, 0.8, beltMat, 0, 0.12, 0);
-        belt.rotation.y = Math.atan2(-DIRS[c.d][1], DIRS[c.d][0]);
-        belt.castShadow = false;
-      } else {
-        // Kurve: Viertelkreis vom Einlass zum Auslass, Drehpunkt an der Ecke
-        const E = { x: DIRS[k][0] * 0.5, z: DIRS[k][1] * 0.5 };
-        const X = { x: DIRS[c.d][0] * 0.5, z: DIRS[c.d][1] * 0.5 };
-        const P = { x: E.x + X.x, z: E.z + X.z };
-        const a1 = Math.atan2(-(E.z - P.z), E.x - P.x);
-        const a2 = Math.atan2(-(X.z - P.z), X.x - P.x);
-        let diff = a2 - a1;
-        while (diff > Math.PI) diff -= 2 * Math.PI;
-        while (diff <= -Math.PI) diff += 2 * Math.PI;
-        const curve = new THREE.Mesh(
-          new THREE.RingGeometry(0.1, 0.9, 16, 1, diff >= 0 ? a1 : a2, Math.abs(diff)), beltMat);
-        curve.rotation.x = -Math.PI / 2;
-        curve.position.set(P.x, 0.12, P.z);
-        curve.receiveShadow = true;
-        grp.add(curve);
-      }
-      break;
-    }
-    case 'quelle': {
-      box(0.9, 0.7, 0.9, mat(0x6b5a3e), 0, 0.35, 0);
-      box(0.5, 0.3, 0.5, mat(RES_COLOR[c.res]), 0, 0.85, 0);
-      break;
-    }
-    case 'saege': {
-      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.saege), 0, 0.35, 0);
-      box(0.5, 0.12, 0.4, mat(0x7a5530), -0.32, 0.76, -0.25);   // Holzstapel
-      box(0.45, 0.1, 0.36, mat(0x8f6a3e), -0.32, 0.86, -0.25);
-      const blade = new THREE.Group();                            // Kreissägeblatt
-      blade.position.set(0.22, 0.74, 0.2);
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 20), mat(0xcfd6dc));
-      disc.castShadow = true;
-      blade.add(disc);
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.07), mat(0x8d969e));
-        tooth.position.set(Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28);
-        tooth.rotation.y = -a;
-        blade.add(tooth);
-      }
-      grp.add(blade);
-      rec.gear = blade;
-      break;
-    }
-    case 'schmelze': {
-      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.schmelze), 0, 0.35, 0);
-      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 12), mat(0x333333));
-      chimney.position.set(0.25, 0.95, -0.25);
-      chimney.castShadow = true;
-      grp.add(chimney);
-      rec.glow = new THREE.MeshStandardMaterial({ color: 0x6a2a22, emissive: 0xff6a2a, emissiveIntensity: 0 });
-      box(0.5, 0.06, 0.5, rec.glow, -0.1, 0.73, 0.1);
-      break;
-    }
-    case 'montage': {
-      box(0.9, 0.7, 0.9, mat(MACHINE_COLOR.montage), 0, 0.35, 0);
-      box(0.08, 0.5, 0.08, mat(0x23303d), 0.35, 0.95, -0.35);     // Greifarm-Säule
-      box(0.5, 0.08, 0.08, mat(0x23303d), 0.1, 1.2, -0.35);       // Greifarm
-      const table = new THREE.Group();                            // Drehtisch
-      table.position.set(0, 0.73, 0);
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 24), mat(0xe0e6ec));
-      plate.castShadow = true;
-      table.add(plate);
-      for (let k = 0; k < 4; k++) {                               // Vorrichtungen
-        const a = (k / 4) * Math.PI * 2;
-        const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat(0x23303d));
-        clamp.position.set(Math.cos(a) * 0.2, 0.07, Math.sin(a) * 0.2);
-        table.add(clamp);
-      }
-      grp.add(table);
-      rec.gear = table;
-      break;
-    }
-    case 'lager': {
-      box(0.9, 0.12, 0.9, mat(0x8c949c), 0, 0.06, 0);
-      const total = Object.values(c.stock).reduce((a, b) => a + b, 0);
-      const n = Math.min(9, total);
-      for (let k = 0; k < n; k++) {
-        const cx = -0.25 + (k % 3) * 0.25;
-        const cz = -0.25 + Math.floor(k / 3) * 0.25;
-        box(0.22, 0.2, 0.22, mat(0xb08950), cx, 0.22, cz);
-      }
-      break;
-    }
-    case 'versand': {
-      box(0.9, 0.6, 0.9, mat(0x2f6b4f), 0, 0.3, 0);
-      box(0.5, 0.4, 0.02, mat(0x1d3d2e), 0, 0.25, 0.46);
-      break;
-    }
-  }
-  if (['saege', 'schmelze', 'montage'].includes(c.k)) addMachineHud(grp, rec);
-  return grp;
+// ================= Zustand und Abgleich =================
+const KEY = 'kettenwerk-v2';
+let S = null;
+try { S = load(localStorage.getItem(KEY) || ''); } catch { /* ohne Speicher spielbar */ }
+if (!S) S = newState();
+let resetting = false;
+function persist() { if (resetting) return; try { localStorage.setItem(KEY, save(S)); } catch { /* egal */ } }
+const views = new Map(), belts = new Map(), pops = [];
+const dummy = new THREE.Object3D();
+let shadowDirty = 3;
+
+function sync() {
+  const live = new Set(S.buildings.map(b => b.id));
+  for (const [id, v] of views) if (!live.has(id)) { scene.remove(v.g); views.delete(id); if (v.bub) v.bub.remove(); }
+  for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](), [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '' }); }
+  const lr = new Set(S.routes.map(r => r.id));
+  for (const [id, m] of belts) if (!lr.has(id)) { scene.remove(m); m.children.forEach(c => c.geometry.dispose()); belts.delete(id); }
+  for (const r of S.routes) if (!belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTop), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); scene.add(g); belts.set(r.id, g); }
+  const n = [0, 0];
+  for (const t of S.trees) { const h = hash(t, 5), k = wx(t) > 3 || h > .8 ? 1 : 0; dummy.position.set(wx(t) + (hash(t, 1) - .5) * .3, 0, wz(t) + (hash(t, 2) - .5) * .3); dummy.rotation.set(0, h * 6.3, 0); dummy.scale.setScalar(.85 + hash(t, 3) * .4); dummy.updateMatrix(); if (n[k] < 420) treeMesh[k].setMatrixAt(n[k]++, dummy.matrix); }
+  treeMesh.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
+  const o = occupancy(S), q = [0, 0];
+  for (let c = 0; c < N * N; c++) { const h = hash(c, 11); if (h > .42 || o[c] || terrain(c % N, Math.floor(c / N)) !== 'wiese') continue; const k = h < .13 ? 1 : 0; dummy.position.set(wx(c) + hash(c, 12) * .7 - .35, 0, wz(c) + hash(c, 13) * .7 - .35); dummy.rotation.set(0, h * 40, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); if (q[k] < 260) tuftMesh[k].setMatrixAt(q[k]++, dummy.matrix); }
+  tuftMesh.forEach((m, k) => { m.count = q[k]; m.instanceMatrix.needsUpdate = true; });
+  shadowDirty = 2; dockUi();
 }
 
-// Anzeige über Maschinen: Fortschrittsbalken, Statusleuchte und fertiges Teil
-function addMachineHud(grp, rec) {
-  const m = (color, emissive) => new THREE.MeshStandardMaterial({ color, emissive: emissive || 0x000000, emissiveIntensity: 0.8 });
-  const barBg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.07), m(0x1c2329));
-  barBg.position.set(0, 1.42, 0);
-  const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.07, 0.09), m(0x7ad17a, 0x3f9a40));
-  fill.position.set(-0.4, 1.42, 0);
-  fill.scale.x = 0.001;
-  const light = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), m(0x666666));
-  light.position.set(-0.32, 1.22, -0.32);
-  const item = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), m(0xffffff));
-  item.position.set(-0.2, 0.86, 0.25);
-  item.visible = false;
-  [barBg, fill, light, item].forEach(x => { x.castShadow = true; grp.add(x); });
-  rec.bar = { fill, light, item };
+// Kleine Vorschaubilder aus den echten 3D-Modellen
+const thumbs = {};
+{
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(200, 156, false);
+  const s = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 40); s.add(new THREE.HemisphereLight(0xffffff, 0xb0a080, 2)); const l = new THREE.DirectionalLight(0xffedc4, 2.4); l.position.set(-2, 6, 4); s.add(l);
+  const shot = (o) => { s.add(o); if (o.userData.anim) o.userData.anim(.3, false, .4); const bx = new THREE.Box3().setFromObject(o), m = bx.getCenter(new THREE.Vector3()), z = bx.getSize(new THREE.Vector3()); const w = (z.x + z.z) * .37 + .04, h = z.y * .42 + (z.x + z.z) * .2 + .04, k = Math.max(w, h * 200 / 156); Object.assign(c, { left: -k, right: k, top: k * .78, bottom: -k * .78 }); c.updateProjectionMatrix(); c.position.set(m.x + 10, m.y + 9.5, m.z + 10); c.lookAt(m); r.render(s, c); s.remove(o); return r.domElement.toDataURL(); };
+  for (const t in MODELS) thumbs[t] = shot(MODELS[t]());
+  for (const t in itemGeo) thumbs[t] = shot(new THREE.Mesh(itemGeo[t], solid));
+  r.dispose(); r.forceContextLoss();
 }
 
-// Zustand der Maschine anzeigen: arbeitet, wartet auf Material, Ausgang voll oder leer
-function updateMachineHud(c, rec) {
-  const h = rec.bar;
-  if (!h) return;
-  const r = RECIPES[c.k];
-  const frac = c.working ? Math.min(1, Math.max(0, 1 - c.timer / r.t)) : 0;
-  h.fill.visible = c.working;
-  h.fill.position.x = -0.4 + 0.4 * frac;
-  h.fill.scale.x = Math.max(0.001, 0.8 * frac);
-  const full = c.out.length >= CAP_OUT;
-  const hasAll = Object.keys(r.in).every(k => (c.inbox[k] || 0) >= r.in[k]);
-  let color = 0x666666, emi = 0x000000;                      // leerlauf
-  if (c.working) { color = 0x3fb950; emi = 0x2a8a36; }        // arbeitet
-  else if (full) { color = 0xd9453b; emi = 0x8a1f18; }        // Ausgang voll
-  else if (!hasAll) { color = 0xe6a23c; emi = 0x7a4f10; }     // wartet auf Material
-  h.light.material.color.setHex(color);
-  h.light.material.emissive.setHex(emi);
-  h.item.visible = c.out.length > 0;
-  if (c.out.length > 0) h.item.material.color.setHex(ITEM_COLOR[c.out[0]]);
-}
+// Rauch
+const smokeM = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshLambertMaterial({ color: '#fff', transparent: true, opacity: .8 }), 140); smokeM.frustumCulled = false; scene.add(smokeM);
+const puffs = [];
 
-function syncCell(i) {
-  const rec = recs[i];
-  const c = g.cells[i];
-  const key = cellKey(c, i);
-  if (rec.key === key) return;
-  if (rec.obj) rec.grp.remove(rec.obj);
-  rec.obj = null; rec.gear = null; rec.glow = null; rec.bar = null;
-  if (c.k !== 'leer') {
-    rec.obj = buildObj(c, rec, i);
-    rec.grp.add(rec.obj);
-  }
-  rec.key = key;
-}
-
-function syncAll() { for (let i = 0; i < g.cells.length; i++) syncCell(i); }
-
-// Waren auf den Bändern und Waren, die gerade aus einem Gebäude kommen
-const itemMeshes = new Map();
-function updateItems() {
-  for (let i = 0; i < g.cells.length; i++) {
-    const c = g.cells[i];
-    let m = itemMeshes.get(i);
-    if (c.k !== 'band' || c.item === null) {
-      if (m) { scene.remove(m); itemMeshes.delete(i); }
-      continue;
-    }
-    if (!m || m.userData.item !== c.item) {
-      if (m) scene.remove(m);
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), itemMat(c.item));
-      m.castShadow = true;
-      m.userData.item = c.item;
-      scene.add(m);
-      itemMeshes.set(i, m);
-    }
-    const end = cellPos(i);
-    const start = c.from !== null ? cellPos(c.from) : end;
-    m.position.lerpVectors(start, end, phase);
-    m.position.y = 0.3;
-  }
-}
-
-// Gabelstapler
-const forkMeshes = [];
-function makeForklift() {
-  const grp = new THREE.Group();
-  const add = (geo, m, x, y, z) => {
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    grp.add(mesh);
-    return mesh;
-  };
-  add(new THREE.BoxGeometry(0.55, 0.28, 0.42), mat(0xf2c200), -0.05, 0.2, 0);
-  add(new THREE.BoxGeometry(0.08, 0.7, 0.08), mat(0x333a40), 0.28, 0.45, 0);
-  add(new THREE.BoxGeometry(0.42, 0.05, 0.06), mat(0x333a40), 0.45, 0.1, 0.13);
-  add(new THREE.BoxGeometry(0.42, 0.05, 0.06), mat(0x333a40), 0.45, 0.1, -0.13);
-  const cargo = add(new THREE.BoxGeometry(0.26, 0.26, 0.26), itemMat('holz'), 0.45, 0.32, 0);
-  cargo.visible = false;
-  scene.add(grp);
-  return { grp, cargo };
-}
-function syncForklifts() {
-  while (forkMeshes.length > g.forklifts.length) scene.remove(forkMeshes.pop().grp);
-  while (forkMeshes.length < g.forklifts.length) forkMeshes.push(makeForklift());
-}
-function updateForklifts() {
-  g.forklifts.forEach((f, k) => {
-    const m = forkMeshes[k];
-    if (!m) return;
-    const start = cellPos(f.prev);
-    const end = cellPos(f.pos);
-    m.grp.position.lerpVectors(start, end, phase);
-    const dx = end.x - start.x, dz = end.z - start.z;
-    if (dx || dz) m.grp.rotation.y = Math.atan2(-dz, dx);
-    m.cargo.visible = f.carry !== null;
-    if (f.carry !== null) m.cargo.material = itemMat(f.carry);
-  });
-}
-
-// Kamera: isometrisch, in 90-Grad-Schritten drehbar
-function updateCamera() {
-  const aspect = window.innerWidth / window.innerHeight;
-  camera.left = -zoom * aspect;
-  camera.right = zoom * aspect;
-  camera.top = zoom;
-  camera.bottom = -zoom;
-  camera.updateProjectionMatrix();
-  const th = Math.PI / 4 + camRot * Math.PI / 2;
-  const TX = CX + panX, TZ = CZ + panZ;
-  camera.position.set(TX + Math.sin(th) * 20, 16, TZ + Math.cos(th) * 20);
-  camera.lookAt(TX, 0, TZ);
-}
-
-// Eingabe
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-renderer.domElement.style.touchAction = 'none';
-const ptrs = new Map();
-let mode = null;            // 'line' | 'pan' | 'pinch' | null
-let line = [];
-let lineWasBand = false;
-let moved = 0;
-let pinchD = 0;
-
-function cellAt(e) {
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(recs.map(r => r.grp), true)[0];
-  if (!hit) return -1;
-  let o = hit.object;
-  while (o && o.userData.i === undefined) o = o.parent;
-  return o ? o.userData.i : -1;
-}
-
-function syncArea(i) {
-  const ids = new Set([i]);
-  for (const n of neighbors(g, i)) { ids.add(n); for (const m of neighbors(g, n)) ids.add(m); }
-  for (const j of ids) syncCell(j);
-  syncForklifts();
-  updateHud();
-}
-
-// Band-Linie: jede Zelle zeigt zur nächsten, so entstehen Ecken von selbst
-function extendLine(i) {
-  const prev = line[line.length - 1];
-  if (i === prev) return;
-  if (line.length > 1 && i === line[line.length - 2]) { line.pop(); return; }
-  if (!adjacent(g, prev, i)) return;
-  const pc = g.cells[prev];
-  if (pc.k !== 'band') return;
-  const c = g.cells[i];
-  let back = -1, dir = 0;
-  for (let d = 0; d < 4; d++) {
-    if (nb(g, prev, d) === i) dir = d;
-    if (nb(g, i, d) === prev) back = d;
-  }
-  if (c.k === 'leer') { if (!place(g, i, 'band', autoDir(g, i, back, true) ?? dirTool)) return; }
-  else if (c.k !== 'band') return;
-  pc.d = dir;
-  pc.manual = true;
-  line.push(i);
-  syncArea(prev);
-  syncArea(i);
-}
-
-function panBy(dx, dy) {
-  const th = Math.PI / 4 + camRot * Math.PI / 2;
-  const k = (2 * zoom) / window.innerHeight;
-  const rx = Math.cos(th), rz = -Math.sin(th);   // Bildschirm nach rechts
-  const tx = Math.sin(th), tz = Math.cos(th);    // zum Betrachter hin
-  const wx = dx * k * rx + (dy * k / 0.63) * tx;
-  const wz = dx * k * rz + (dy * k / 0.63) * tz;
-  panX = Math.max(-10, Math.min(10, panX - wx));
-  panZ = Math.max(-10, Math.min(10, panZ - wz));
-}
-
-function pinchDist() {
-  const [a, b] = [...ptrs.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  renderer.domElement.setPointerCapture(e.pointerId);
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2) { mode = 'pinch'; pinchD = pinchDist(); return; }
-  moved = 0;
-  if (panMode || tool !== 'band') { mode = 'pan'; return; }
-  const i = cellAt(e);
-  if (i < 0) { mode = 'pan'; return; }
-  const c = g.cells[i];
-  if (c.k === 'leer') {
-    if (!placeBandAuto(g, i, dirTool)) return;
-    lineWasBand = false;
-  } else if (c.k === 'band') {
-    lineWasBand = true;
-  } else return;
-  mode = 'line';
-  line = [i];
-  syncArea(i);
-});
-
-renderer.domElement.addEventListener('pointermove', (e) => {
-  const p = ptrs.get(e.pointerId);
+// Raster und Markierungen beim Bauen
+const gridLines = (() => { const p = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (terrain(x, y) === 'wiese') { const a = x - N / 2, b = y - N / 2; p.push(a, .02, b, a + 1, .02, b, a, .02, b, a, .02, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#fff', transparent: true, opacity: .32 })); m.visible = false; scene.add(m); return m; })();
+const flat = (color, o) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
+const pad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), flat('#7dff6a', .55)); pad.visible = false; scene.add(pad);
+const forestRing = new THREE.Mesh(new THREE.RingGeometry(FOREST_R - .1, FOREST_R + .02, 64).rotateX(-Math.PI / 2), flat('#fff', .75)); forestRing.visible = false; scene.add(forestRing);
+const targetRings = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(1.32, 1.52, 40).rotateX(-Math.PI / 2), flat('#fff27a', .95)); m.visible = false; scene.add(m); return m; });
+let ghostBelt = null;
+function setGhost(p, good) {
+  if (ghostBelt) { scene.remove(ghostBelt); ghostBelt.geometry.dispose(); ghostBelt = null; }
   if (!p) return;
-  const dx = e.clientX - p.x, dy = e.clientY - p.y;
-  p.x = e.clientX; p.y = e.clientY;
-  moved += Math.abs(dx) + Math.abs(dy);
-  if (mode === 'pinch' && ptrs.size === 2) {
-    const d = pinchDist();
-    zoom = Math.min(14, Math.max(4, zoom * pinchD / d));
-    pinchD = d;
-    panBy(dx * 0.5, dy * 0.5);
-  } else if (mode === 'pan') {
-    panBy(dx, dy);
-  } else if (mode === 'line') {
-    const i = cellAt(e);
-    if (i >= 0) extendLine(i);
-  }
+  const r = { ...p }, [g] = beltGeo(r); ghostBelt = new THREE.Mesh(g, flat(good ? '#5dff4a' : '#ffffff', .8)); ghostBelt.material.depthTest = false; ghostBelt.renderOrder = 5; ghostBelt.position.y = .08; scene.add(ghostBelt);
+}
+
+// ================= Kamera =================
+let W = 1, H = 1, rot = 0, rotNow = 0, half = 9;
+const look = new THREE.Vector3(.4, 0, -1);
+function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setSize(W, H, false); }
+window.addEventListener('resize', resize); resize();
+half = Math.min(15, Math.max(6.5, W < H ? 6.3 * H / W : 8.2));
+const clampZoom = v => Math.min(Math.max(24, 13 * H / W), Math.max(3.2, v));
+half = clampZoom(half);
+function updateCamera() {
+  look.x = Math.max(-13, Math.min(13, look.x)); look.z = Math.max(-28, Math.min(13, look.z)); look.y = 0;
+  const a = W / H, th = Math.PI / 4 + rotNow * Math.PI / 2;
+  Object.assign(camera, { left: -half * a, right: half * a, top: half, bottom: -half }); camera.updateProjectionMatrix();
+  camera.position.set(look.x + Math.sin(th) * 45, 42, look.z + Math.cos(th) * 45); camera.lookAt(look); camera.updateMatrixWorld();
+}
+const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3(), bx = new THREE.Box3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function ground(x, y) { ray.setFromCamera(v2.set(x / W * 2 - 1, 1 - y / H * 2), camera); return ray.ray.intersectPlane(plane, new THREE.Vector3()); }
+function hitBuilding(x, y, grow = 0, ok = null) {
+  ray.setFromCamera(v2.set(x / W * 2 - 1, 1 - y / H * 2), camera); let best = null, bd = 1e9;
+  for (const b of S.buildings) { if (ok && !ok(b)) continue; const T = TYPES[b.type], [cx, cz] = center(b); bx.min.set(cx - T.w / 2 - grow, 0, cz - T.h / 2 - grow); bx.max.set(cx + T.w / 2 + grow, T.deco ? .3 : 1.25, cz + T.h / 2 + grow); if (ray.ray.intersectBox(bx, v3)) { const d = v3.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = b; } } }
+  return best;
+}
+const cellOf = p => { const x = Math.floor(p.x + N / 2), y = Math.floor(p.z + N / 2); return inGrid(x, y) ? idx(x, y) : -1; };
+function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; }
+
+// ================= Oberfläche =================
+const fmt = n => Math.floor(n).toLocaleString('de-DE');
+const coin = n => `<i class="coin"></i>${fmt(n)}`;
+let toastT = 0;
+function toast(a, b = '', ms = 2600) { const t = $('toast'); t.innerHTML = a + (b ? `<small>${b}</small>` : ''); t.classList.add('an'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('an'), ms); }
+let hintT = 0;
+function hint(txt, bad = false, ms = 0) { const h = $('hint'); clearTimeout(hintT); h.hidden = !txt; h.innerHTML = txt || ''; h.classList.toggle('bad', bad); if (ms) hintT = setTimeout(() => { h.hidden = true; }, ms); }
+let dockKey = '';
+function dockUi() {
+  const order = ['forst', 'saege', 'werkstatt', 'baum', 'beet'];
+  const st = order.map(t => { const T = TYPES[t], zu = T.unlock && !S.unlocked.includes(T.unlock), p = price(S, t); return { t, zu, p, arm: S.money < p }; });
+  const key = JSON.stringify(st); if (key === dockKey) return; dockKey = key;
+  const pos = $('dock').scrollLeft;
+  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu ? '12 Bretter' : coin(q.p)}</em></button>`).join('');
+  $('dock').scrollLeft = pos;
+}
+$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; const t = c.dataset.t; if (TYPES[t].unlock && !S.unlocked.includes(TYPES[t].unlock)) { hint('Verkaufe zuerst 12 Bretter', false, 2500); return; } startPlace(t); });
+let shown = -1, goalKey = '';
+const sales = [];
+function hud(dt) {
+  shown = shown < 0 ? S.money : Math.abs(S.money - shown) < 1 ? S.money : shown + (S.money - shown) * Math.min(1, dt * 7);
+  $('mo').textContent = fmt(Math.round(shown));
+  const now = S.time; while (sales.length && now - sales[0][0] > 60) sales.shift();
+  const span = Math.min(60, Math.max(20, now - t0)); const r = sales.reduce((a, q) => a + q[1], 0) * 60 / span;
+  $('rate').textContent = r > 0 ? '+' + fmt(r) + ' pro Minute' : '';
+  const g = goalAt(S), v = Math.min(g.n, Math.max(0, g.of(S))), key = S.goal + '/' + v;
+  if (key !== goalKey) { goalKey = key; $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; }
+}
+$('goal').addEventListener('click', () => $('goal').classList.toggle('zu'));
+$('turn').addEventListener('click', () => { rot++; });
+
+// ---- Bauen ----
+let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
+function sheets(which) { for (const s of ['place', 'info', 'men']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
+function startPlace(type) {
+  closeInfo(); stopPlace();
+  placing = { type, x: 0, y: 0 };
+  ghost = MODELS[type](); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; } }); scene.add(ghost);
+  gridLines.visible = true; pad.visible = true; forestRing.visible = !!TYPES[type].forest;
+  $('pi').src = thumbs[type]; $('pn').textContent = TYPES[type].name; $('pno').textContent = TYPES[type].deco ? 'Fertig' : 'Abbrechen'; sheets('place');
+  // Startplatz: nächster freier Platz zur Bildmitte, beim Holzfäller mit gutem Wald
+  const p = ground(W / 2, H * .45); let b = null, bd = 1e9; const T = TYPES[type], rich = { ...S, money: 1e9 };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.hypot(x + T.w / 2 - N / 2 - p.x, y + T.h / 2 - N / 2 - p.z); if (d > bd + 14 || d >= bd && !T.forest) continue; if (canPlace(rich, type, x, y)) continue; const c = d + (T.forest ? (1 - forestAt(S, type, x, y)) * 14 : 0); if (c < bd) { bd = c; b = [x, y]; } }
+  if (b) moveGhost(b[0], b[1]); else moveGhost(12, 14);
+  const [cx, cz] = [placing.x + T.w / 2 - N / 2, placing.y + T.h / 2 - N / 2], sc = toScreen(cx, 0, cz); if (sc[0] < 60 || sc[0] > W - 60 || sc[1] < 160 || sc[1] > H - 230) look.set(cx, 0, cz);
+}
+function moveGhost(x, y) {
+  const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
+  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); placeUi();
+}
+function placeUi() {
+  if (!placing) return; const t = placing.type, T = TYPES[t], no = canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
+  pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no;
+  const txt = no || (T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
+  const h = 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
+}
+function stopPlace() { if (!placing) return; scene.remove(ghost); ghost = null; placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
+$('pno').addEventListener('click', stopPlace);
+$('pok').addEventListener('click', () => {
+  if (!placing) return; const t = placing.type, b = build(S, t, placing.x, placing.y); if (!b) { placeUi(); return; }
+  sync(); persist(); if (b.id) pops.push({ id: b.id, t: 0 });
+  if (TYPES[t].deco) { const [x, y] = [placing.x, placing.y]; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (!canPlace({ ...S, money: 1e9 }, t, x + dx, y + dy)) { moveGhost(x + dx, y + dy); return; } moveGhost(x, y); }
+  else { stopPlace(); if (S.routes.length < 3) hint('Ziehe vom Gebäude zum Ziel, um ein Band zu legen', false, 5000); }
 });
 
-function endPointer(e) {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId);
-  if (ptrs.size > 0) return;
-  if (mode === 'line') {
-    if (line.length === 1 && lineWasBand && moved < 6) {
-      place(g, line[0], 'band');        // Antippen dreht ein bestehendes Band
-      g.cells[line[0]].manual = true;
-      syncArea(line[0]);
-    }
-  } else if (mode === 'pan' && tool !== 'band' && !panMode && moved < 6) {
-    pick(e);
-  }
-  mode = null;
-  line = [];
-  updateHud();
+// ---- Info ----
+let infoKey = '';
+function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi(); }
+function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
+$('ino').addEventListener('click', closeInfo);
+$('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
+const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
+const ST = { ok: 'Läuft.', stau: 'Der Abfluss ist zu langsam. Ein zweites Band oder Gebäude hilft.', ohneband: 'Es fehlt ein Band, das die Ware abholt.', keinwald: 'Keine Bäume mehr in der Nähe.' };
+function infoUi() {
+  if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
+  if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
+  else if (sel) {
+    const T = TYPES[sel.type]; t = T.name; im = sel.type; x = T.text;
+    if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
+      f = Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
+    if (T.sink) f = Object.keys(ITEMS).map(k => pic(k, S.stock[k] + ' · ' + coin(ITEMS[k].price))).join('');
+    rm = T.fixed ? '' : 'Abreißen';
+  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband'; im = TYPES[A.type].out; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name; rm = 'Abreißen'; }
+  $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
+  const key = t + x + f + rm; if (key === infoKey) return; infoKey = key;
+  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm;
 }
-renderer.domElement.addEventListener('pointerup', endPointer);
-renderer.domElement.addEventListener('pointercancel', endPointer);
+$('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Ziele erreicht: ${S.goal}`; });
+$('mno').addEventListener('click', () => sheets(null));
+$('mneu').addEventListener('click', () => { if ($('mneu').textContent === 'Neues Spiel') { $('mneu').textContent = 'Wirklich löschen?'; return; } S = newState(); sales.length = 0; t0 = 0; goalKey = dockKey = ''; for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); sheets(null); });
 
-renderer.domElement.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  zoom = Math.min(14, Math.max(4, zoom * (1 + e.deltaY * 0.001)));
-}, { passive: false });
-
-let connectFrom = -1;
-function connectTap(i) {
-  if (connectFrom < 0) { connectFrom = i; updateHud(); return; }
-  const a = connectFrom;
-  connectFrom = -1;
-  if (a !== i && placeRoute(g, a, i)) {
-    for (let j = 0; j < g.cells.length; j++) syncCell(j);
-    syncForklifts();
-  }
-  updateHud();
-}
-
-function pick(e) {
-  const i = cellAt(e);
-  if (i < 0) return;
-  if (tool === 'verbinden') { connectTap(i); return; }
-  if (place(g, i, tool, dirTool)) {
-    realign(g, i);
-    syncArea(i);
-  }
-}
-
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'r' || e.key === 'R') { dirTool = (dirTool + 1) % 4; updateHud(); }
-  else if (e.key === 'q' || e.key === 'Q') camRot = (camRot + 3) % 4;
-  else if (e.key === 'e' || e.key === 'E') camRot = (camRot + 1) % 4;
-  else if (e.key === ' ') { e.preventDefault(); togglePause(); }
+// ================= Eingabe =================
+const ptr = new Map(); let mode = null, start = null, grab = null, pinch = 0, drag = null;
+function pinchInfo() { const [a, b] = [...ptr.values()]; return [Math.hypot(a.x - b.x, a.y - b.y), (a.x + b.x) / 2, (a.y + b.y) / 2]; }
+function panTo(x, y) { const g = ground(x, y); look.x += grab.x - g.x; look.z += grab.z - g.z; updateCamera(); }
+function endDrag() { drag = null; setGhost(null); gridLines.visible = !!placing; targetRings.forEach(r => { r.visible = false; }); hint(''); }
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* egal */ }
+  ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptr.size === 2) { if (drag) endDrag(); mode = 'pinch'; const p = pinchInfo(); pinch = p[0]; grab = ground(p[1], p[2]); return; }
+  if (ptr.size > 2) return;
+  start = { x: e.clientX, y: e.clientY, moved: false }; grab = ground(e.clientX, e.clientY); mode = 'pan';
+  if (placing) { const T = TYPES[placing.type], cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; if (Math.hypot(grab.x - cx + .3, grab.z - cz + .3) < 1.9) { mode = 'ghost'; start.dx = grab.x - placing.x; start.dz = grab.z - placing.y; } return; }
+  const b = hitBuilding(e.clientX, e.clientY); if (b && !TYPES[b.type].deco) { mode = 'belt'; start.b = b; }
 });
-
-const ARROWS = ['→', '↓', '←', '↑'];
-function updateHud() {
-  const L = LEVELS[level];
-  document.getElementById('lvl').textContent = '· Auftrag ' + (level + 1) + ' von ' + LEVELS.length + ': ' + L.name;
-  document.getElementById('goal').textContent = L.text;
-  document.getElementById('stats').textContent =
-    L.goals.map(x => ITEM_LABEL[x.item] + ' ' + Math.min(g.delivered[x.item] || 0, x.n) + '/' + x.n).join(' · ') +
-    ' · Takt ' + g.ticks + (paused ? ' (Pause)' : '') + (connectFrom >= 0 ? ' · Verbinden: zweiten Punkt antippen' : '');
-  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
-  document.getElementById('dirBtn').textContent = 'Richtung: ' + ARROWS[dirTool];
-  document.getElementById('panBtn').classList.toggle('on', panMode);
-  document.getElementById('pause').textContent = paused ? 'Weiter' : 'Pause';
-  document.getElementById('pause').classList.toggle('on', paused);
-  document.getElementById('speed').textContent = 'Tempo ' + speed + 'x';
+function beltMove(x, y) {
+  if (!drag) { closeInfo(); if (!$('men').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
+    let i = 0; for (const b of S.buildings) if ((canLink(S, drag.A, b) || canLink(S, b, drag.A)) && i < targetRings.length) { const [cx, cz] = center(b), m = targetRings[i++]; m.position.set(cx, .06, cz); m.scale.setScalar(b.type === 'markt' ? 1.45 : 1); m.visible = true; } }
+  const A = drag.A, B = hitBuilding(x, y, 0, b => b !== A && !TYPES[b.type].deco) || hitBuilding(x, y, .45, b => b !== A && (canLink(S, A, b) || canLink(S, b, A))), g = ground(x, y), c = cellOf(g);
+  if (drag.B === B && (B || drag.c === c)) return; drag.B = B; drag.c = c; drag.p = null;
+  if (B) {
+    const [f, t] = canLink(S, A, B) ? [A, B] : canLink(S, B, A) ? [B, A] : [null, null];
+    if (!f) { setGhost(null); hint(S.routes.some(r => r.from === A.id && r.to === B.id || r.from === B.id && r.to === A.id) ? 'Diese beiden sind schon verbunden' : TYPES[A.type].out ? TYPES[B.type].name + ' braucht keine ' + ITEMS[TYPES[A.type].out].plural : 'Ziehe vom Hersteller zum Abnehmer', true); return; }
+    const p = findPath(S, f, t); setGhost(p, p && pathCost(p) <= S.money);
+    if (!p) { hint('Kein freier Weg', true); return; }
+    if (pathCost(p) > S.money) { hint('Zu wenig Münzen: ' + coin(pathCost(p)), true); return; }
+    drag.p = [f, t]; hint('Loslassen zum Bauen ' + coin(pathCost(p)));
+  } else { const p = c >= 0 && terrain(c % N, Math.floor(c / N)) === 'wiese' ? findPath(S, A, null, c) : null; setGhost(p, false); hint('Ziehe zu einem leuchtenden Gebäude'); }
 }
-
-function togglePause() { paused = !paused; updateHud(); }
-
-document.querySelectorAll('#tools button').forEach(b =>
-  b.addEventListener('click', () => { tool = b.dataset.tool; updateHud(); }));
-document.getElementById('dirBtn').addEventListener('click', () => { dirTool = (dirTool + 1) % 4; updateHud(); });
-document.getElementById('camL').addEventListener('click', () => { camRot = (camRot + 3) % 4; });
-document.getElementById('panBtn').addEventListener('click', () => { panMode = !panMode; updateHud(); });
-document.getElementById('camR').addEventListener('click', () => { camRot = (camRot + 1) % 4; });
-document.getElementById('pause').addEventListener('click', togglePause);
-document.getElementById('speed').addEventListener('click', () => {
-  speed = speed === 1 ? 2 : 1;
-  updateHud();
+canvas.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'pinch' && ptr.size === 2) { const q = pinchInfo(); half = clampZoom(half * pinch / q[0]); pinch = q[0]; updateCamera(); panTo(q[1], q[2]); return; }
+  if (!start) return; if (!start.moved && Math.hypot(p.x - start.x, p.y - start.y) < 9) return; start.moved = true;
+  if (mode === 'pan') panTo(p.x, p.y);
+  else if (mode === 'ghost') { const g = ground(p.x, p.y); moveGhost(Math.round(g.x - start.dx), Math.round(g.z - start.dz)); }
+  else if (mode === 'belt') beltMove(p.x, p.y);
 });
-
-const win = document.getElementById('win');
-function showWin() {
-  const last = level + 1 >= LEVELS.length;
-  document.getElementById('winText').textContent = last
-    ? 'Alle Aufträge sind erledigt. Du kannst weiter experimentieren.'
-    : 'Der nächste Auftrag wartet.';
-  document.getElementById('next').classList.toggle('hidden', last);
-  win.classList.remove('hidden');
+function up(e) {
+  if (!ptr.delete(e.pointerId)) return;
+  if (mode === 'pinch') { if (ptr.size === 0) mode = null; else { const [q] = ptr.values(); mode = 'pan'; start = { x: q.x, y: q.y, moved: true }; grab = ground(q.x, q.y); } return; }
+  const canceled = e.type === 'pointercancel';
+  if (drag) { const d = drag; endDrag(); if (!canceled && d.p) { const r = link(S, ...d.p); if (r) { sync(); persist(); } } }
+  else if (start && !start.moved && !canceled) tap(e.clientX, e.clientY);
+  mode = null; start = null;
 }
-document.getElementById('next').addEventListener('click', () => {
-  if (level + 1 < LEVELS.length) loadLevel(level + 1);
-});
-
-function loadLevel(n) {
-  level = n;
-  g = makeGrid(GRID_W, GRID_H, LEVELS[n].goals);
-  won = false;
-  paused = false;
-  win.classList.add('hidden');
-  for (const r of recs) {
-    if (r.obj) r.grp.remove(r.obj);
-    r.obj = null; r.gear = null; r.glow = null; r.key = '';
-  }
-  for (const [, m] of itemMeshes) scene.remove(m);
-  itemMeshes.clear();
-  while (forkMeshes.length) scene.remove(forkMeshes.pop().grp);
-  syncAll();
-  syncForklifts();
-  updateHud();
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+function tap(x, y) {
+  const g = ground(x, y), c = cellOf(g);
+  if (placing) { const T = TYPES[placing.type]; moveGhost(Math.round(g.x + N / 2 - T.w / 2), Math.round(g.z + N / 2 - T.h / 2)); return; }
+  const b = hitBuilding(x, y); if (b) { openInfo(b, null); return; }
+  const o = c >= 0 ? occupancy(S)[c] : null;
+  if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
+  if (o && o.tree) { openInfo({ tree: c }, null); return; }
+  closeInfo(); if (!$('men').hidden) sheets(null);
 }
+canvas.addEventListener('wheel', e => { e.preventDefault(); grab = ground(e.clientX, e.clientY); half = clampZoom(half * Math.exp(e.deltaY * .0012)); updateCamera(); panTo(e.clientX, e.clientY); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
-// Simulation und Darstellung
-function stepSim() {
-  tick(g);
-  syncAll();
-  syncForklifts();
-  if (!won && goalsDone(g)) {
-    won = true;
-    paused = true;
-    showWin();
-  }
-  updateHud();
+// ================= Bild für Bild =================
+const PLUS = '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+function bubble(b, v) {
+  const s = status(S, b); let k = s === 'ok' ? '' : s;
+  // Kurzes Warten ist normal: Blase erst nach 6 Sekunden zeigen
+  if (k !== v.want) { v.want = k; v.since = S.time; }
+  if (k && k !== 'ohneband' && S.time - v.since < 6) k = '';
+  if (k !== v.st) { v.st = k; if (v.bub) { v.bub.remove(); v.bub = null; } if (k) { const d = v.bub = document.createElement('div'); d.className = 'bub ' + k.split(':')[0]; d.innerHTML = k === 'ohneband' ? PLUS : k.startsWith('wartet') ? `<img src="${thumbs[k.slice(7)]}" alt="">` : k === 'stau' ? '!' : `<img src="${thumbs.baum}" alt="">`; $('labels').append(d); } }
+  if (v.bub) { const [cx, cz] = center(b), p = toScreen(cx, 1.55, cz); v.bub.style.transform = `translate(${p[0]}px,${p[1] - Math.abs(Math.sin(performance.now() / 300 + b.id)) * 5}px)`; }
 }
+const floats = [];
+function floatText(txt, x, y, z) { const d = document.createElement('div'); d.className = 'float'; d.innerHTML = txt; $('labels').append(d); floats.push({ d, x, y, z, t: 0 }); }
+let last = performance.now(), T = 0, t0 = S.time, saveT = 0, slow = 0, frames = 0;
+const count1 = { holz: 0, brett: 0, moebel: 0 };
+function putItem(k, x, y, z, ry, s = 1) { const m = itemMesh[k]; if (count1[k] >= 1200) return; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(count1[k]++, dummy.matrix); }
 
 function frame(now) {
-  const dt = Math.min(now - lastNow, 250);
-  lastNow = now;
-  if (!paused) {
-    acc += dt;
-    const tickMs = TICK_BASE / speed;
-    while (acc >= tickMs) { acc -= tickMs; stepSim(); }
-    phase = acc / tickMs;
-  }
-
-  beltTex.offset.x = -(g.ticks + phase);
-  updateItems();
-  updateForklifts();
-  for (let i = 0; i < g.cells.length; i++) {
-    const rec = recs[i];
-    const c = g.cells[i];
-    if (rec.gear && c.working && !paused) rec.gear.rotation.y += dt * 0.004 * speed * 60;
-    if (rec.glow) rec.glow.emissiveIntensity = c.working ? 0.7 : 0.0;
-    updateMachineHud(c, rec);
-  }
-
-  updateCamera();
-  renderer.render(scene, camera);
   requestAnimationFrame(frame);
+  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1);
+  // Langsame Geräte: Auflösung schrittweise senken
+  if (raw < .5) { slow += raw; if (++frames === 90) { if (slow / 90 > 1 / 32 && dpr > 1) { dpr = Math.max(1, dpr - .4); renderer.setPixelRatio(dpr); resize(); } slow = 0; frames = 0; } }
+  update(dt);
 }
-
-window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
-
-loadLevel(0);
-requestAnimationFrame(frame);
+function update(dt) {
+  T += dt;
+  for (let r = dt; r > 0; r -= .05) step(S, Math.min(.05, r));
+  for (const e of S.ev.splice(0)) {
+    if (e.e === 'verkauf') { sales.push([S.time, e.sum]); floatText('+' + coin(e.sum), X0, 1.3, ZL); }
+    if (e.e === 'ziel') { toast('<span>Geschafft! +' + coin(e.reward) + '</span>', e.unlock ? 'Neu: ' + TYPES[e.unlock].name : e.title, e.unlock ? 3600 : 2200); dockUi(); persist(); }
+  }
+  rotNow += (rot - rotNow) * Math.min(1, dt * 9);
+  updateCamera();
+  for (const b of S.buildings) {
+    const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
+    if (u.anim) u.anim(T + b.id, b.type === 'markt' ? S.truck.phase === 'laden' && S.stock.holz + S.stock.brett + S.stock.moebel > 0 : b.busy && b.speed > 0, b.p);
+    if (u.smoke && b.busy) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
+    bubble(b, v);
+  }
+  for (let i = pops.length; i--;) { const p = pops[i], v = views.get(p.id); p.t += dt * 2.4; if (!v || p.t >= 1) { if (v) v.g.scale.setScalar(1); pops.splice(i, 1); shadowDirty = 2; continue; } const q = p.t, s = 1 + Math.sin(q * 9) * .22 * (1 - q); v.g.scale.set(2 - s, s * Math.min(1, q * 5), 2 - s); }
+  for (let i = puffs.length; i--;) { puffs[i].t += dt / 2.6; if (puffs[i].t >= 1) puffs.splice(i, 1); }
+  puffs.forEach((p, i) => { const q = p.t; dummy.position.set(p.x + q * .55 + Math.sin(q * 5 + p.w * 6) * .06, p.y + q * 1.25, p.z - q * .2); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(p.s * (.5 + q * 1.5) * (q > .7 ? (1 - q) / .3 : 1)); dummy.updateMatrix(); smokeM.setMatrixAt(i, dummy.matrix); }); smokeM.count = puffs.length; smokeM.instanceMatrix.needsUpdate = true;
+  // Waren auf Bändern und im Hof
+  count1.holz = count1.brett = count1.moebel = 0;
+  for (const r of S.routes) for (const it of r.items) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
+  const tr = S.truck, stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
+  stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
+  for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
+  // LKW
+  let d = 0, list = tr.cargo;
+  if (tr.phase === 'fahrt') { const u = tr.t / DRIVE_TIME, out = seg[0] + seg[1] + seg[2]; if (u < .46) d = smooth(u / .46) * out; else if (u < .54) d = out + (u - .46) / .08 * seg[3]; else { d = out + seg[3] + smooth(Math.min(1, (u - .54) / .46)) * seg[4]; list = []; } if (u >= .5) list = []; }
+  else list = stock.slice(0, Math.min(9, Math.floor(tr.t / LOAD_TIME)));
+  const q = truckAt(d % loopLen); truck.position.set(q[0], .02 + (tr.phase === 'fahrt' ? Math.abs(Math.sin(T * 16)) * .012 : 0), q[1]); truck.rotation.y = q[2];
+  cargo.forEach((m, i) => { m.visible = i < list.length; if (m.visible) m.geometry = itemGeo[list[i]]; });
+  for (let i = floats.length; i--;) { const f = floats[i]; f.t += dt / 1.8; if (f.t >= 1) { f.d.remove(); floats.splice(i, 1); continue; } const p = toScreen(f.x, f.y + f.t * 1.3, f.z); f.d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; f.d.style.opacity = Math.min(1, (1 - f.t) * 3); }
+  // Band zum Bildrand gezogen: Ansicht läuft mit
+  if (drag && ptr.size === 1) { const [p] = ptr.values(), m = 46, vx = p.x < m ? -1 : p.x > W - m ? 1 : 0, vy = p.y < m ? -1 : p.y > H - m ? 1 : 0; if (vx || vy) { grab = ground(W / 2, H / 2); panTo(W / 2 - vx * dt * 260, H / 2 - vy * dt * 260); beltMove(p.x, p.y); } }
+  const pulse = .5 + .5 * Math.sin(T * 6); targetRings.forEach(r => { r.material.opacity = .55 + pulse * .4; });
+  if (ghost) ghost.position.y = .1 + pulse * .07;
+  beltTex.offset.x = -(T * BELT_SPEED * 1.5) % 1;
+  water.material.uniforms.t.value = T; const a = T * .035 + 1.1; boat.position.set(Math.cos(a) * 18.5, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 17 + 2); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
+  boat.visible = boat.position.z > -8.5 || Math.abs(boat.position.x) > 11;
+  hud(dt); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) placeUi(); infoUi();
+  if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
+  if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }
+  renderer.render(scene, camera);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else last = performance.now(); });
+window.addEventListener('pagehide', persist);
+updateCamera(); sync(); update(0); $('load').remove(); requestAnimationFrame(t => { last = t; frame(t); });
 </script>
 <script>
-  // Offline-Betrieb als App: Service Worker registrieren (nur wenn unterstützt)
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    });
-  }
+  // Als App installierbar und offline spielbar (GitHub Pages)
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
