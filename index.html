@@ -1127,7 +1127,7 @@ const moveMat = flat('#5dff4a', .75);
 function placeUi() {
   if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
   pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no || !!home;
-  const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : mv ? 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
+  const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : mv ? T.deco ? 'Hier passt es hin.' : 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
   if (isPaint()) { const x = T.text; if ($('pt').textContent !== x) $('pt').textContent = x; $('pn').innerHTML = T.name + ' ' + coin(price(S, t)); return; }
   const q = mv && placing.plan.cost || 0, h = mv ? 'Verschieben' + (q > 0 ? ' ' + coin(q) : q < 0 ? ' +' + coin(-q) : '') : 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
 }
