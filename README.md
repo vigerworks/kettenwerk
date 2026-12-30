@@ -3,7 +3,7 @@
 Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen aus Holz Bretter und Möbel, aus Erz Stahl und Werkzeug. Fahrzeuge bringen alles in die Stadt. Kein Zeitdruck, keine Pleite.
 
 ## Spielen
-- Gebäude in der Leiste antippen, verschieben, „Bauen“ drücken
+- Gebäude unten in den Gruppen Holz, Stahl, Brot, Transport, Garten und Insel antippen, verschieben, „Bauen“ drücken
 - Vom Hersteller zum Abnehmer ziehen: Das Förderband sucht sich seinen Weg, auch um Ecken und als Brücke über andere Bänder
 - Ein Band auf ein anderes Band ziehen: beide laufen zusammen. Führt schon ein Band zum selben Ziel, mündet das neue von selbst ein
 - Bäume werden gefällt und sind nach 10 Holz weg: Setzlinge pflanzen (tippen oder ziehen) oder eine Försterei bauen

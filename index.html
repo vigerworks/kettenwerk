@@ -50,11 +50,16 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #zt b{position:absolute;left:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--go);border:3px solid #fff;box-shadow:0 2px 4px #0005}
 #zt:focus-visible{outline:3px solid #fff;border-radius:10px}
 @media(min-width:460px){#zoom{top:calc(64px + env(safe-area-inset-top))}}
-#dock{position:fixed;left:0;right:0;bottom:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
-#dock::-webkit-scrollbar{display:none}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003}
+#tabs{display:flex;justify-content:center;gap:3px;padding:4px 5px 0;max-width:560px;margin:0 auto}
+#tabs button{flex:1 1 auto;min-height:36px;padding:0 5px;border-radius:12px 12px 0 0;font-size:15px;color:#ffe9c9;position:relative}
+#tabs button[aria-selected=true]{background:#5f3415;color:#fff}
+#tabs .neu::after{content:"";position:absolute;right:2px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid #7c4720}
+#cards{display:flex;justify-content:safe center;gap:8px;padding:7px 8px 4px;background:#5f3415;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#cards::-webkit-scrollbar{display:none}
 .card{flex:none;width:92px;padding:3px 2px 5px;border-radius:14px;background:var(--paper);border:3px solid #e2b878;text-align:center;box-shadow:0 3px 0 #0004;touch-action:pan-x}
 .card:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
-.card img{width:78px;height:58px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
+.card img{width:78px;height:54px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
 .card span{display:block;font-size:13px;line-height:1.1;min-height:1.1em;white-space:nowrap;letter-spacing:-.01em}
 .card em{font-style:normal;white-space:nowrap;font-size:15px;font-weight:700}
 .card.arm em{color:var(--bad)}
@@ -106,12 +111,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #toast.an{opacity:1;transform:none}
 #toast .coin{font-size:20px}
 #toast small{display:block;font-size:16px;font-weight:600;color:var(--soft)}
-#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
 #hint.bad{background:#b5341fe6}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#2aa7c0;color:#fff;font-size:30px;font-weight:700;text-align:center;padding:20px}
 #load small{display:block;font-size:16px;font-weight:500}
 [hidden]{display:none!important}
-@media(max-height:520px){#goal p{display:none}.card img{height:42px}}
+@media(max-height:520px){#tabs button{min-height:30px}#goal p{display:none}.card img{height:42px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -132,7 +137,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="zout" aria-label="Weiter weg"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 </div>
 <div id="hint" hidden></div>
-<div id="dock"></div>
+<div id="dock"><div id="tabs" role="tablist"></div><div id="cards"></div></div>
 <div id="place" class="sheet paper" hidden>
   <div class="hd"><img id="pi" alt=""><div><h2 id="pn"></h2><p id="pt"></p></div></div>
   <div class="row"><button class="btn alt" id="pno">Fertig</button><button class="btn" id="pok"></button></div>
@@ -257,14 +262,14 @@ const GOALS = [
   { title: 'Erfülle 3 Kundenaufträge', tip: 'Tippe auf den Auftrag unter dieser Karte, um einen anderen zu wählen.', n: 3, of: s => s.done, reward: 300 },
   { title: 'Baue ein Bergwerk', tip: 'Es muss direkt an den Felsen stehen.', n: 1, of: s => count(s, 'bergwerk'), reward: 150 },
   { title: 'Verkaufe 15 Stahl', tip: 'Zwei Bergwerke versorgen ein Stahlwerk gut.', n: 15, item: 'stahl', of: s => s.sold.stahl, reward: 400 },
-  { title: 'Kaufe eine Nachbarinsel', tip: 'Mehr Platz! Tippe unten auf „Inseln“.', n: 1, of: s => s.isles.length, reward: 300 },
+  { title: 'Kaufe eine Nachbarinsel', tip: 'Mehr Platz! Unten in der Gruppe „Insel“ auf „Inseln“ tippen.', n: 1, of: s => s.isles.length, reward: 300 },
   { title: 'Verkaufe 20 Brote', tip: 'Weizenfeld → Windmühle → Bäckerei. Der Ofen braucht auch Holz.', n: 20, item: 'brot', of: s => s.sold.brot, reward: 600 },
   { title: 'Verkaufe 20 Werkzeuge', tip: 'Die Schmiede braucht Stahl und Bretter, jede Ware auf ihrem eigenen Band.', n: 20, item: 'werkzeug', of: s => s.sold.werkzeug, reward: 1000 },
   { title: 'Erreiche Ansehen 5', tip: 'Jeder Kundenauftrag bringt Sterne. Mehr Ansehen heißt bessere Preise.', n: 5, of: s => rank(s).lvl, reward: 1500 },
   { title: 'Baue einen Hafen', tip: 'Er steht am Ufer und nimmt alle Waren an, genau wie der Verkaufshof.', n: 1, of: s => count(s, 'hafen'), reward: 800 },
   { title: 'Werte ein Band auf Stufe 3 auf', tip: 'Tippe ein volles Band an. Schnellere Bänder schaffen mehr Waren.', n: 1, of: s => s.routes.filter(r => beltLv(r) > 2).length, reward: 500 },
   { title: 'Erreiche Ansehen 10', tip: 'Große Aufträge bringen drei Sterne.', n: 10, of: s => rank(s).lvl, reward: 5000 },
-  { title: 'Erforsche 3 Stufen', tip: 'Tippe unten auf „Forschung“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
+  { title: 'Erforsche 3 Stufen', tip: 'Du findest sie unten in der Gruppe „Insel“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
   { title: 'Verkaufe 20 Küchen', tip: 'Das Küchenstudio verbindet Möbel und Stahl.', n: 20, item: 'kueche', of: s => s.sold.kueche, reward: 2500 },
   { title: 'Verkaufe 30 Fahrräder', tip: 'Die wertvollste Ware der Insel: Stahl und Werkzeug.', n: 30, item: 'fahrrad', of: s => s.sold.fahrrad, reward: 8000 }
 ];
@@ -1813,15 +1818,25 @@ let hintT = 0;
 function hint(txt, bad = false, ms = 0) { const h = $('hint'); clearTimeout(hintT); h.hidden = !txt; h.innerHTML = txt || ''; h.classList.toggle('bad', bad); if (ms) hintT = setTimeout(() => { h.hidden = true; }, ms); }
 let dockKey = '';
 const needText = (t, short) => { if (TYPES[t].isle) return short ? 'Neue Insel' : 'eine Nachbarinsel'; const [k, n] = TYPES[t].need; return (short ? S.sold[k] + '/' : '') + n + ' ' + ITEMS[k].plural; };
+// Leiste in Gruppen: [Name, Karten]; Karten mit # öffnen ein Fenster statt zu bauen
+const GROUPS = [
+  ['Holz', ['forst', 'saege', 'werkstatt', 'foerster']],
+  ['Stahl', ['bergwerk', 'stahlwerk', 'schmiede', 'kuechen', 'radwerk']],
+  ['Brot', ['feld', 'muehle', 'baeckerei']],
+  ['Transport', ['#fleet', 'lager', 'hafen']],
+  ['Garten', ['baum', 'beet']],
+  ['Insel', ['#isles', '#fors', '#erf']]
+];
+let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
+const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const order = ['forst', 'saege', 'werkstatt', 'bergwerk', 'stahlwerk', 'schmiede', 'kuechen', 'radwerk', 'feld', 'muehle', 'baeckerei', 'lager', 'hafen', 'baum', 'foerster', 'beet'];
-  const st = order.map(t => { const T = TYPES[t], zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return { t, zu, p, arm: S.money < p }; });
-  const key = JSON.stringify(st) + S.fleet.length + '/' + S.isles.length + '/' + sumOf(S.tech) + '/' + S.ach.length; if (key === dockKey) return; dockKey = key;
-  const pos = $('dock').scrollLeft;
-  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu || coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} Stück</em></button>`, `<button class="card" data-isles="1"><img src="${thumbs.insel}" alt=""><span>Inseln</span><em>${S.isles.length} von 3</em></button>`, `<button class="card" data-fors="1"><img src="${thumbs.muehle}" alt=""><span>Forschung</span><em>${sumOf(S.tech)} von 18</em></button>`, `<button class="card" data-erf="1"><img src="${thumbs.pokal}" alt=""><span>Erfolge</span><em>${S.ach.length} von ${ACHIEVE.length}</em></button>`, h] : [h]).join('');
-  $('dock').scrollLeft = pos;
+  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#isles': ['Inseln', 'insel', S.isles.length + ' von 3'], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
+  const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
+  if (key === dockKey) return; dockKey = key; $('tabs').innerHTML = tabs; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
-$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -2134,7 +2149,7 @@ function update(dt) {
     if (e.e === 'faellt') { fall(e.c, e.id); nature(); }
     if (e.e === 'pflanzt') { nature(); pops.push({ c: e.c, t: 0 }); }
     if (e.e === 'ziel') { toast('<span>Geschafft! +' + coin(e.reward) + '</span>', e.title, 2200); persist(); }
-    if (e.e === 'neu') { news.push(e.type); }
+    if (e.e === 'neu') { news.push(e.type); const g = groupOf(e.type); if (g !== group) fresh.add(g); }
     if (e.e === 'erfolg') { notes.push(['Erfolg: ' + e.name, '+' + coin(ACH_REWARD)]); erfKey = ''; }
     if (e.e === 'ueberlauf') { sync(); persist(); play('band'); hint('Überlauf gebaut: ' + TYPES[byId(S, e.from).type].name + ' ➜ ' + TYPES[byId(S, e.to).type].name, false, 3500); }
     if (e.e === 'verkauf') play('geld'); else if (e.e === 'faellt') play('baum'); else if (e.e === 'ziel' || e.e === 'erfolg') play('ziel'); else if (e.e === 'auftrag') play('auftrag');
