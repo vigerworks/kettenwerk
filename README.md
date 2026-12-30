@@ -18,6 +18,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Übersicht (auf die Münzen tippen): Mengen je Ware, Engpässe mit Sprung zum Gebäude, Auslastung, Einnahmen, Verkehrskarte
 - Glas und Keramik: Tongrube → Töpferei (Geschirr), Sandgrube am Strand → Glashütte → Fensterbau
 - Anschließen: vom Gebäude auf die nächste Straße ziehen oder im Gebäudefenster „An die Straße anschließen“ antippen
+- Hafen in fünf Stufen ausbaubar, ab Stufe 3 fährt ein zweites Schiff
+- Straßennetz verdichten: legt Abkürzungen an, wo Karren große Umwege fahren. Direkte Förderbänder bleiben beim Umstellen erhalten
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

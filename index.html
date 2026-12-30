@@ -112,6 +112,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .wk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 0;border-top:2px solid #f0dfba;min-height:48px}.wk img{width:48px;height:38px;object-fit:contain;flex:none}.wk>span{flex:1;min-width:0;line-height:1.15}.wk small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.wk em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}.wk .bar{width:74px;height:9px;margin:0;flex:none}
 #stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
 #leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
+#oev{display:block;min-height:44px;font-size:15px;text-decoration:underline;color:var(--soft);padding:0 2px}#oev[hidden]{display:none}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
 .rk{display:flex;align-items:center;gap:12px}.rk h2{flex:1}.rk h2 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}#as{font-size:15px;white-space:nowrap}
 .star{width:1.15em;height:1.15em;vertical-align:-.2em;fill:#ffb400;stroke:#b87608;stroke-width:1.5;stroke-linejoin:round}
@@ -123,7 +124,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #toast.an{opacity:1;transform:none}
 #toast .coin{font-size:20px}
 #toast small{display:block;font-size:16px;font-weight:600;color:var(--soft)}
-#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
 #hint.bad{background:#b5341fe6}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#2aa7c0;color:#fff;font-size:30px;font-weight:700;text-align:center;padding:20px}
 #load small{display:block;font-size:16px;font-weight:500}
@@ -168,6 +169,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="opt" class="sheet paper" hidden>
   <h2 id="oh">Bänder optimieren</h2>
   <p id="op"></p>
+  <button class="lnk" id="oev" hidden></button>
   <div class="row"><button class="btn alt" id="ono">Abbrechen</button><button class="btn" id="ook"></button></div>
 </div>
 <div id="auf" class="sheet paper" hidden>
@@ -201,8 +203,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="mau" class="sw" role="switch" aria-checked="false"><span>Überlauf automatisch bauen<small>Kostet Münzen, sobald sich etwas staut</small></span><i></i></button>
   <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
   <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
-  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Lange Bänder zu Straßen</button></div>
-  <div class="row"><button class="btn alt" id="mta">Alles auf Straßen umstellen</button></div>
+  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Umwege zu Straßen</button></div>
+  <div class="row"><button class="btn alt" id="mta">Bänder auf Straßen umstellen</button><button class="btn alt" id="mdi">Straßennetz verdichten</button></div>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
 <div id="toast" class="paper"></div>
@@ -440,6 +442,7 @@ function advice(s) {
   const dry = work1.filter(b => st.get(b) === 'keinwald' || st.get(b) === 'wenigwald'); if (dry.length) out.push({ w: 6 + dry.length, icon: 'baum', go: dry[0].id, text: 'Der Wald wird knapp. Eine Försterei oder Setzlinge helfen.' });
   const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => TYPES[b.type].out === q)); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
   const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
+  const port = s.buildings.find(b => b.ship), full = port ? Math.round(sumOf(port.stock)) : 0; if (full > 400) out.push({ w: 6, icon: 'hafen', go: port.id, text: 'Im Hafen warten ' + full + ' Waren. ' + (upCost(port) ? 'Ein Ausbau macht die Schiffe größer.' : 'Mehr Fahrzeuge am Verkaufshof helfen.') });
   return out.sort((a, b) => b.w - a.w);
 }
 
@@ -466,13 +469,14 @@ const ACHIEVE = [
   { id: 'wissen', name: 'Schlauer Kopf', text: 'Erforsche 9 Stufen', n: 9, of: s => sumOf(s.tech), icon: 'muehle' }
 ];
 const ACH_REWARD = 250;
-const LEVELS = [1, 1.5, 2.1, 2.8, 3.6], UP = [1.5, 3, 6, 11];
+const LEVELS = [1, 1.5, 2.1, 2.8, 3.6], UP = [1.5, 3, 6, 11], UP_PORT = [3, 8, 20, 45];         // der Hafen ist teurer, bringt aber größere Schiffe
 const power = b => LEVELS[(b.lv || 1) - 1];
-function upCost(b) { const T = TYPES[b.type], l = b.lv || 1; return (T.out || T.plant || T.store || T.drone) && l < LEVELS.length ? Math.round(T.cost * UP[l - 1] / 10) * 10 : 0; }
+function upCost(b) { const T = TYPES[b.type], l = b.lv || 1; return (T.out || T.plant || T.store || T.drone || T.shore) && l < LEVELS.length ? Math.round(T.cost * (T.shore ? UP_PORT : UP)[l - 1] / 10) * 10 : 0; }
 function improve(s, id) {
   const b = byId(s, id), c = b && upCost(b);
   if (!c || s.money < c) return false;
   s.money -= c; b.paid += c; b.lv = (b.lv || 1) + 1;     // wird beim Abriss mit erstattet
+  if (b.ship && b.lv >= 3 && !b.ship2) b.ship2 = { phase: 'warten', t: 0, n: 0, load: {}, l: 0, sail: b.ship.sail };
   return true;
 }
 
@@ -771,7 +775,7 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
   const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r), r.spill]);
   for (const r of s.routes.filter(r => r.from === id || r.to === id)) removeRoute(s, r.id);
   s.buildings.splice(s.buildings.indexOf(b), 1);
-  if (b.stock) for (const q of [b.stock, b.ship.phase === 'laden' ? b.ship.load : {}]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
+  if (b.stock) for (const q of [b.stock, ...shipsOf(b).map(v => v.phase === 'laden' ? v.load : {})]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
   if (TYPES[b.type].store && b.item) s.stock[b.item] += b.out;
   groundDrones(s, b);
   s.money += b.paid;
@@ -896,14 +900,14 @@ function roadUpgrade(s, cells = Object.keys(s.road).map(Number)) {
   return { lv, list, cost: list.reduce((n, c) => n + ROAD_X[lv - 1] - ROAD_X[s.road[c] - 1], 0) };
 }
 function improveRoad(s, cells) { const u = roadUpgrade(s, cells); if (!u.list.length || u.cost > s.money) return false; for (const c of u.list) s.road[c] = u.lv; s.money -= u.cost; touch(s); return true; }
-function findRoad(s, A, B, soft = false, src = null, goal = null) {   // soft: Bänder dürfen im Weg stehen. src/goal: von und zu Straßenfeldern statt Gebäuden
+function findRoad(s, A, B, soft = false, src = null, goal = null, reuse = 0.3) {   // soft: Bänder dürfen im Weg stehen. src/goal: von und zu Straßenfeldern statt Gebäuden
   const o = occupancy(s), T = TYPES[A.type], INF = 1e9, best = new Float64Array(N * N * 4).fill(INF), prev = new Int32Array(N * N * 4).fill(-1), from = new Int32Array(N * N * 4), open = [];
   const enter = (x, y, d) => {
     if (!inGrid(x, y) || terrain(x, y) !== 'wiese' || !mine(s, x, y)) return INF;
     const c = o[idx(x, y)], side = DIRS.reduce((n, [i, j]) => n + (inGrid(x + i, y + j) && o[idx(x + i, y + j)] && o[idx(x + i, y + j)].road ? 0.45 : 0), 0);   // nicht neben einer Straße herlaufen
     if (!c) return 1 + side; if (c.tree) return 2.5 + side; if (c.b) return INF;
-    if (c.routes) { const r = c.routes[0]; return c.routes.length === 1 && r.in === r.out && (r.in + d) % 2 === 1 ? c.road ? 0.3 : 2 : soft && !c.road ? 5 : INF; }   // unter einem Band hindurch
-    return 0.3;                                          // vorhandene Straße mitbenutzen
+    if (c.routes) { const r = c.routes[0]; return c.routes.length === 1 && r.in === r.out && (r.in + d) % 2 === 1 ? c.road ? reuse : 2 : soft && !c.road ? 5 : INF; }   // unter einem Band hindurch
+    return reuse;                                        // vorhandene Straße mitbenutzen
   };
   const push = (c, n) => { let i = open.length; open.push(null); while (i) { const p = (i - 1) >> 1; if (open[p][0] <= c) break; open[i] = open[p]; i = p; } open[i] = [c, n]; };
   const pop = () => { const r = open[0], l = open.pop(); let i = 0; if (open.length) { for (;;) { let k = 2 * i + 1; if (k >= open.length) break; if (k + 1 < open.length && open[k + 1][0] < open[k][0]) k++; if (l[0] <= open[k][0]) break; open[i] = open[k]; i = k; } open[i] = l; } return r; };
@@ -933,7 +937,7 @@ function findRoad(s, A, B, soft = false, src = null, goal = null) {   // soft: B
 }
 // Letzter Ausweg, wenn Bänder den Weg versperren: Die Bänder im Weg ziehen mit auf die Straße um. Ergebnis wie bei bury
 function clearWay(s, from, to) {
-  const c = load(save(s)), old = c.routes.slice(), A = byId(c, from), B = byId(c, to); c.money += 1e9; let n = null;
+  const c = load(save(s)), old = c.routes.slice(), A = byId(c, from), B = byId(c, to), good = new Set(old.filter(r => direct(c, r)).map(r => r.id)); c.money += 1e9; let n = null;
   for (let i = 0; i < 12 && !n; i++) {
     n = link(c, A, B, 0, -1, true); if (n) break;
     const p = findRoad(c, A, B, true); if (!p) return { err: 'Hier ist kein Weg frei' };
@@ -942,7 +946,7 @@ function clearWay(s, from, to) {
     if (!hit.size) return { err: 'Hier ist kein Weg frei' }; for (const id of hit) removeRoute(c, id);
   }
   if (!n) return { err: 'Hier ist kein Weg frei' };
-  const lost = old.filter(r => !c.routes.includes(r)), routes = relay(c, lost.map(r => ({ ...r, tun: routeLen(r) })), true); if (!routes) return { err: 'Hier ist kein Weg frei' };
+  const lost = old.filter(r => !c.routes.includes(r)), routes = relay(c, lost.map(r => good.has(r.id) ? r : { ...r, tun: routeLen(r) }), true); if (!routes) return { err: 'Hier ist kein Weg frei' };
   c.money -= 1e9; if (c.money < 0) return { err: 'Dafür fehlen noch ' + Math.ceil(-c.money) + ' Münzen' };
   return { s: c, cost: s.money - c.money, routes: [n, ...routes], lost: lost.map(r => r.id), count: lost.length };
 }
@@ -969,6 +973,22 @@ function findStub(s, A, c = -1) {
   p.tun = p.way.length + 1; p.fresh = p.way.filter(q => !s.road[q]).length; return p;
 }
 function layStub(s, A, c = -1) { const p = findStub(s, A, c), cost = p.err ? 0 : pathCost(p); if (p.err || cost > s.money) return null; s.money -= cost; layCells(s, p.way); return p; }
+// Netz verdichten: Abkürzungen dort, wo Karren zwischen Hersteller und Abnehmer große Umwege fahren. Die lohnendsten zuerst
+function densify(s, max = 12) {
+  const c = load(save(s)), routes = [], lv = Math.min(3, ...Object.values(s.road)), price = p => p.fresh * (ROAD_COST + ROAD_X[lv - 1]); let saved = 0, tries = 0;   // neue Stücke bekommen den Belag des Netzes
+  const reach = (n, id) => { const d = {}, open = []; for (const g of n.gates.get(id) || []) if (!d[g.c]) { d[g.c] = 1; open.push(g.c); } for (let i = 0; i < open.length; i++) { const q = open[i]; for (let e = 0; e < 4; e++) if (n.o[q].link >> e & 1) { const x = idx(colOf(q) + DIRS[e][0], rowOf(q) + DIRS[e][1]); if (!d[x]) { d[x] = d[q] + 1; open.push(x); } } } return d; };
+  const gap = (a, la, b, lb) => Math.max(0, b - (a + la - 1), a - (b + lb - 1)), dull = new Set();
+  while (routes.length < max && tries++ < 24) {
+    const n = net(c), list = [];
+    for (const A of c.buildings) { const k = outOf(A); if (!k || !n.gates.has(A.id)) continue; const d = reach(n, A.id), T = TYPES[A.type];
+      for (const B of c.buildings) { if (A === B || !takes(B, k) || !n.gates.has(B.id) || dull.has(A.id + '-' + B.id)) continue; const U = TYPES[B.type], now = Math.min(...n.gates.get(B.id).map(g => d[g.c] || 999)), best = Math.max(1, gap(A.x, T.w, B.x, U.w) + gap(A.y, T.h, B.y, U.h) - 1); if (now - best >= 4 && now >= best * 1.5) list.push({ A, B, now, gain: now - best }); } }
+    list.sort((a, b) => b.gain - a.gain); let pick = null;
+    for (const q of list.slice(0, 10)) { const p = findRoad(c, q.A, q.B, false, null, null, 0.8), win = p ? q.now - p.way.length : 0; if (!p || !p.fresh || win < 3 || price(p) > c.money) { dull.add(q.A.id + '-' + q.B.id); continue; } const v = win / (p.fresh + 2); if (!pick || v > pick.v) pick = { v, p, win, q }; }
+    if (!pick) { if (list.length > 10) continue; break; }
+    c.money -= price(pick.p); const neu = pick.p.way.filter(q => !c.road[q]); layCells(c, neu); for (const q of neu) c.road[q] = lv; touch(c); routes.push({ ...pick.p, id: 0, items: [] }); saved += Math.min(pick.win, 99);
+  }
+  return routes.length ? { s: c, cost: s.money - c.money, routes, lost: [], count: routes.length, saved } : { err: Object.keys(s.road).length ? 'Das Netz ist schon dicht, es gibt keine großen Umwege' : 'Es gibt noch keine Straßen' };
+}
 // Fehlt dem Gebäude der Anschluss, obwohl es Straßen gibt?
 function wantsRoad(s, b) { const T = TYPES[b.type]; if (T.deco || T.plant || T.drone || !Object.keys(s.road).length) return false; const n = net(s), g = n.gates.get(b.id); return !g || new Set(g.map(q => n.part[q.c])).size > 1 || (!!outOf(b) && !onRoad(s, b)); }
 function layPath(s, A, B) {
@@ -1022,16 +1042,22 @@ function tryJoin(s, A, tid, near) {
 }
 // Ganze Strecke eines Bandes bis zum Abnehmer, auch über Hauptbänder hinweg
 function fullLen(s, r) { let n = routeLen(r), q = r; while (q.into) { const at = q.at, id = q.into; q = s.routes.find(t => t.id === id); n += routeLen(q) - at; } return n; }
+// Ein direktes Band ohne Umweg ist schneller als jede Straße. Solche Bänder werden nur auf ausdrücklichen Wunsch umgestellt
+function direct(s, r) {
+  const A = byId(s, r.from), B = byId(s, r.to), T = TYPES[A.type], U = TYPES[B.type], dx = Math.max(0, B.x - (A.x + T.w - 1), A.x - (B.x + U.w - 1)), dy = Math.max(0, B.y - (A.y + T.h - 1), A.y - (B.y + U.h - 1));
+  return fullLen(s, r) - 1 <= Math.max(0, dx + dy - 1) + 2;
+}
 // Zur Straße machen: ein Band (id) oder alle, deren Strecke mindestens min Felder lang ist. Zubringer werden neu angeschlossen.
 function bury(s, id) {
   if (id > 0) return pave(s, id, 1, -1);
   let best = null, err = null;                           // die Variante, die am meisten Platz schafft
-  for (const min of id ? [0] : [8, 5]) for (const dir of [-1, 1]) { const r = pave(s, 0, min, dir); if (r.err) err = err || r; else if (!best || r.freed > best.freed) best = r; }
+  // id 0: lange Bänder, -1: alle außer den direkten, -2: wirklich alle
+  for (const min of id ? [0] : [8, 5]) for (const dir of [-1, 1]) { const r = pave(s, 0, min, dir, id === -2); if (r.err) err = err || r; else if (!best || r.freed > best.freed) best = r; }
   return best || err;
 }
-function pave(s, id, min, dir) {
-  const pick = s.routes.filter(r => !r.tun && (id ? r.id === id : fullLen(s, r) >= min));
-  if (!pick.length) return { err: id ? 'Das ist schon eine Straße' : 'Es gibt keine langen Bänder mehr' };
+function pave(s, id, min, dir, every = false) {
+  const all = s.routes.filter(r => id ? r.id === id : fullLen(s, r) >= min), pick = id || every ? all : all.filter(r => !direct(s, r)), kept = all.length - pick.length;
+  if (!pick.length) return { err: id ? 'Dieses Band gibt es nicht mehr' : kept ? 'Alle Bänder sind schon auf direktem Weg und bleiben' : 'Es gibt keine solchen Bänder', kept };
   const c = load(save(s)), old = c.routes.slice(), ids = pick.map(r => r.id); c.money += 1e9;
   for (const q of ids) removeRoute(c, q);
   const lost = old.filter(r => !c.routes.includes(r)).map(r => ids.includes(r.id) ? { ...r, tun: r.cells.length + 1 } : r);
@@ -1040,7 +1066,7 @@ function pave(s, id, min, dir) {
   const count = routes.filter(r => r.tun).length; if (!count) return { err: 'Für eine Straße ist hier kein Weg frei' };
   c.money -= 1e9;
   if (c.money < 0) return { err: 'Dafür fehlen noch ' + Math.ceil(-c.money) + ' Münzen' };
-  return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id), count, freed: occupancy(s).filter(o => o && (o.routes || o.road)).length - occupancy(c).filter(o => o && (o.routes || o.road)).length };
+  return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id), count, kept, freed: occupancy(s).filter(o => o && (o.routes || o.road)).length - occupancy(c).filter(o => o && (o.routes || o.road)).length };
 }
 // Alte Spielstände: feste Straßenverbindungen gehen im freien Netz auf, Seilbahnen werden Bänder oder Straßen, alles ohne Kosten
 function convertCables(s) {
@@ -1101,7 +1127,7 @@ function tryMove(s, id, x, y) {
   const err = canPlace(c, b.type, x, y);
   if (err) return { err };
   b.x = x; b.y = y; c.buildings.splice(at, 0, b);
-  if (b.ship) b.ship.sail = sailTime(b);
+  for (const v of shipsOf(b)) v.sail = sailTime(b);
   groundDrones(c, b); touch(c);
   const inside = t => colOf(t) >= x && colOf(t) < x + T.w && rowOf(t) >= y && rowOf(t) < y + T.h;
   dropTrees(c, inside); c.stumps = c.stumps.filter(q => !inside(q.c));
@@ -1198,20 +1224,23 @@ function sell(s, v, factor, from) {
   s.ev.push({ e: 'verkauf', sum, from });
   v.phase = 'fahrt'; v.t = 0; v.d = 0; v.town = false;
 }
-function shipStep(s, b, dt) {
-  const v = b.ship; v.t += dt;
+// Am Kai lädt immer nur ein Schiff, das andere fährt oder wartet davor
+const shipsOf = b => [b.ship, b.ship2].filter(Boolean), shipCap = (s, b) => loadCap(s, SHIP.cap * power(b));
+function shipStep(s, b, v, dt) {
+  const quay = () => shipsOf(b).some(q => q !== v && q.phase === 'laden'), cap = shipCap(s, b); v.t += dt;
   if (v.phase === 'laden') {
     if (v.n === 0 && sumOf(b.stock) === 0) { v.t = 0; v.l = 0; return; }
-    loadUp(s, v, b.stock, loadCap(s, SHIP.cap), SHIP.load, dt);
-    if (v.n >= loadCap(s, SHIP.cap) || (v.n > 0 && sumOf(b.stock) === 0 && v.t >= (v.n >= 40 ? 6 : 20)) || (v.n > 0 && v.t > 45)) sell(s, v, SHIP.bonus, b.id);
-  } else {
+    loadUp(s, v, b.stock, cap, SHIP.load / power(b), dt);
+    if (v.n >= cap || (v.n > 0 && sumOf(b.stock) === 0 && v.t >= (v.n >= 40 ? 6 : 20)) || (v.n > 0 && v.t > 45)) sell(s, v, SHIP.bonus, b.id);
+  } else if (v.phase === 'warten') { if (!quay()) { v.phase = 'laden'; v.t = 0; v.l = 0; } }
+  else {
     if (!v.town && v.t >= v.sail / 2) { v.town = true; v.load = {}; v.n = 0; }
-    if (v.t >= v.sail) { v.phase = 'laden'; v.t = 0; v.l = 0; }
+    if (v.t >= v.sail) { v.phase = quay() ? 'warten' : 'laden'; v.t = 0; v.l = 0; }
   }
 }
 function fleetStep(s, dt) {
   const road = s.fleet.filter(v => !FLEET[v.type].air);
-  for (const b of s.buildings) if (b.ship) shipStep(s, b, dt);
+  for (const b of s.buildings) for (const v of shipsOf(b)) shipStep(s, b, v, dt);
   for (const v of s.fleet) {
     const F = FLEET[v.type];
     v.t += dt;
@@ -2072,17 +2101,23 @@ function drawDrones(dt) {
   }
   for (; i < flock.length; i++) flock[i].visible = false;
 }
-let ship = null;
+const fleetSea = [];                                     // bis zu zwei Schiffe
 const shipPath = b => new THREE.CatmullRomCurve3(shipRoute(b).pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 function drawShip(dt) {
-  const b = S.buildings.find(q => q.ship); if (!b) { if (ship) ship.g.visible = false; return; }
-  if (!ship) { ship = { g: VEHICLES.schiff(), key: '' }; scene.add(ship.g); } const g = ship.g, v = b.ship, key = b.x + ',' + b.y; g.visible = true;
-  if (ship.key !== key) { ship.key = key; ship.path = shipPath(b); ship.fresh = true; }
-  const f = v.phase === 'fahrt' ? v.t / (v.sail || 40) : 0, u = f < .5 ? smooth(Math.min(1, f / .45)) : 1 - smooth(Math.max(0, (f - .55) / .45)), p = ship.path.getPointAt(u), q = ship.path.getTangentAt(u), a = Math.atan2(q.x, q.z) + (f >= .5 && u > .02 ? Math.PI : 0);
-  let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += ship.fresh ? e : e * Math.min(1, dt * .9); ship.fresh = false;
-  g.position.set(p.x, -.8 + Math.sin(T * 1.4) * .035, p.z); g.rotation.z = Math.sin(T * 1.1) * .02;
-  g.userData.box.forEach((o, i) => { o.visible = i < Math.ceil(v.n / loadCap(S, SHIP.cap) * 12); });
-  if (v.phase === 'fahrt' && (ship.sm = (ship.sm || 0) + dt) > .5) { ship.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
+  const b = S.buildings.find(q => q.ship), list = b ? shipsOf(b) : [], key = b ? b.x + ',' + b.y : '', cap = b ? shipCap(S, b) : 1;
+  for (let i = 0; i < Math.max(list.length, fleetSea.length); i++) {
+    let o = fleetSea[i]; const v = list[i]; if (!v) { o.g.visible = false; continue; }
+    if (!o) { o = fleetSea[i] = { g: VEHICLES.schiff(), key: '', u: 0 }; scene.add(o.g); } const g = o.g; g.visible = true; g.scale.setScalar(1 + .06 * ((b.lv || 1) - 1));
+    if (o.key !== key) { o.key = key; o.path = shipPath(b); o.fresh = true; }
+    // Wer auf den Kai wartet, liegt ein Stück davor
+    const wait = .16, f = v.phase === 'fahrt' ? v.t / (v.sail || 40) : 0; let u = v.phase === 'warten' ? wait : f < .5 ? smooth(Math.min(1, f / .45)) : 1 - smooth(Math.max(0, (f - .55) / .45));
+    if (f >= .5 && list.some(q => q !== v && q.phase === 'laden')) u = Math.max(u, wait); o.u = o.fresh || Math.abs(u - o.u) > .4 ? u : o.u + Math.max(-dt * .06, Math.min(dt * .06, u - o.u)); if (v.phase === 'fahrt' && f < .5) o.u = Math.max(u, o.u * (f < .1 ? 1 : 0));
+    const p = o.path.getPointAt(o.u), q = o.path.getTangentAt(o.u), back = v.phase === 'warten' || (f >= .5 && o.u > .02) || (v.phase === 'laden' && o.u > .02), a = Math.atan2(q.x, q.z) + (back ? Math.PI : 0);
+    let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += o.fresh ? e : e * Math.min(1, dt * .9); o.fresh = false;
+    g.position.set(p.x, -.8 + Math.sin(T * 1.4 + i * 2) * .035, p.z); g.rotation.z = Math.sin(T * 1.1 + i) * .02;
+    g.userData.box.forEach((w, k) => { w.visible = k < Math.ceil(v.n / cap * 12); });
+    if (v.phase === 'fahrt' && (o.sm = (o.sm || 0) + dt) > .5) { o.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
+  }
 }
 const airShadow = (() => { const m = new THREE.Mesh(new THREE.CircleGeometry(.7, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .18, depthWrite: false })); m.scale.z = 1.9; m.visible = false; scene.add(m); return m; })();
 const cars = new Map();
@@ -2550,7 +2585,7 @@ function paintAt(x, y, say) {
   const b = build(S, t, colOf(c), rowOf(c)); hint(''); sync(); pops.push(b.id ? { id: b.id, t: 0 } : { c, t: 0 }); placeUi();
 }
 function moveGhost(x, y) {
-  const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
+  const T = TYPES[placing.type]; placing.x = Math.max(LO, Math.min(HI - T.w, x)); placing.y = Math.max(LO, Math.min(HI - T.h, y));
   const cx = placing.x + T.w / 2 - M0, cz = placing.y + T.h / 2 - M0; if (T.shore) { scene.remove(ghost); ghost = MODELS[placing.type](placing); ghost.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(ghost); }
   ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing.type)); if (placing.move) planMove();
   if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
@@ -2562,19 +2597,21 @@ function moveGhost(x, y) {
 let opt = null;
 function endOpt() { if (!opt) return; for (const id of opt.r.lost) { const g = belts.get(id); if (g) g.visible = true; } opt = null; clearMoveBelts(); shadowDirty = 2; }
 // Vorschau eines Umbaus zeigen; make() rechnet beim Bestätigen noch einmal frisch
-function openPlan(title, text, verb, make, done) {
-  const r = make(); if (r.err) { hint(r.err, true, 2800); return; }
+function openPlan(title, text, verb, make, done, more) {
+  const r = make(); if (r.err && !(more && r.kept)) { hint(r.err, true, 2800); return; } if (r.err) { more(); return; }
+  $('oev').hidden = !(more && r.kept); if (r.kept) $('oev').textContent = r.kept === 1 ? 'Auch das eine direkte Band umstellen' : 'Auch die ' + r.kept + ' direkten Bänder umstellen'; $('oev').onclick = more || null;
   closeInfo(); sheets('opt'); opt = { r, make, done }; for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; } showBelts(r.routes); shadowDirty = 2;
   $('oh').textContent = title; $('op').textContent = text(r); $('ook').innerHTML = verb + (r.cost < 0 ? ' +' + coin(-r.cost) : ' ' + coin(r.cost));
 }
 $('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (!selR || selR.piece) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
-const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + ' Karren suchen sich dann selbst Ziel und Weg.', 'Bauen', () => bury(S, all), done); };
-$('mtu').addEventListener('click', () => toRoads(0, 'Lange Bänder zu Straßen', 'Die Straßen sind fertig'));
-$('mta').addEventListener('click', () => toRoads(-1, 'Alles auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
+const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + (r.kept ? (r.kept === 1 ? ' Ein direktes Band bleibt.' : ' ' + r.kept + ' direkte Bänder bleiben.') : ''), 'Bauen', () => bury(S, all), done, all === -1 ? () => toRoads(-2, title, done) : null); };
+$('mtu').addEventListener('click', () => toRoads(0, 'Umwege zu Straßen', 'Die Straßen sind fertig'));
+$('mta').addEventListener('click', () => toRoads(-1, 'Bänder auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
+$('mdi').addEventListener('click', () => { sheets(null); openPlan('Straßennetz verdichten', r => (r.count === 1 ? 'Eine Abkürzung' : r.count + ' Abkürzungen') + ' zwischen Herstellern und Abnehmern. Karren sparen zusammen ' + r.saved + ' Felder Umweg.', 'Bauen', () => densify(S), 'Das Netz ist dichter'); });
 function startSpill(id) {                                // Vorschau für den Überlauf, gleiche Karte wie beim Optimieren
   const r = planSpill(S, id); if (r.err) { hint(r.err, true, 2600); return; }
   closeInfo(); sheets('opt'); opt = { id, r, spill: true }; showBelts(r.routes);
-  $('oh').textContent = 'Überlauf bauen'; $('op').textContent = 'Neues Band zum Gebäude ' + TYPES[byId(S, r.to).type].name + '. Darüber läuft nur, was sonst niemand mehr abnimmt.'; $('ook').innerHTML = 'Bauen ' + coin(r.cost);
+  $('oev').hidden = true; $('oh').textContent = 'Überlauf bauen'; $('op').textContent = 'Neues Band zum Gebäude ' + TYPES[byId(S, r.to).type].name + '. Darüber läuft nur, was sonst niemand mehr abnimmt.'; $('ook').innerHTML = 'Bauen ' + coin(r.cost);
 }
 function startOpt(id) {
   $('oh').textContent = 'Bänder optimieren';
@@ -2671,7 +2708,7 @@ function infoUi() {
     if (T.drone) { const n = reached(S, sel).length, q = sel.drones || []; x = 'Versorgt ' + n + ' Gebäude im Umkreis. ' + (n < 2 ? 'Es braucht mindestens einen Hersteller und einen Abnehmer im Kreis.' : q.every(d => d.mode === 'ruht') ? (() => { const near = reached(S, sel); for (const B of near) for (const k in TYPES[B.type].in || {}) if ((B.inb[k] || 0) < TYPES[B.type].in[k] && !near.some(A => outOf(A) === k)) return TYPES[B.type].name + ' braucht ' + ITEMS[k].plural + ', aber im Kreis gibt es dafür keinen Hersteller.'; return 'Die Drohnen warten auf neue Ware.'; })() : 'Sie bringen Ware dorthin, wo sie fehlt oder kein Band hinführt.'); f = `<span class="chip pad">${q.filter(d => d.mode !== 'ruht').length} von ${DRONE_N[(sel.lv || 1) - 1]} Drohnen unterwegs</span><span class="chip pad">${fmt(sel.moved || 0)} Waren geliefert</span>`; }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).filter(k => (sel.stock || S.stock)[k] || S.sold[k]).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
-    if (sel.ship) { const v = sel.ship; f += `<div class="fleet"><div class="car"><img src="${thumbs.schiff}" alt=""><span>Frachtschiff<small>${loadCap(S, SHIP.cap)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : 'unterwegs'}</em></div></div>`; }
+    if (sel.ship) { const l = shipsOf(sel); f += '<div class="fleet">' + l.map((v, i) => `<div class="car"><img src="${thumbs.schiff}" alt=""><span>${l.length > 1 ? 'Frachtschiff ' + (i + 1) : 'Frachtschiff'}<small>${shipCap(S, sel)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : v.phase === 'warten' ? 'wartet am Kai' : 'unterwegs'}</em></div>`).join('') + '</div>' + ((sel.lv || 1) < 3 ? '<span class="chip pad">Ab Stufe 3 fährt ein zweites Schiff</span>' : ''); }
     if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${loadCap(S, F.cap)} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
       + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
     if (net(S).gates.has(sel.id)) { const c = S.carts.filter(c => c.n && c.a !== undefined && c.mode === 'voll'), n = c.filter(c => c.to === sel.id).length; f += `<span class="chip pad">An der Straße${n ? ', ' + n + (n === 1 ? ' Karren kommt' : ' Karren kommen') : ''}</span>`; }
@@ -2835,7 +2872,7 @@ function update(dt) {
   isleUi(); forsUi(); statUi(dt); drawHeat(dt); ambient(dt);
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
-    if (u.anim) u.anim(T + b.id, b.ship ? b.ship.phase === 'laden' && b.ship.n > 0 : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
+    if (u.anim) u.anim(T + b.id, b.ship ? shipsOf(b).some(v => v.phase === 'laden' && v.n > 0) : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
     if (u.smoke && b.busy) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
     if (placing && placing.move === b.id) { if (v.bub) { v.bub.remove(); v.bub = null; v.st = ''; } } else bubble(b, v);
     if (v.mast) v.mast.rotation.y = rotNow * Math.PI / 2;
