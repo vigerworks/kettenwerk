@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,GOALS,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,GOALS,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -55,6 +55,48 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   ok(q && q.money === s.money && q.sold.moebel === s.sold.moebel, 'Geladener Spielstand läuft genauso weiter');
   ok(C.load('kaputt') === null && C.load('{"v":1}') === null, 'Unlesbarer Spielstand wird verworfen');
   s.goal = C.GOALS.length + 4; ok(C.goalAt(s).n > 0 && C.goalAt(s).reward > 0, 'Ziele gehen endlos weiter');
+}
+{ // Zusammenlaufende Bänder
+  const s = rich(), m = s.buildings[0]; s.trees = []; for (let y = 13; y < 24; y += 2) s.trees.push(C.idx(6, y), C.idx(6, y + 1), C.idx(5, y), C.idx(7, y));
+  const f = [13, 16, 19].map(y => C.build(s, 'forst', 8, y)), r = f.map(q => C.link(s, q, m));
+  ok(!r[0].into && r[1].into && r[2].into, 'Weitere Bänder zum selben Ziel münden von selbst ein');
+  ok(r.every(q => C.routeDirs(q).every(d => d >= 0)), 'Einmündungen sind lückenlos');
+  const used0 = s.trees.length; let gap = 9, jump = 0, last = new Map();
+  const world = () => { const w = []; for (const q of s.routes) for (const i of q.items) w.push([i, C.routePoint(q, i.d)]); return w; };
+  for (let i = 0; i < 4000; i++) { C.step(s, .05); for (const q of s.routes) for (let k = 1; k < q.items.length; k++) gap = Math.min(gap, q.items[k - 1].d - q.items[k].d); for (const [it, p] of world()) { const o = last.get(it); if (o) jump = Math.max(jump, Math.hypot(o[0] - p[0], o[1] - p[1])); last.set(it, p); } }
+  ok(gap > .49, 'Auf dem Hauptband überlappt nichts (kleinster Abstand ' + gap.toFixed(2) + ')'); ok(jump < .1, 'Kein Sprung beim Einfädeln (' + jump.toFixed(3) + ')');
+  ok(s.trees.length < used0, 'Der Wald wird kleiner: ' + used0 + ' -> ' + s.trees.length);
+  const q = C.load(C.save(s)); run(s, 20); run(q, 20); ok(q.money === s.money, 'Einmündungen überstehen Speichern');
+  C.removeBuilding(s, f[0].id); ok(s.routes.length === 2 && s.routes.some(x => x.from === f[1].id) && s.routes.some(x => x.from === f[2].id), 'Abriss eines Herstellers lässt die anderen angeschlossen');
+  const main = s.routes.find(x => !x.into); C.removeRoute(s, main.id); ok(!s.routes.some(x => x.into === main.id), 'Hauptband nimmt seine Zubringer mit');
+}
+{ // Volle Bänder: beide Seiten kommen abwechselnd dran
+  const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 14), C.idx(6, 17)]; const a = C.build(s, 'forst', 8, 13), b = C.build(s, 'forst', 8, 17), r1 = C.link(s, a, m), r2 = C.link(s, b, m), n = [0, 0];
+  for (let i = 0; i < 4000; i++) { a.out = b.out = 4; C.step(s, .05); for (const x of r1.items) if (x.s === undefined) x.s = 0; for (const x of r2.items) if (x.s === undefined) x.s = 1; for (const x of r1.items) if (x.d > r2.at + 1 && !x.z) { x.z = 1; n[x.s]++; } }
+  ok(n[0] > 50 && Math.abs(n[0] - n[1]) < n[0] * .1, 'Reißverschluss bei vollen Bändern: ' + n.join(' zu ')); ok(n[0] + n[1] > 350, 'Durchsatz bleibt hoch: ' + ((n[0] + n[1]) / 200).toFixed(1) + ' je Sekunde');
+}
+{ // Gezielt auf ein Band ziehen, falsche Ware
+  const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 14)]; const f = C.build(s, 'forst', 8, 13), g = C.build(s, 'saege', 12, 18), w = C.build(s, 'werkstatt', 18, 18); const r = C.link(s, g, w);
+  ok(!C.canLink(s, f, w), 'Holz darf nicht auf ein Band zur Tischlerei');
+  const t = C.link(s, w, m), g2 = C.build(s, 'saege', 12, 21), j = C.link(s, g2, m, t.id, t.cells[0]); ok(j && j.into === t.id, 'Ziehen auf ein bestimmtes Band mündet dort ein');
+}
+{ // Wald: fällen, pflanzen, wachsen, Försterei
+  const s = rich(); s.trees = [C.idx(6, 14)]; const f = C.build(s, 'forst', 8, 13); C.link(s, f, s.buildings[0]);
+  run(s, 400); ok(s.trees.length === 0 && C.status(s, f) === 'keinwald', 'Nach ' + C.TREE_WOOD + ' Holz ist der Baum weg und der Holzfäller meldet es');
+  const n = s.sold.holz; C.build(s, 'baum', 6, 14); run(s, 60); ok(s.trees.length === 1 && C.nextTree(s, f) < 0, 'Setzling braucht Zeit'); run(s, 400); ok(s.sold.holz > n, 'Danach gibt es wieder Holz');
+  C.build(s, 'foerster', 6, 16); run(s, 900); const a = s.sold.holz; run(s, 300); ok(s.sold.holz - a > 80, 'Eine Försterei hält einen Holzfäller am Laufen (' + (s.sold.holz - a) + ' Holz in 300 s)');
+}
+{ // Fuhrpark
+  const rate = types => { const s = rich(); for (const q of types) { if (!C.buyVehicle(s, q)) return -1; } let hit = 9; for (let i = 0; i < 12000; i++) { s.stock.holz = Math.max(s.stock.holz, 200); C.step(s, .05); const w = s.fleet.filter(v => !C.FLEET[v.type].air); for (const a of w) for (const b of w) if (a !== b) { let d = Math.abs(a.d - b.d); d = Math.min(d, C.LOOP - d); hit = Math.min(hit, d - (C.FLEET[a.type].len + C.FLEET[b.type].len) / 2); } } return [s.sold.holz / 600, hit]; };
+  const a = rate([]), b = rate(['wagen']), c = rate(['wagen', 'sattel']), d = rate(['wagen', 'sattel', 'luftschiff']);
+  ok(a[0] < b[0] && b[0] < c[0] && c[0] < d[0], 'Jedes Fahrzeug bringt mehr Durchsatz: ' + [a, b, c, d].map(q => q[0].toFixed(1)).join(' < ') + ' Waren je Sekunde');
+  ok(d[1] > 0.05, 'Fahrzeuge fahren nie ineinander (kleinste Lücke ' + d[1].toFixed(2) + ')');
+  const s = C.newState(); ok(!C.buyVehicle(s, 'sattel') && !C.buyVehicle(s, 'lkw'), 'Kein Kauf ohne Geld oder doppelt');
+  let j = 0; for (let q = 0; q < C.LOOP; q += .05) { const x = C.roadAt(q), y = C.roadAt(q + .05); j = Math.max(j, Math.hypot(x[0] - y[0], x[1] - y[1])); } ok(j < .06, 'Rundstrecke ist lückenlos');
+}
+{ // Alter Spielstand
+  const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet']) delete o[k]; o.truck = { phase: 'fahrt' }; o.goal = 9; const s = C.load(JSON.stringify(o)); run(s, 5);
+  ok(s && s.goal === 12 && s.trees.length > 25, 'Spielstand aus Paket 1 lässt sich weiterspielen');
 }
 { // Gelände
   const s = rich(); let land = 0; for (let i = 0; i < C.N * C.N; i++) if (C.terrain(i % C.N, i / C.N | 0) === 'wiese') land++;
