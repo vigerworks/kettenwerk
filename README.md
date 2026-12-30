@@ -12,7 +12,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bänder antippen und in drei Stufen aufwerten (orange, blau, violett)
 - Karte „Inseln“: drei Nachbarinseln kaufen (Ebene, Wald, Berge), Dämme verbinden sie mit der Hauptinsel
 - Brotkette (ab der ersten Insel): Weizenfeld, Windmühle, Bäckerei. Lagerhäuser puffern eine Warensorte
-- Tunnel verbinden Gebäude unterirdisch und belegen keinen Platz. Findet ein Band keinen Weg, wird es von selbst ein Tunnel
+- Seilbahnen verbinden Gebäude durch die Luft: Gondeln tragen die Ware sichtbar über die Fabrik und belegen keinen Platz. Findet ein Band am Boden keinen Weg, wird es von selbst eine Seilbahn
 - Drohnenhof: versorgt alle Gebäude im Umkreis ganz ohne Bänder
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

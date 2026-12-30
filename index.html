@@ -185,7 +185,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="mau" class="sw" role="switch" aria-checked="false"><span>Überlauf automatisch bauen<small>Kostet Münzen, sobald sich etwas staut</small></span><i></i></button>
   <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
   <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
-  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Lange Bänder unter die Erde</button></div>
+  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Lange Bänder in die Luft</button></div>
+  <div class="row"><button class="btn alt" id="mku" hidden>Kurze Seilbahnen auf den Boden</button></div>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
 <div id="toast" class="paper"></div>
@@ -277,7 +278,7 @@ const GOALS = [
   { title: 'Erforsche 3 Stufen', tip: 'Du findest sie unten in der Gruppe „Insel“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
   { title: 'Verkaufe 20 Küchen', tip: 'Das Küchenstudio verbindet Möbel und Stahl.', n: 20, item: 'kueche', of: s => s.sold.kueche, reward: 2500 },
   { title: 'Verkaufe 30 Fahrräder', tip: 'Die wertvollste Ware der Insel: Stahl und Werkzeug.', n: 30, item: 'fahrrad', of: s => s.sold.fahrrad, reward: 8000 },
-  { title: 'Baue 3 Tunnel', tip: 'Schalte in der Gruppe „Transport“ den Tunnelbau ein oder lege ein Band unter die Erde.', n: 3, of: s => s.routes.filter(r => r.tun).length, reward: 1500 },
+  { title: 'Baue 3 Seilbahnen', tip: 'Schalte in der Gruppe „Transport“ die Seilbahn ein oder verlege ein Band in die Luft.', n: 3, of: s => s.routes.filter(r => r.tun).length, reward: 1500 },
   { title: 'Lass Drohnen 200 Waren liefern', tip: 'Ein Drohnenhof versorgt alle Gebäude in ihrem Kreis.', n: 200, of: s => s.buildings.reduce((n, b) => n + (b.moved || 0), 0), reward: 4000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
@@ -747,7 +748,7 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
   return finish(from[n], idx(colOf(lc) + DIRS[dir][0], rowOf(lc) + DIRS[dir][1]), cells,
     cells.map(c => o[c] && o[c].routes ? (o[c].routes[0].over ? 0 : 1) : 0));
 }
-// Tunnel: gerade von Gebäudekante zu Gebäudekante, belegt keine Felder und findet deshalb immer einen Weg.
+// Seilbahn (intern tun): gerade von Gebäudekante zu Gebäudekante, belegt keine Felder und findet deshalb immer einen Weg.
 // tun = Länge in Feldern, p = [x0, z0, x1, z1] Ein- und Ausfahrt in Weltkoordinaten
 const TUNNEL_COST = 6;
 function findTunnel(A, B) {
@@ -756,7 +757,7 @@ function findTunnel(A, B) {
   return { a: idx(A.x, A.y), b: idx(B.x, B.y), cells: [], over: [], p, tun: Math.max(1, Math.hypot(p[2] - p[0], p[3] - p[1])) };
 }
 const pathCost = p => p.tun ? Math.ceil(p.tun) * TUNNEL_COST : p.cells.length * BELT_COST;
-// Band legen; geht oberirdisch nichts mehr, als Tunnel
+// Band legen; geht am Boden nichts mehr, als Seilbahn
 const connect = (s, A, B) => link(s, A, B) || link(s, A, B, 0, -1, true);
 function link(s, A, B, only = 0, near = -1, tunnel = false) {
   if (!canLink(s, A, B)) return null;
@@ -770,7 +771,7 @@ function link(s, A, B, only = 0, near = -1, tunnel = false) {
   return r;
 }
 // Entfernte Bänder in dieser Reihenfolge neu verlegen; Ware, die unterwegs war, kommt direkt beim Abnehmer an
-function relay(c, lost, dig = false) {                 // dig: notfalls als Tunnel
+function relay(c, lost, dig = false) {                 // dig: notfalls als Seilbahn
   const routes = [];
   for (const r of lost) {
     const A = byId(c, r.from), B = byId(c, r.to), n = r.tun ? link(c, A, B, 0, -1, true) : dig ? connect(c, A, B) : link(c, A, B);
@@ -803,10 +804,10 @@ function tryJoin(s, A, tid, near) {
 }
 // Ganze Strecke eines Bandes bis zum Abnehmer, auch über Hauptbänder hinweg
 function fullLen(s, r) { let n = routeLen(r), q = r; while (q.into) { const at = q.at, id = q.into; q = s.routes.find(t => t.id === id); n += routeLen(q) - at; } return n; }
-// Unter die Erde legen: ein Band (id) oder alle, deren Strecke mindestens min Felder lang ist. Zubringer werden neu angeschlossen.
-function bury(s, id, min = 5) {
+// In die Luft verlegen: ein Band (id) oder alle, deren Strecke mindestens min Felder lang ist. Zubringer werden neu angeschlossen.
+function bury(s, id, min = 8) {
   const pick = s.routes.filter(r => !r.tun && (id ? r.id === id : fullLen(s, r) >= min));
-  if (!pick.length) return { err: id ? 'Das ist schon ein Tunnel' : 'Es gibt keine langen Bänder mehr' };
+  if (!pick.length) return { err: id ? 'Das ist schon eine Seilbahn' : 'Es gibt keine langen Bänder mehr' };
   const c = load(save(s)), old = c.routes.slice(), ids = pick.map(r => r.id); c.money += 1e9;
   for (const q of ids) removeRoute(c, q);
   const lost = old.filter(r => !c.routes.includes(r)).map(r => ids.includes(r.id) ? { ...r, tun: 1 } : r);
@@ -816,12 +817,23 @@ function bury(s, id, min = 5) {
   if (c.money < 0) return { err: 'Dafür fehlen noch ' + Math.ceil(-c.money) + ' Münzen' };
   return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id), count: ids.length, freed: occupancy(s).filter(o => o && o.routes).length - occupancy(c).filter(o => o && o.routes).length };
 }
-// Tunnel wieder als Band verlegen
+// Seilbahn wieder als Band verlegen
 function unbury(s, id) {
   const c = load(save(s)), r = c.routes.find(q => q.id === id); c.money += 1e9; removeRoute(c, id);
   const routes = relay(c, [{ ...r, tun: 0 }]); if (!routes) return { err: 'Kein freier Weg für ein Band' };
   c.money -= 1e9; if (c.money < 0) return { err: 'Zu wenig Münzen' };
   return { s: c, cost: s.money - c.money, routes, lost: [id] };
+}
+// Alle kurzen Seilbahnen zurück auf den Boden, soweit dort ein ähnlich kurzer Weg frei ist
+const SHORT = 6;
+function grounded(s) {
+  let c = s, lost = [];
+  for (const r of s.routes.filter(r => r.tun && r.tun < SHORT).sort((a, b) => a.tun - b.tun)) {
+    const u = unbury(c, r.id); if (u.err || fullLen(u.s, u.s.routes.find(q => q.id === u.routes[0].id)) > r.tun + 5) continue;
+    c = u.s; lost.push(r.id);
+  }
+  if (!lost.length) return { err: 'Am Boden ist kein kurzer Weg frei' };
+  return { s: c, cost: s.money - c.money, lost, count: lost.length, routes: c.routes.filter(r => !s.routes.some(q => q.id === r.id)) };
 }
 // Bänder optimieren: alle Bänder eines Gebäudes (id) oder der ganzen Insel (id = 0) in vielen Reihenfolgen neu verlegen, beste behalten.
 // Ergebnis null (nichts zu verbessern) oder {s, cost, routes, lost, before, after} mit Feldern und Brücken.
@@ -1666,7 +1678,7 @@ function drawDrones(dt) {
   for (const b of S.buildings) if (b.drones) for (const [j, d] of b.drones.entries()) {
     let g = flock[i]; if (!g) { g = flock[i] = makeDrone(); g.userData.y = 1; scene.add(g); } i++; g.visible = true; const u = g.userData, [hx, hz] = center(b), home = d.mode === 'ruht' && Math.hypot(d.x - hx, d.z - hz) < .1;
     // im Stand auf dem Dach der Station, unterwegs in Flughöhe
-    const px = home ? hx - .45 + (j % 3) * .45 : d.x, pz = home ? hz - .45 + (Math.floor(j / 3) % 3) * .45 : d.z, y = home ? .98 : 2.35 + Math.sin(T * 3 + j) * .06, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
+    const px = home ? hx - .45 + (j % 3) * .45 : d.x, pz = home ? hz - .45 + (Math.floor(j / 3) % 3) * .45 : d.z, y = home ? .98 : 3.5 + Math.sin(T * 3 + j) * .06, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
     if (Math.hypot(dx, dz) > 6) g.position.set(px, y, pz); g.position.x += dx * Math.min(1, dt * 12); g.position.z += dz * Math.min(1, dt * 12); u.y += (y - u.y) * k; g.position.y = u.y; if (Math.hypot(dx, dz) > .05) { const e = Math.atan2(-dz, dx) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(e), Math.cos(e)) * k; }
     if (!home) for (const o of u.rot) o.rotation.y += dt * 40; u.item.visible = d.mode === 'bringt'; if (u.item.visible) u.item.geometry = itemGeo[d.k];
   }
@@ -1716,26 +1728,63 @@ const beltTex = (() => { const c = document.createElement('canvas'); c.width = c
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
 const beltTops = BELTS.map((_, i) => { const t = i ? beltTex.clone() : beltTex; if (i) t.needsUpdate = true; return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, color: ['#fff', '#dcecff', '#efe0ff'][i] }); });
 const RAILS = ['#f0a52c', '#2f95e0', '#9a55d8'];
-const joinKey = r => (r.tun ? S.routes.filter(q => q.tun).map(q => q.id).join() + '#' : '') + beltLv(r) + (r.spill ? 's' : '') + '|' + S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
-function tunGeo(r) {                                      // gerader Streifen über dem Tunnel, nur als Hinweis
-  const [x0, z0, x1, z1] = r.p, l = Math.hypot(x1 - x0, z1 - z0) || 1, sx = -(z1 - z0) / l * .2, sz = (x1 - x0) / l * .2, y = .16, g = new THREE.BufferGeometry(), u = l * 1.5;
+const joinKey = r => (r.tun && cables.has(r.id) ? cables.get(r.id).h.toFixed(2) + cables.get(r.id).line + cables.get(r.id).at + '#' : '') + beltLv(r) + (r.spill ? 's' : '') + '|' + S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
+function tunGeo(r) {                                      // Band aus Pfeilen auf Seilhöhe: Vorschau und Auswahl
+  const [x0, z0, x1, z1] = r.p, l = Math.hypot(x1 - x0, z1 - z0) || 1, sx = -(z1 - z0) / l * .3, sz = (x1 - x0) / l * .3, y = (cables.get(r.id) || { h: 2.5 }).h + .06, g = new THREE.BufferGeometry(), u = l * 1.1;
   g.setAttribute('position', new THREE.Float32BufferAttribute([x0 - sx, y, z0 - sz, x0 + sx, y, z0 + sz, x1 + sx, y, z1 + sz, x0 - sx, y, z0 - sz, x1 + sx, y, z1 + sz, x1 - sx, y, z1 - sz], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, u, 1, 0, 0, u, 1, u, 0], 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(6).fill([0, 1, 0]).flat(), 3)); return g;
 }
 // Seitlicher Versatz, damit sich mehrere Einfahrten am selben Gebäude nicht überdecken
 function portalAt(r, end) {
   const id = end ? r.to : r.from, ang = q => { const e = q.to === id, [x0, z0, x1, z1] = q.p; return e ? Math.atan2(z0 - z1, x0 - x1) : Math.atan2(z1 - z0, x1 - x0); }, a = ang(r); let n = 0;
-  for (const q of S.routes) { if (q.id === r.id) break; if (q.tun && (q.from === id || q.to === id) && Math.abs(Math.atan2(Math.sin(ang(q) - a), Math.cos(ang(q) - a))) < .5) n++; }
-  const o = n ? (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .5 : 0, x = end ? r.p[2] : r.p[0], z = end ? r.p[3] : r.p[1]; return [x - Math.sin(a) * o, z + Math.cos(a) * o, a];
+  // Nach Richtung sortiert nebeneinander, dann kreuzen sich die Seile vor dem Gebäude nicht
+  for (const q of S.routes) if (q !== r && q.id !== r.id && q.tun && (q.from === id || q.to === id)) { const e = Math.atan2(Math.sin(ang(q) - a), Math.cos(ang(q) - a)); if (Math.abs(e) < .9) n += e < -1e-6 || (Math.abs(e) <= 1e-6 && q.id < r.id) ? 1 : -1; }
+  const o = Math.max(-.9, Math.min(.9, n * .3)), x = end ? r.p[2] : r.p[0], z = end ? r.p[3] : r.p[1]; return [x - Math.sin(a) * o, z + Math.cos(a) * o, a];
 }
-function makeTunnel(r) {
-  const g = new THREE.Group(), k = kit(), c = RAILS[beltLv(r) - 1];
-  k.box(.36, .36, .62, '#b9b2a4', 0, 0, 0); k.geo(new THREE.CylinderGeometry(.31, .31, .36, 14, 1, false, 0, Math.PI), '#b9b2a4', 0, .36, 0, 0, 0, Math.PI / 2, 1, 1, 1); k.box(.03, .34, .42, '#2b2622', .175, 0, 0); k.geo(new THREE.CylinderGeometry(.21, .21, .03, 14, 1, false, 0, Math.PI), '#2b2622', .175, .34, 0, 0, 0, Math.PI / 2);
-  for (const z of [-.25, .25]) k.box(.05, .38, .07, r.spill ? '#fff' : c, .17, 0, z); k.box(.3, .05, .42, '#4a5058', .3, 0, 0); for (const z of [-.23, .23]) k.box(.3, .1, .05, c, .3, 0, z); k.box(.06, .09, .06, '#7dff6a', .16, .66, 0);
-  const geo = k.build(); for (const e of [false, true]) { const [x, z, a] = portalAt(r, e), o = new THREE.Mesh(geo, solid); o.position.set(x, .02, z); o.rotation.y = -a; o.castShadow = o.receiveShadow = true; g.add(o); } return g;
+// ---- Seilbahnen: Höhe und Stützen je Bahn, damit sich kreuzende Seile nicht berühren
+const cables = new Map(), SIDE = .24, TOPS = {};
+const topOf = t => TOPS[t] ??= new THREE.Box3().setFromObject(MODELS[t]()).max.y;
+const cross = (a, b) => { const o = (x0, z0, x1, z1, x, z) => Math.sign((x1 - x0) * (z - z0) - (z1 - z0) * (x - x0)); return o(...a, b[0], b[1]) !== o(...a, b[2], b[3]) && o(...b, a[0], a[1]) !== o(...b, a[2], a[3]); };
+function layCables() {
+  cables.clear(); const list = S.routes.filter(r => r.tun); if (!list.length) return; const occ = occupancy(S), trees = new Set(S.trees), used = new Set();
+  for (const r of list) {
+    const [x0, z0, a] = portalAt(r, false), [x1, z1] = portalAt(r, true), L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, line = [x0, z0, x1, z1]; let base = 2.1;
+    const cell = d => cellOf({ x: x0 + ux * d, z: z0 + uz * d });
+    for (let d = .3; d < L; d += .4) { const c = cell(d), q = c >= 0 && occ[c] && occ[c].b ? byId(S, occ[c].b) : null; if (q && q.id !== r.from && q.id !== r.to) base = Math.max(base, Math.min(3.1, topOf(q.type) + .7)); }
+    let h = base; const near = [...cables.values()].filter(c => cross(c.line, line)); for (let k = 0; k < 8 && near.some(c => Math.abs(c.h - h) < .62); k++) h += .32;
+    const at = [0], n = Math.round(L / 4.2); for (let i = 1; i < n; i++) { const w = i * L / n; for (const e of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6]) { const c = cell(w + e); if (c < 0 || occ[c] || trees.has(c) || used.has(c) || terrain(colOf(c), rowOf(c)) !== 'wiese') continue; used.add(c); at.push(w + e); break; } } at.push(L);
+    cables.set(r.id, { h, at, L, x0, z0, ux, uz, a, line, k: r.tun });
+  }
+}
+// Punkt am Seil: d in Metern, side +1 Hinweg, -1 Rückweg; zwischen den Stützen hängt es leicht durch
+function cableAt(c, d, side) { let i = 1; while (i < c.at.length - 1 && d > c.at[i]) i++; const s = c.at[i] - c.at[i - 1], t = Math.max(0, Math.min(1, (d - c.at[i - 1]) / s)); return [c.x0 + c.ux * d - c.uz * SIDE * side, c.h - 4 * t * (1 - t) * Math.min(.32, s * .045), c.z0 + c.uz * d + c.ux * SIDE * side]; }
+function makeCable(r, c) {
+  const k = kit(), col = RAILS[beltLv(r) - 1], X = new THREE.Vector3(1, 0, 0);
+  c.at.forEach((d, i) => {
+    const end = !i || i === c.at.length - 1, x = c.x0 + c.ux * d, z = c.z0 + c.uz * d, ry = -c.a, w = (l, hh, dd, q, y, o = 0) => k.box(l, hh, dd, q, x - c.uz * o, y, z + c.ux * o, ry);
+    w(end ? .34 : .26, .1, end ? .34 : .26, '#b9b2a4', 0); w(end ? .12 : .08, c.h + .06, end ? .12 : .08, end ? col : '#8d97a1', .06); w(.09, .08, SIDE * 2 + .16, end ? col : '#8d97a1', c.h + .06);
+    if (end) w(.17, .16, .17, r.spill ? '#fff' : '#fff3dc', c.h * .45);
+    for (const o of [-SIDE, SIDE]) k.geo(new THREE.CylinderGeometry(end ? .13 : .07, end ? .13 : .07, .05, 12), '#4a5058', x - c.uz * o, c.h + .02, z + c.ux * o, Math.PI / 2, 0, c.a);
+  });
+  for (const side of [1, -1]) for (let i = 1; i < c.at.length; i++) { const n = 6; let p = null; for (let j = 0; j <= n; j++) { const q = new THREE.Vector3(...cableAt(c, c.at[i - 1] + (c.at[i] - c.at[i - 1]) * (j === n ? .9999 : j / n), side)); if (p) { const v = q.clone().sub(p), l = v.length(), g = new THREE.BoxGeometry(l + .01, .024, .024); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(X, v.normalize())); k.geo(g, '#77818b', (p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); } p = q; } }
+  const g = new THREE.Group(), o = new THREE.Mesh(k.build(), solid); o.castShadow = true; g.add(o); return g;
+}
+// Gondeln: beladen hin, leer zurück
+const cabGeo = (() => { const k = kit(); k.box(.09, .05, .06, '#5b646d', 0, -.02, 0); k.box(.03, .5, .03, '#5b646d', 0, -.52, 0); k.box(.42, .05, .34, '#ffffff', 0, -.56, 0); for (const z of [-.155, .155]) k.box(.42, .08, .03, '#ffffff', 0, -.52, z); return k.build(); })();
+const cabs = new THREE.InstancedMesh(cabGeo, solid, 1200), cabCol = RAILS.map(c => new THREE.Color(c)); cabs.setColorAt(0, cabCol[0]); cabs.count = 0; cabs.frustumCulled = false; scene.add(cabs);
+const CAB = 1.25;
+function drawCables() {
+  let n = 0; const hide = placing && placing.hide, gone = opt && opt.r.lost;
+  for (const r of S.routes) {
+    const c = r.tun && cables.get(r.id); if (!c || (hide && hide.has(r.id)) || (gone && gone.includes(r.id))) continue; const lv = beltLv(r) - 1;
+    const cab = (d, side, s) => { if (n >= 1200) return null; const p = cableAt(c, d, side); dummy.position.set(...p); dummy.rotation.set(0, -c.a, 0); dummy.scale.setScalar(s * CAB); dummy.updateMatrix(); cabs.setMatrixAt(n, dummy.matrix); cabs.setColorAt(n++, cabCol[lv]); return p; };
+    for (const it of r.items) { const d = it.d / r.tun * c.L, s = Math.min(1, .3 + d * 1.6), p = cab(d, 1, s); if (p) putItem(it.k, p[0], p[1] - .51 * s * CAB, p[2], -c.a, 1.35 * s); }
+    const m = Math.max(1, Math.round(c.L / 4)), step = c.L / m; for (let i = 0; i < m; i++) { const d = c.L - (i * step + (r.items.length || r.flow ? T * BELTS[lv].v : 0)) % c.L; cab(d, -1, Math.min(1, .2 + Math.min(d, c.L - d) * 2)); }
+  }
+  cabs.count = n; cabs.instanceMatrix.needsUpdate = true; cabs.instanceColor.needsUpdate = true;
 }
 const tunLines = new Map(), tunTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#2fc3ea'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(22, 14); x.lineTo(40, 32); x.lineTo(22, 50); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; })(), tunMat = new THREE.MeshBasicMaterial({ map: tunTex, transparent: true, opacity: .85, depthTest: false, side: THREE.DoubleSide });
-function showTunnels() {                                  // Verlauf nur zeigen, wenn er gerade interessiert
-  const on = S.routes.filter(r => r.tun && (drag || (selR && selR.id === r.id) || (sel && sel.id && (r.from === sel.id || r.to === sel.id)))), ids = new Set(on.map(r => r.id));
+function showTunnels() {                                  // Ausgewählte Seilbahnen hervorheben
+  const on = S.routes.filter(r => r.tun && ((selR && selR.id === r.id) || (sel && sel.id && (r.from === sel.id || r.to === sel.id)))), ids = new Set(on.map(r => r.id));
   for (const [id, o] of tunLines) if (!ids.has(id)) { scene.remove(o); o.geometry.dispose(); tunLines.delete(id); }
   for (const r of on) if (!tunLines.has(r.id)) { const o = new THREE.Mesh(tunGeo(r), tunMat); o.renderOrder = 6; scene.add(o); tunLines.set(r.id, o); }
 }
@@ -1802,9 +1851,10 @@ function sync() {
   for (const b of S.buildings) { const v = views.get(b.id); if (v && (v.lv !== (b.lv || 1) || (b.ship && v.at !== b.x + ',' + b.y))) { scene.remove(v.g); if (v.bub) v.bub.remove(); views.delete(b.id); } }
   for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](b); const mast = (b.lv || 1) > 1 ? levelMast(b.lv) : null; if (mast) g.add(mast); const [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '', lv: b.lv || 1, mast, at: b.x + ',' + b.y }); }
   for (const b of S.buildings) { const [x, z] = center(b), g = views.get(b.id).g; g.position.set(x, 0, z); g.visible = true; }
+  layCables();
   const lr = new Set(S.routes.map(r => r.id));
   for (const [id, m] of belts) if (!lr.has(id) || m.userData.key !== joinKey(S.routes.find(r => r.id === id))) { scene.remove(m); m.children.forEach(c => c.geometry.dispose()); belts.delete(id); }
-  for (const r of S.routes) if (r.tun && !belts.has(r.id)) { const g = makeTunnel(r); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
+  for (const r of S.routes) if (r.tun && !belts.has(r.id)) { const g = makeCable(r, cables.get(r.id)); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
   for (const r of S.routes) if (!belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTops[beltLv(r) - 1]), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
   nature();
   const o = occupancy(S), q = [0, 0];
@@ -1822,7 +1872,7 @@ const thumbs = {};
   for (const t in MODELS) thumbs[t] = shot(MODELS[t]());
   for (const t in VEHICLES) { const g = VEHICLES[t](); if (g.userData.trailer) { g.position.z = .8; g.userData.trailer.position.z = -.4; const q = new THREE.Group(); q.add(g, g.userData.trailer); thumbs[t] = shot(q); } else thumbs[t] = shot(g); }
   thumbs.kran = shot(makeCrane());
-  { const g = makeTunnel({ id: -1, from: -1, to: -2, p: [0, 0, 0, 0], tun: 1 }); g.children[1].visible = false; g.children[0].rotation.y = -.5; const q = new THREE.Group(); q.add(g.children[0]); thumbs.tunnel = shot(q); }
+  { const c = { h: 1.5, at: [0, 2.1], L: 2.1, x0: -1.05, z0: 0, ux: 1, uz: 0, a: 0 }, g = makeCable({ lv: 1 }, c), i = new THREE.Mesh(itemGeo.brett, solid), q = cableAt(c, 1.05, 1), b = new THREE.Mesh(cabGeo, new THREE.MeshLambertMaterial({ vertexColors: true, color: RAILS[0] })); b.position.set(...q); i.position.set(q[0], q[1] - .51, q[2]); g.add(b, i); g.rotation.y = .75; const o = new THREE.Group(); o.add(g); thumbs.tunnel = shot(o); }
   { const k = kit(); k.cyl(.3, .34, .14, '#7c4720', 0, 0, 0, 14); k.cyl(.07, .13, .25, '#f0a818', 0, .14, 0, 12); k.cyl(.36, .14, .45, '#ffc629', 0, .38, 0, 16); k.cyl(.39, .39, .06, '#ffe27a', 0, .81, 0, 16); for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.15, .035, 8, 14), '#f0a818', s * .36, .64, 0); thumbs.pokal = shot(k.mesh()); }
   { const k = kit(); k.cyl(1.25, 1.35, .22, '#f6dfa4', 0, -.25, 0, 20); k.cyl(1.0, 1.05, .2, '#8fce58', 0, -.08, 0, 20); const g = k.mesh(), a = new THREE.Mesh(treeGeo[0], solid), b = new THREE.Mesh(treeGeo[1], solid); a.position.set(-.35, .12, 0); b.position.set(.4, .12, -.2); g.add(a, b); thumbs.insel = shot(g); }
   for (const t in itemGeo) thumbs[t] = shot(new THREE.Mesh(itemGeo[t], solid));
@@ -1968,13 +2018,13 @@ const GROUPS = [
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#tunnel': ['Tunnelbau', 'tunnel', S.dig ? 'ist an' : 'ist aus'], '#isles': ['Inseln', 'insel', S.isles.length + ' von 3'], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#tunnel': ['Seilbahn', 'tunnel', S.dig ? 'ist an' : 'ist aus'], '#isles': ['Inseln', 'insel', S.isles.length + ' von 3'], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
   const card = t => { if (t[0] === '#') return `<button class="card${t === '#tunnel' && S.dig ? ' an' : ''}" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
   const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; $('tabs').innerHTML = tabs; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.tunnel) { S.dig = !S.dig; dockUi(); persist(); hint(S.dig ? 'Neue Verbindungen werden Tunnel' : 'Neue Verbindungen werden Bänder', false, 2600); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.tunnel) { S.dig = !S.dig; dockUi(); persist(); hint(S.dig ? 'Neue Verbindungen werden Seilbahnen' : 'Neue Verbindungen werden Bänder', false, 2600); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -2070,8 +2120,10 @@ function openPlan(title, text, verb, make, done) {
   closeInfo(); sheets('opt'); opt = { r, make, done }; for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; } showBelts(r.routes); shadowDirty = 2;
   $('oh').textContent = title; $('op').textContent = text(r); $('ook').innerHTML = verb + (r.cost < 0 ? ' +' + coin(-r.cost) : ' ' + coin(r.cost));
 }
-$('ibu').addEventListener('click', () => { if (!selR) return; const id = selR.id; if (selR.tun) openPlan('Als Band verlegen', () => 'Der Tunnel kommt wieder an die Oberfläche.', 'Umbauen', () => unbury(S, id), 'Wieder ein Band'); else openPlan('Unter die Erde legen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Zubringer werden neu angeschlossen.', 'Graben', () => bury(S, id), 'Tunnel fertig'); });
-$('mtu').addEventListener('click', () => { sheets(null); openPlan('Lange Bänder unter die Erde', r => (r.count === 1 ? 'Ein Band wird Tunnel, ' : r.count + ' Bänder werden Tunnel, ') + Math.max(0, r.freed) + ' Felder werden frei.', 'Graben', () => bury(S, 0), 'Die Insel hat wieder Platz'); });
+$('ibu').addEventListener('click', () => { if (!selR) return; const id = selR.id; if (selR.tun) openPlan('Als Band verlegen', () => 'Die Seilbahn wird abgebaut, die Ware läuft wieder am Boden.', 'Umbauen', () => unbury(S, id), 'Wieder ein Band'); else openPlan('In die Luft verlegen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Zubringer werden neu angeschlossen.', 'Bauen', () => bury(S, id), 'Seilbahn fertig'); });
+$('mtu').addEventListener('click', () => { sheets(null); openPlan('Lange Bänder in die Luft', r => (r.count === 1 ? 'Ein Band wird Seilbahn, ' : r.count + ' Bänder werden Seilbahnen, ') + Math.max(0, r.freed) + ' Felder werden frei.', 'Bauen', () => bury(S, 0), 'Die Insel hat wieder Platz'); });
+$('mku').addEventListener('click', () => { sheets(null); openPlan('Kurze Seilbahnen auf den Boden', r => (r.count === 1 ? 'Eine Seilbahn wird' : r.count + ' Seilbahnen werden') + ' wieder Förderband.', 'Umbauen', () => grounded(S), 'Wieder am Boden'); });
+$('menu').addEventListener('click', () => { $('mku').hidden = !S.routes.some(r => r.tun && r.tun < SHORT); });
 function startSpill(id) {                                // Vorschau für den Überlauf, gleiche Karte wie beim Optimieren
   const r = planSpill(S, id); if (r.err) { hint(r.err, true, 2600); return; }
   closeInfo(); sheets('opt'); opt = { id, r, spill: true }; showBelts(r.routes);
@@ -2141,7 +2193,7 @@ function upUi() {                                       // Knöpfe zum Aufwerten
   const set = (el, txt, c) => { el.hidden = !txt; el.disabled = S.money < c; if (txt) el.innerHTML = txt + ' ' + coin(c); };
   if (selR) {
     const one = beltUpgrade(S, selR, false), all = beltUpgrade(S, selR, true);
-    $('ibu').hidden = false; $('ibu').textContent = selR.tun ? 'Als Band verlegen' : 'Unter die Erde legen'; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
+    $('ibu').hidden = false; $('ibu').textContent = selR.tun ? 'Als Band verlegen' : 'In die Luft verlegen'; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
   }
   const c = sel && sel.tree === undefined ? upCost(sel) : 0; set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; $('ibu').hidden = true; $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau');
@@ -2166,7 +2218,7 @@ function infoUi() {
       + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
     { const q = S.routes.filter(r => r.tun && (r.from === sel.id || r.to === sel.id)); if (q.length) f += q.map(r => { const out = r.from === sel.id, o = byId(S, out ? r.to : r.from); return `<button class="tun" data-tun="${r.id}"><img src="${thumbs.tunnel}" alt="">${out ? 'nach' : 'von'} ${TYPES[o.type].name}</button>`; }).join(''); }
     rm = T.fixed ? '' : 'Abreißen';
-  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = (selR.tun ? 'Tunnel' : 'Förderband') + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
+  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = (selR.tun ? 'Seilbahn' : 'Förderband') + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
@@ -2229,7 +2281,7 @@ function beltMove(x, y) {
     if (!f) { setGhost(null); hint(S.routes.some(r => r.from === A.id && r.to === B.id || r.from === B.id && r.to === A.id) ? 'Diese beiden sind schon verbunden' : outOf(A) ? TYPES[B.type].name + ' kann ' + ITEMS[outOf(A)].plural + ' nicht verarbeiten' : 'Ziehe vom Hersteller zum Abnehmer', true); return; }
     const p = (!S.dig && findPath(S, f, t)) || findTunnel(f, t); setGhost(p, pathCost(p) <= S.money);
     if (pathCost(p) > S.money) { hint('Zu wenig Münzen: ' + coin(pathCost(p)), true); return; }
-    drag.p = [f, t, 0, -1, !!p.tun]; hint((p.tun ? S.dig ? 'Loslassen, Tunnel bauen ' : 'Kein freier Weg, Loslassen baut Tunnel ' : p.into ? 'Loslassen, Bänder laufen zusammen ' : 'Loslassen zum Bauen ') + coin(pathCost(p)));
+    drag.p = [f, t, 0, -1, !!p.tun]; hint((p.tun ? S.dig ? 'Loslassen, Seilbahn bauen ' : 'Kein freier Weg am Boden, Loslassen baut Seilbahn ' : p.into ? 'Loslassen, Bänder laufen zusammen ' : 'Loslassen zum Bauen ') + coin(pathCost(p)));
   } else { const p = c >= 0 && terrain(colOf(c), rowOf(c)) === 'wiese' ? findPath(S, A, null, c) : null; setGhost(p, false); hint('Ziehe zu einem leuchtenden Gebäude oder Band'); }
 }
 canvas.addEventListener('pointermove', e => {
@@ -2254,8 +2306,11 @@ function tap(x, y) {
   const g = ground(x, y), c = cellOf(g);
   if (isPaint()) { paintAt(x, y, true); return; }
   if (placing) { const T = TYPES[placing.type]; moveGhost(Math.round(g.x + M0 - T.w / 2), Math.round(g.z + M0 - T.h / 2)); return; }
-  { let best = null, bd = .42; for (const r of S.routes) if (r.tun) for (const e of [false, true]) { const [px, pz, a] = portalAt(r, e), p = toScreen(px + Math.cos(a) * .2, .25, pz + Math.sin(a) * .2), d = Math.hypot(p[0] - x, p[1] - y) / (H / (2 * half)); if (d < bd) { bd = d; best = r; } } if (best) { openInfo(null, best); return; } }
-  const b = hitBuilding(x, y); if (b) { openInfo(b, null); return; }
+  const px = (q, y2) => { const p = toScreen(q[0], y2, q[2]); return Math.hypot(p[0] - x, p[1] - y) / (H / (2 * half)); };
+  const pick = (max, f) => { let best = null, bd = max; for (const r of S.routes) { const q = r.tun && cables.get(r.id); if (q) { const d = f(q); if (d < bd) { bd = d; best = r; } } } return best; };
+  // Gondeln und Seil hängen über allem, also zählen sie zuerst; auf den Gebäuden am Ende gewinnt das Gebäude
+  const wire = pick(.42, q => { let m = 9; for (let d = .5; d < q.L - .3; d += .25) { const p = cableAt(q, d, 0); m = Math.min(m, px(p, p[1] - .2)); } return m; });
+  const b = hitBuilding(x, y); if (wire && !b) { openInfo(null, wire); return; } if (b) { openInfo(b, null); return; }
   const o = c >= 0 ? occupancy(S)[c] : null;
   if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
   if (o && o.tree) { openInfo({ tree: c }, null); return; }
@@ -2328,6 +2383,7 @@ function update(dt) {
   for (const r of S.routes) if (!(placing && placing.hide.has(r.id)) && !(opt && opt.r.lost.includes(r.id))) if (!r.tun) for (const it of r.items) if (it.d > .2) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
   const stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
+  drawCables();
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
   drawFleet(dt); drawShip(dt); drawDrones(dt); showTunnels();
   crane.visible = !!S.dock2; if (S.dock2) crane.userData.cat.position.x = S.fleet.some(v => v.phase === 'fahrt' && v.town && v.d > LOOP - 4.4) ? Math.sin(T * 1.8) * .42 - .3 : -.45;
