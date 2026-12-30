@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {clearWay,ROAD_COST,findRoad,convertCables,N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin,BELTS,improveBelt,beltUpgrade,beltLv,feeders,beltLoad,buyDock,vehicleCost,pier,SHIP,LO,HI,colOf,rowOf,ISLES,buyIsle,isleOf,sea,shipRoute,sailTime,outOf,storeCap,planSpill,jam,TECH,research,tech,loadCap,ACHIEVE,treeWood,connect,bury,unbury,fullLen,DRONE_R,DRONE_N,reached,flown}')();
+const C = new Function('//' + core + ';return {improveRoad,roadUpgrade,roadLv,clearWay,ROAD_COST,findRoad,convertCables,N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin,BELTS,improveBelt,beltUpgrade,beltLv,feeders,beltLoad,buyDock,vehicleCost,pier,SHIP,LO,HI,colOf,rowOf,ISLES,buyIsle,isleOf,sea,shipRoute,sailTime,outOf,storeCap,planSpill,jam,TECH,research,tech,loadCap,ACHIEVE,treeWood,connect,bury,unbury,fullLen,DRONE_R,DRONE_N,reached,flown}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -196,7 +196,7 @@ const wood = s => { s.trees = []; for (let y = 9; y < 24; y++) for (let x = 3; x
 }
 { // Karren warten beim Hersteller, wenn der Abnehmer voll ist
   const s = rich(); wood(s); const f = C.build(s, 'forst', 8, 16), g = C.build(s, 'saege', 14, 16), r = C.link(s, f, g, 0, -1, true); for (let i = 0; i < 4; i++) C.improve(s, f.id); run(s, 120); ok(r.items.length <= 6, 'Kein Stau auf der Straße: ' + r.items.length + ' Karren unterwegs'); C.link(s, g, s.buildings[0]); const a = g.id; run(s, 60); ok(s.sold.brett + s.stock.brett > 15, 'Sägewerk läuft trotzdem voll: ' + (s.sold.brett + s.stock.brett) + ' Bretter in 60 s');
-  const mv = C.tryMove(s, a, 14, 19); ok(mv.s && mv.s.routes.filter(q => q.tun).length === 1, 'Straße zieht beim Verschieben mit'); ok(!C.improveBelt(s, r.id), 'Straßen haben noch keine Stufen');
+  const mv = C.tryMove(s, a, 14, 19); ok(mv.s && mv.s.routes.filter(q => q.tun).length === 1, 'Straße zieht beim Verschieben mit'); ok(!C.improveBelt(s, r.id), 'Bandstufen gelten nicht für Straßen');
 }
 { // Lange Bänder zu Straßen und zurück
   const s = rich(), m = s.buildings[0]; wood(s); const f = [13, 16, 19].map(y => C.build(s, 'forst', 8, y)), g = C.build(s, 'saege', 13, 20); f.forEach(q => C.link(s, q, m)); C.link(s, f[2], g); C.link(s, g, m); run(s, 20); const main = s.routes.find(r => C.feeders(s, r).length); C.improveBelt(s, main.id);
@@ -212,6 +212,16 @@ const wood = s => { s.trees = []; for (let y = 9; y < 24; y++) for (let x = 3; x
   const s = rich(), m = s.buildings[0]; wood(s); const f = C.build(s, 'forst', 8, 16), g = C.build(s, 'saege', 12, 16), w = C.build(s, 'werkstatt', 16, 16); C.link(s, f, g); C.link(s, g, m); C.link(s, w, m); C.build(s, 'drohne', 12, 20); let leer = 0, last = {}; const d = s.buildings.at(-1);
   for (let i = 0; i < 4000; i++) { C.step(s, .05); d.drones.forEach((q, j) => { if (last[j] === 'hin' && q.mode === 'ruht') leer++; last[j] = q.mode; }); }
   const mb = s.sold.moebel + s.stock.moebel, br = s.sold.brett + s.stock.brett; ok(mb > 10 && br > 20 && leer < 4, 'Tischlerei ohne Band: ' + mb + ' Möbel, dazu ' + br + ' Bretter übers Band, ' + leer + ' Leerflüge');
+}
+{ // Ausbaustufen: Kosten, Erstattung, Umzug
+  const s = rich(), m = s.buildings[0]; wood(s); const f = C.build(s, 'forst', 8, 16), g = C.build(s, 'saege', 13, 18), v0 = s.money, a = C.link(s, f, g, 0, -1, true), b = C.link(s, g, m, 0, -1, true), v = s.money, u = C.roadUpgrade(s, a); ok(C.improveRoad(s, a.id) && v - s.money === u.cost && u.cost === a.way.length * 6 && C.roadLv(a) === 2, 'Pflaster für ' + u.cost); ok(C.roadLv(b) === (b.way.every(c => s.pave[c]) ? 2 : 1), 'Schwächste Stelle zählt');
+  C.improveRoad(s, a.id, true); ok(C.improveRoad(s, a.id, true) && C.roadLv(a) === 3 && C.roadLv(b) === 3 && !C.improveRoad(s, a.id, true), 'Ganzes Netz asphaltiert, höher geht es nicht'); const mv = C.tryMove(s, g.id, 13, 20); ok(mv.s && mv.s.routes.every(r => C.roadLv(r) === 3), 'Stufe bleibt beim Verschieben'); run(s, 30); const q = C.load(C.save(s)); ok(q.routes.every(r => C.roadLv(r) === 3), 'und beim Speichern');
+  const inWay = s.money; let back = 0; for (const r of s.routes.slice()) back += C.removeRoute(s, r.id); ok(s.money - inWay === back && Object.keys(s.pave).length === 0 && back === new Set([...a.way, ...b.way]).size * 19, 'Abriss erstattet auch den Belag');
+}
+{ // Rückfracht und Mengen: nichts geht verloren, Stufe 3 schafft mehr
+  const mk = lv => { const s = rich(), m = s.buildings[0]; wood(s); for (let y = 9; y < 24; y++) for (let x = 0; x < 3; x++) s.trees.push(C.idx(x, y)); const f = [13, 16, 19].map(y => C.build(s, 'forst', 8, y)), g = C.build(s, 'saege', 13, 18), w = C.build(s, 'werkstatt', 17, 14); for (const b of [...f, g, w]) while (C.improve(s, b.id)); f.forEach(q => C.link(s, q, g, 0, -1, true)); C.link(s, g, w, 0, -1, true); C.link(s, w, m, 0, -1, true); for (let i = 1; i < lv; i++) C.improveRoad(s, s.routes[0].id, true); run(s, 90); return s; };
+  const a = mk(1), b = mk(3), mob = s => s.sold.moebel + s.stock.moebel; ok(a.back > 10, 'Rückfracht: ' + a.back + ' Waren'); ok(mob(b) >= mob(a) && b.routes.some(r => r.items.some(i => i.n > 1)), 'Möbel in 90 s: Feldweg ' + mob(a) + ', Asphalt ' + mob(b)); ok(b.routes.every(r => (r.back || []).length < 40), 'Leere Karren sammeln sich nicht an');
+  const s = mk(2); ok(s.buildings.every(x => x.out >= 0 && Object.values(x.inb).every(n => n >= 0)), 'Keine negativen Bestände');
 }
 { // Spielstände mit Seilbahnen
   const s = rich(), m = s.buildings[0]; wood(s); const f = C.build(s, 'forst', 8, 16), g = C.build(s, 'saege', 12, 16); s.routes.push({ id: 900, from: f.id, to: g.id, a: 1, b: 2, cells: [], over: [], p: [0, 0, 1, 1], tun: 3, paid: 18, lv: 2, items: [{ k: 'holz', d: 1 }] }, { id: 901, from: g.id, to: m.id, a: 1, b: 2, cells: [], over: [], p: [0, 0, 1, 1], tun: 5, paid: 30, items: [] }); const v = s.money, q = C.load(C.save(s));
