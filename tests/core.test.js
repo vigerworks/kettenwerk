@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -125,6 +125,15 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   const q = make('moebel', true), o = C.outlets(q.s, q.f); ok(o.first.length === 1 && o.first[0].to === q.g.id && C.outlets(q.s, q.g).first[0].to === q.w.id, 'Vorrang gilt über die ganze Kette');
   C.removeBuilding(q.s, q.w.id); C.removeRoute(q.s, q.s.routes.find(r => r.from === q.g.id).id); run(q.s, 60); const h = q.s.sold.holz; run(q.s, 120); ok(q.s.sold.holz - h > 35, 'Bei Stau am bevorzugten Ziel geht alles an die anderen (' + (q.s.sold.holz - h) + ' Holz in 120 s)');
   const e = rich(); e.goal = 0; ok(C.wanted(e) === null, 'Bauziele ohne Ware verteilen gleichmäßig'); e.stock = { holz: 30, brett: 30, moebel: 30 }; e.goal = C.GOALS.length; run(e, 1); ok(e.fleet[0].load.brett > 0 && !e.fleet[0].load.moebel, 'Fahrzeuge laden die gesuchte Ware zuerst');
+}
+{ // Bänder optimieren: absichtlich verworrene Fabrik mit einzeln verlegten Umwegen
+  const s = rich(), m = s.buildings[0]; s.trees = []; for (let y = 12; y < 22; y++) s.trees.push(C.idx(5, y), C.idx(6, y));
+  const f = [12, 15, 18].map(y => C.build(s, 'forst', 8, y)), wall = []; for (let y = 11; y < 20; y++) { const b = C.build(s, 'beet', 12, y); if (b) wall.push(b); }
+  f.forEach(q => C.link(s, q, m)); wall.forEach(b => C.removeBuilding(s, b.id)); run(s, 20);
+  const pairs = q => q.routes.map(r => r.from + '>' + r.to).sort().join(), txt = C.save(s), t0 = Date.now(), r = C.optimize(s, m.id);
+  ok(r && r.after.score < r.before.score, 'Umwege verschwinden: ' + r.before.cells + ' -> ' + r.after.cells + ' Felder, ' + (-r.cost) + ' Münzen zurück'); ok(pairs(r.s) === pairs(s) && C.save(s) === txt, 'Alle Verbindungen bleiben, der Probelauf ändert nichts');
+  ok(r.s.money - s.money === (r.before.cells - r.after.cells) * 2, 'Erstattung stimmt'); const n = r.s.sold.holz; run(r.s, 60); ok(r.s.sold.holz > n + 20, 'Die Kette läuft danach weiter'); ok(C.optimize(r.s, m.id) === null, 'Ein zweiter Durchlauf findet nichts mehr');
+  const e = rich(); ok(C.optimize(e, 1) === null, 'Ohne Bänder passiert nichts');
 }
 { // Alter Spielstand
   const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet']) delete o[k]; o.truck = { phase: 'fahrt' }; o.goal = 9; const s = C.load(JSON.stringify(o)); run(s, 5);

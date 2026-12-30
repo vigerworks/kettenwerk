@@ -7,7 +7,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Vom Hersteller zum Abnehmer ziehen: Das Förderband sucht sich seinen Weg, auch um Ecken und als Brücke über andere Bänder
 - Ein Band auf ein anderes Band ziehen: beide laufen zusammen. Führt schon ein Band zum selben Ziel, mündet das neue von selbst ein
 - Bäume werden gefällt und sind nach 10 Holz weg: Setzlinge pflanzen (tippen oder ziehen) oder eine Försterei bauen
-- Verkaufshof antippen: Lieferwagen, Sattelzug und Luftschiff kaufen
+- Karte „Fahrzeuge“ oder Verkaufshof antippen: Lieferwagen, Sattelzug und Luftschiff kaufen
+- „Bänder optimieren“ im Gebäudefenster oder für die ganze Insel im Menü: verlegt Bänder kürzer und mit weniger Brücken
 - Gebäude oder Band antippen: ansehen, verschieben (die Bänder kommen mit) oder abreißen (volle Erstattung)
 - Hersteller mit mehreren Abnehmern beliefern zuerst den, der dem aktuellen Auftrag hilft (im Menü abschaltbar)
 - Ein Finger verschiebt, zwei Finger zoomen, der runde Knopf dreht die Ansicht

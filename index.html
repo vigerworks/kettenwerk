@@ -58,6 +58,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .x{flex:none;align-self:flex-start;width:44px;height:44px;margin:-6px -8px 0 0;display:grid;place-items:center}.x svg{width:24px;height:24px;fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round}
 .row{display:flex;gap:10px;margin-top:12px}
 .btn{flex:1;min-height:48px;border-radius:14px;color:#fff;font-weight:700;font-size:17px;background:var(--go);box-shadow:0 4px 0 var(--god);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.row:has(>:only-child[hidden]){display:none}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--god)}
 .btn[disabled]{background:#b3a78f;box-shadow:0 4px 0 #8d826c}
 .btn.alt{background:#c99a5b;box-shadow:0 4px 0 #94693a}.btn.alt:active{box-shadow:0 1px 0 #94693a}
@@ -111,13 +112,20 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="hd"><img id="ii" alt=""><div style="flex:1"><h2 id="in"></h2><p id="it"></p></div><button class="x" id="ino" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow" id="if"></div>
   <div class="bar" id="ibw"><i id="ib"></i></div>
+  <div class="row"><button class="btn alt" id="iop">Bänder optimieren</button></div>
   <div class="row" id="irow"><button class="btn" id="imv">Verschieben</button><button class="btn rot" id="irm"></button></div>
+</div>
+<div id="opt" class="sheet paper" hidden>
+  <h2>Bänder optimieren</h2>
+  <p id="op"></p>
+  <div class="row"><button class="btn alt" id="ono">Abbrechen</button><button class="btn" id="ook"></button></div>
 </div>
 <div id="men" class="sheet paper" hidden>
   <h2>Kettenwerk</h2>
   <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
   <p id="mst"></p>
   <button id="mpr" class="sw" role="switch" aria-checked="true"><span>Auftrag bevorzugen<small>Gesuchte Ware wird zuerst geliefert und verladen</small></span><i></i></button>
+  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button></div>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
 <div id="toast" class="paper"></div>
@@ -417,6 +425,46 @@ function link(s, A, B, only = 0, near = -1) {
   dropTrees(s, t => r.cells.includes(t)); s.stumps = s.stumps.filter(q => !r.cells.includes(q.c));
   return r;
 }
+// Entfernte Bänder in dieser Reihenfolge neu verlegen; Ware, die unterwegs war, kommt direkt beim Abnehmer an
+function relay(c, lost) {
+  const routes = [];
+  for (const r of lost) {
+    const B = byId(c, r.to), n = link(c, byId(c, r.from), B);
+    if (!n) return null;
+    routes.push(n);
+    for (const it of r.items) if (TYPES[B.type].sink) c.stock[it.k]++; else B.inb[it.k] = (B.inb[it.k] || 0) + 1;
+  }
+  return routes;
+}
+// Bänder optimieren: alle Bänder eines Gebäudes (id) oder der ganzen Insel (id = 0) in vielen Reihenfolgen neu verlegen, beste behalten.
+// Ergebnis null (nichts zu verbessern) oder {s, cost, routes, lost, before, after} mit Feldern und Brücken.
+function measure(rs) {
+  let cells = 0, bridges = 0, turns = 0;
+  for (const r of rs) { const d = routeDirs(r); cells += r.cells.length; bridges += r.over.filter((v, k) => v && !r.over[k - 1]).length; for (let k = 1; k < d.length; k++) if (d[k] !== d[k - 1]) turns++; }
+  return { cells, bridges, turns, score: cells + bridges * 3 + turns * 0.4 };
+}
+function optimize(s, id = 0, tries = 40) {
+  const base = load(save(s)), old = base.routes.slice();
+  for (const r of old.filter(r => !id || r.from === id || r.to === id)) removeRoute(base, r.id);
+  const lost = old.filter(r => !base.routes.includes(r)), n = lost.length;
+  if (!n) return null;
+  const before = measure(lost), txt = save(base), len = r => { const a = center(byId(base, r.from)), b = center(byId(base, r.to)); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); };
+  let best = null, bs = before.score - 0.01, order = lost.slice(), seed = 7;
+  const rnd = k => (seed = (seed * 16807) % 2147483647) % k;
+  const run = list => {
+    const c = load(txt); c.money += 1e9;
+    const routes = relay(c, list); if (!routes) return;
+    c.money -= 1e9;
+    if (c.money < 0) return;
+    const after = measure(routes), score = after.score + (base.trees.length - c.trees.length) * 2;
+    if (score < bs) { bs = score; order = list; best = { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id), before, after }; }
+  };
+  const starts = [lost, lost.slice().sort((a, b) => len(a) - len(b)), lost.slice().sort((a, b) => len(b) - len(a)), lost.slice().sort((a, b) => a.to - b.to || len(b) - len(a)), lost.slice().sort((a, b) => a.to - b.to || len(a) - len(b))];
+  starts.forEach(run);
+  // Danach die bisher beste Reihenfolge schrittweise abwandeln
+  if (n > 1) for (let k = 0; k < tries; k++) { const l = order.slice(), [x] = l.splice(rnd(n), 1); l.splice(rnd(n), 0, x); run(l); }
+  return best;
+}
 // Gebäude versetzen: Probelauf auf einer Kopie. Ergebnis {err} oder {s: neuer Zustand, cost, routes: neu verlegte Bänder}
 function tryMove(s, id, x, y) {
   const c = load(save(s)), b = byId(c, id), at = c.buildings.indexOf(b), T = TYPES[b.type], old = c.routes.slice();
@@ -430,14 +478,8 @@ function tryMove(s, id, x, y) {
   b.x = x; b.y = y; c.buildings.splice(at, 0, b);
   const inside = t => t % N >= x && t % N < x + T.w && Math.floor(t / N) >= y && Math.floor(t / N) < y + T.h;
   dropTrees(c, inside); c.stumps = c.stumps.filter(q => !inside(q.c));
-  const routes = [];
-  for (const r of lost) {
-    const B = byId(c, r.to), n = link(c, byId(c, r.from), B);
-    if (!n) return { err: 'Hier findet ein Band keinen Weg' };
-    routes.push(n);
-    // Ware, die unterwegs war, kommt direkt beim Abnehmer an
-    for (const it of r.items) if (TYPES[B.type].sink) c.stock[it.k]++; else B.inb[it.k] = (B.inb[it.k] || 0) + 1;
-  }
+  const routes = relay(c, lost);
+  if (!routes) return { err: 'Hier findet ein Band keinen Weg' };
   c.money -= 1e9;
   if (c.money < 0) return { err: 'Zu wenig Münzen für die längeren Bänder' };
   return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id) };
@@ -962,7 +1004,8 @@ const joinKey = r => S.routes.filter(q => q.into === r.id).map(q => q.at + ':' +
 function beltGeo(r, ghostly = false) {
   const L = routeLen(r), n = Math.ceil(L * 8), SP = [];
   for (let i = 0; i <= n; i++) { const d = i / n * L, [x, z, h, tx, tz] = routePoint(r, d), l = Math.hypot(tx, tz) || 1; SP.push({ d, x, z, h, sx: -tz / l, sz: tx / l }); }
-  if (r.into && !ghostly) SP.length = Math.max(3, n - 1);              // endet am Rand des Hauptbandes
+  if (!r.into || !ghostly) SP.length = n - 1;                          // endet kurz hinter der Gebäudekante bzw. am Rand des Hauptbandes
+  SP.splice(0, 2);                                                     // beginnt kurz vor der Gebäudekante
   const m = SP.length - 1, open = ghostly ? [] : S.routes.filter(q => q.into === r.id).map(q => { const D = DIRS[stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)], s = routePoint(r, q.at), side = -(-s[4] * D[0] + s[3] * D[1]); return { at: q.at, side: Math.sign(side) }; });
   const P = (s, o, y) => [s.x + s.sx * o, y + s.h, s.z + s.sz * o];
   const strip = (prof, color, rs) => {
@@ -1094,12 +1137,12 @@ let dockKey = '';
 function dockUi() {
   const order = ['forst', 'saege', 'werkstatt', 'baum', 'foerster', 'beet'];
   const st = order.map(t => { const T = TYPES[t], zu = T.unlock && !S.unlocked.includes(T.unlock), p = price(S, t); return { t, zu, p, arm: S.money < p }; });
-  const key = JSON.stringify(st); if (key === dockKey) return; dockKey = key;
+  const key = JSON.stringify(st) + S.fleet.length; if (key === dockKey) return; dockKey = key;
   const pos = $('dock').scrollLeft;
-  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu ? '12 Bretter' : coin(q.p)}</em></button>`).join('');
+  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu ? '12 Bretter' : coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} von ${Object.keys(FLEET).length}</em></button>`, h] : [h]).join('');
   $('dock').scrollLeft = pos;
 }
-$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; const t = c.dataset.t; if (TYPES[t].unlock && !S.unlocked.includes(TYPES[t].unlock)) { hint('Verkaufe zuerst 12 Bretter', false, 2500); return; } startPlace(t); });
+$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (TYPES[t].unlock && !S.unlocked.includes(TYPES[t].unlock)) { hint('Verkaufe zuerst 12 Bretter', false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -1116,7 +1159,7 @@ $('turn').addEventListener('click', () => { rot++; });
 
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
-function sheets(which) { setRings([]); for (const s of ['place', 'info', 'men']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
+function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
@@ -1154,11 +1197,33 @@ function moveGhost(x, y) {
   if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
   placeUi();
 }
+// ---- Bänder optimieren ----
+let opt = null;
+function endOpt() { if (!opt) return; for (const id of opt.r.lost) { const g = belts.get(id); if (g) g.visible = true; } opt = null; clearMoveBelts(); shadowDirty = 2; }
+function startOpt(id) {
+  hint('Suche bessere Wege …');
+  setTimeout(() => {                                     // erst den Hinweis zeigen, dann rechnen
+    const r = optimize(S, id); hint('');
+    if (!r) { hint(id ? 'Diese Bänder liegen schon optimal' : 'Alle Bänder liegen schon optimal', false, 2500); return; }
+    closeInfo(); sheets('opt'); opt = { id, r };
+    for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; }
+    showBelts(r.routes); shadowDirty = 2;
+    const a = r.before, b = r.after, l = [b.cells !== a.cells ? b.cells + ' statt ' + a.cells + ' Felder' : a.cells + ' Felder', b.bridges !== a.bridges ? b.bridges + ' statt ' + a.bridges + (a.bridges === 1 ? ' Brücke' : ' Brücken') : '', b.turns !== a.turns ? b.turns + ' statt ' + a.turns + ' Kurven' : ''].filter(Boolean);
+    $('op').textContent = l.join(', '); $('ook').innerHTML = 'Umbauen' + (r.cost < 0 ? ' +' + coin(-r.cost) : r.cost > 0 ? ' ' + coin(r.cost) : '');
+  }, 40);
+}
+$('ono').addEventListener('click', () => sheets(null));
+$('ook').addEventListener('click', () => { if (!opt) return; const r = optimize(S, opt.id); sheets(null); if (!r) return; const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint('Bänder neu verlegt', false, 2000); });
+$('iop').addEventListener('click', () => { if (sel) startOpt(sel.id); });
+$('mop').addEventListener('click', () => { sheets(null); startOpt(0); });
 const moveBelts = [];
 function clearMoveBelts() { moveBelts.splice(0).forEach(o => { scene.remove(o); o.geometry.dispose(); }); }
 function planMove() {
   clearMoveBelts(); placing.at = T; const r = placing.plan = tryMove(S, placing.move, placing.x, placing.y);
-  for (const q of r.routes || []) { const o = new THREE.Mesh(beltGeo(q, true)[0], moveMat); o.position.y = .05; o.renderOrder = 4; scene.add(o); moveBelts.push(o); }
+  showBelts(r.routes || []);
+}
+function showBelts(list) {
+  clearMoveBelts(); for (const q of list) { const o = new THREE.Mesh(beltGeo(q, true)[0], moveMat); o.position.y = .05; o.renderOrder = 4; scene.add(o); moveBelts.push(o); }
 }
 const moveMat = flat('#5dff4a', .75);
 function placeUi() {
@@ -1206,8 +1271,8 @@ function infoUi() {
     rm = T.fixed ? '' : 'Abreißen';
   } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband'; im = TYPES[A.type].out; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
-  const key = t + x + f + rm; if (key === infoKey) return; infoKey = key;
-  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm;
+  const key = t + x + f + rm + S.routes.length; if (key === infoKey) return; infoKey = key;
+  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
 $('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Ziele erreicht: ${S.goal}`; });
 const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); };
@@ -1231,7 +1296,7 @@ canvas.addEventListener('pointerdown', e => {
   const b = hitBuilding(e.clientX, e.clientY); if (b && !TYPES[b.type].deco && !TYPES[b.type].plant) { mode = 'belt'; start.b = b; }
 });
 function beltMove(x, y) {
-  if (!drag) { closeInfo(); if (!$('men').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
+  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
     let i = 0; for (const b of S.buildings) if ((canLink(S, drag.A, b) || canLink(S, b, drag.A)) && i < targetRings.length) { const [cx, cz] = center(b), m = targetRings[i++]; m.position.set(cx, .06, cz); m.scale.setScalar(b.type === 'markt' ? 1.45 : 1); m.visible = true; } }
   const A = drag.A, g = ground(x, y), c = cellOf(g); let only = 0, B = hitBuilding(x, y, 0, b => b !== A && !TYPES[b.type].deco);
   if (!B && c >= 0) {                                    // Finger liegt auf einem Band: dort einmünden
@@ -1275,7 +1340,7 @@ function tap(x, y) {
   const o = c >= 0 ? occupancy(S)[c] : null;
   if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
   if (o && o.tree) { openInfo({ tree: c }, null); return; }
-  closeInfo(); if (!$('men').hidden) sheets(null);
+  closeInfo(); if (!$('men').hidden || !$('opt').hidden) sheets(null);
 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); grab = ground(e.clientX, e.clientY); half = clampZoom(half * Math.exp(e.deltaY * .0012)); updateCamera(); panTo(e.clientX, e.clientY); }, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -1328,7 +1393,7 @@ function update(dt) {
   puffs.forEach((p, i) => { const q = p.t; dummy.position.set(p.x + q * .55 + Math.sin(q * 5 + p.w * 6) * .06, p.y + q * 1.25, p.z - q * .2); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(p.s * (.5 + q * 1.5) * (q > .7 ? (1 - q) / .3 : 1)); dummy.updateMatrix(); smokeM.setMatrixAt(i, dummy.matrix); }); smokeM.count = puffs.length; smokeM.instanceMatrix.needsUpdate = true;
   // Waren auf Bändern und im Hof
   count1.holz = count1.brett = count1.moebel = 0;
-  for (const r of S.routes) if (!placing || !placing.hide.has(r.id)) for (const it of r.items) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
+  for (const r of S.routes) if (!(placing && placing.hide.has(r.id)) && !(opt && opt.r.lost.includes(r.id))) for (const it of r.items) if (it.d > .2) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
   const stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
