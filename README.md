@@ -16,6 +16,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Förderbänder bleiben feste Direktverbindungen. Ist dafür kein Platz, entsteht eine Straße; Bänder führen als Brücke darüber
 - Straßen lassen sich zu Pflaster und Asphalt ausbauen: Karren fahren schneller und laden mehr. Leere Karren nehmen Rückfracht mit
 - Übersicht (auf die Münzen tippen): Mengen je Ware, Engpässe mit Sprung zum Gebäude, Auslastung, Einnahmen, Verkehrskarte
+- Glas und Keramik: Tongrube → Töpferei (Geschirr), Sandgrube am Strand → Glashütte → Fensterbau
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
