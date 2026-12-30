@@ -8,7 +8,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Ein Band auf ein anderes Band ziehen: beide laufen zusammen. Führt schon ein Band zum selben Ziel, mündet das neue von selbst ein
 - Bäume werden gefällt und sind nach 10 Holz weg: Setzlinge pflanzen (tippen oder ziehen) oder eine Försterei bauen
 - Verkaufshof antippen: Lieferwagen, Sattelzug und Luftschiff kaufen
-- Gebäude oder Band antippen: ansehen oder abreißen (volle Erstattung)
+- Gebäude oder Band antippen: ansehen, verschieben (die Bänder kommen mit) oder abreißen (volle Erstattung)
 - Ein Finger verschiebt, zwei Finger zoomen, der runde Knopf dreht die Ansicht
 
 Der Spielstand liegt im Browser des Geräts.

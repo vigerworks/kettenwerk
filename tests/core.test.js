@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,GOALS,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,GOALS,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -93,6 +93,18 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   ok(d[1] > 0.05, 'Fahrzeuge fahren nie ineinander (kleinste Lücke ' + d[1].toFixed(2) + ')');
   const s = C.newState(); ok(!C.buyVehicle(s, 'sattel') && !C.buyVehicle(s, 'lkw'), 'Kein Kauf ohne Geld oder doppelt');
   let j = 0; for (let q = 0; q < C.LOOP; q += .05) { const x = C.roadAt(q), y = C.roadAt(q + .05); j = Math.max(j, Math.hypot(x[0] - y[0], x[1] - y[1])); } ok(j < .06, 'Rundstrecke ist lückenlos');
+}
+{ // Gebäude versetzen
+  const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 13), C.idx(6, 14), C.idx(6, 18), C.idx(5, 18)];
+  const f1 = C.build(s, 'forst', 8, 13), f2 = C.build(s, 'forst', 8, 17), g = C.build(s, 'saege', 12, 16); C.link(s, f1, g); C.link(s, f2, g); C.link(s, g, m); run(s, 30);
+  const goods = q => q.routes.reduce((a, r) => a + r.items.length, 0) + q.buildings.reduce((a, b) => a + b.out + (b.type === 'saege' && b.busy ? 1 : 0) + Object.values(b.inb).reduce((x, y) => x + y, 0), 0) + q.stock.holz + q.stock.brett;
+  const before = C.save(s), r = C.tryMove(s, g.id, 13, 19), paid = q => q.routes.reduce((a, x) => a + x.paid, 0);
+  ok(r.s && r.s.routes.length === 3 && C.byId(r.s, g.id).x === 13, 'Sägewerk versetzt, alle drei Bänder neu verlegt');
+  ok(C.save(s) === before, 'Der Probelauf ändert den Spielstand nicht'); ok(goods(r.s) === goods(s), 'Keine Ware geht verloren (' + goods(s) + ')');
+  ok(r.cost === paid(r.s) - paid(s) && r.s.money === s.money - r.cost, 'Bezahlt wird nur der Unterschied der Bandlänge: ' + r.cost);
+  const n = r.s.sold.brett; run(r.s, 60); ok(r.s.sold.brett > n, 'Die Kette läuft am neuen Platz weiter');
+  ok(C.tryMove(s, g.id, 13, 16).s, 'Ein Feld weiter, über den eigenen alten Platz'); ok(C.tryMove(s, g.id, 13, 10).err && C.tryMove(s, g.id, 0, 0).err && C.tryMove(s, m.id, 10, 15).err, 'Belegt, Wasser und Verkaufshof werden abgelehnt');
+  ok(C.tryMove(s, f1.id, 20, 18).err === 'Zu weit weg vom Wald', 'Holzfäller braucht auch dort Wald'); s.money = 0; ok(C.tryMove(s, g.id, 20, 18).err && C.tryMove(s, g.id, 12, 15).s, 'Ohne Geld geht nur, was keine längeren Bänder braucht');
 }
 { // Alter Spielstand
   const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet']) delete o[k]; o.truck = { phase: 'fahrt' }; o.goal = 9; const s = C.load(JSON.stringify(o)); run(s, 5);

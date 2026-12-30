@@ -51,6 +51,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sheet p{margin:4px 0 0;font-size:15px;font-weight:500;color:var(--soft)}
 .sheet .hd{display:flex;gap:10px;align-items:center}
 .sheet .hd img{width:76px;height:60px;object-fit:contain;flex:none}
+.x{flex:none;align-self:flex-start;width:44px;height:44px;margin:-6px -8px 0 0;display:grid;place-items:center}.x svg{width:24px;height:24px;fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round}
 .row{display:flex;gap:10px;margin-top:12px}
 .btn{flex:1;min-height:48px;border-radius:14px;color:#fff;font-weight:700;font-size:17px;background:var(--go);box-shadow:0 4px 0 var(--god);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--god)}
@@ -103,14 +104,14 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="row"><button class="btn alt" id="pno">Fertig</button><button class="btn" id="pok"></button></div>
 </div>
 <div id="info" class="sheet paper" hidden>
-  <div class="hd"><img id="ii" alt=""><div><h2 id="in"></h2><p id="it"></p></div></div>
+  <div class="hd"><img id="ii" alt=""><div style="flex:1"><h2 id="in"></h2><p id="it"></p></div><button class="x" id="ino" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow" id="if"></div>
   <div class="bar" id="ibw"><i id="ib"></i></div>
-  <div class="row"><button class="btn alt" id="ino">Schließen</button><button class="btn rot" id="irm"></button></div>
+  <div class="row" id="irow"><button class="btn" id="imv">Verschieben</button><button class="btn rot" id="irm"></button></div>
 </div>
 <div id="men" class="sheet paper" hidden>
   <h2>Kettenwerk</h2>
-  <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen oder abzureißen. Du bekommst dabei immer alles zurück.</p>
+  <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
   <p id="mst"></p>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
@@ -393,6 +394,31 @@ function link(s, A, B, only = 0, near = -1) {
   s.routes.push(r);
   dropTrees(s, t => r.cells.includes(t)); s.stumps = s.stumps.filter(q => !r.cells.includes(q.c));
   return r;
+}
+// Gebäude versetzen: Probelauf auf einer Kopie. Ergebnis {err} oder {s: neuer Zustand, cost, routes: neu verlegte Bänder}
+function tryMove(s, id, x, y) {
+  const c = load(save(s)), b = byId(c, id), at = c.buildings.indexOf(b), T = TYPES[b.type], old = c.routes.slice();
+  if (T.fixed) return { err: 'Der Verkaufshof bleibt an der Straße' };
+  c.money += 1e9;                                       // Kosten erst am Ende gegen das echte Geld prüfen
+  for (const r of old.filter(r => r.from === id || r.to === id)) removeRoute(c, r.id);
+  const lost = old.filter(r => !c.routes.includes(r));  // samt Zubringern
+  c.buildings.splice(at, 1);
+  const err = canPlace(c, b.type, x, y);
+  if (err) return { err };
+  b.x = x; b.y = y; c.buildings.splice(at, 0, b);
+  const inside = t => t % N >= x && t % N < x + T.w && Math.floor(t / N) >= y && Math.floor(t / N) < y + T.h;
+  dropTrees(c, inside); c.stumps = c.stumps.filter(q => !inside(q.c));
+  const routes = [];
+  for (const r of lost) {
+    const B = byId(c, r.to), n = link(c, byId(c, r.from), B);
+    if (!n) return { err: 'Hier findet ein Band keinen Weg' };
+    routes.push(n);
+    // Ware, die unterwegs war, kommt direkt beim Abnehmer an
+    for (const it of r.items) if (TYPES[B.type].sink) c.stock[it.k]++; else B.inb[it.k] = (B.inb[it.k] || 0) + 1;
+  }
+  c.money -= 1e9;
+  if (c.money < 0) return { err: 'Zu wenig Münzen für die längeren Bänder' };
+  return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id) };
 }
 const routeLen = r => r.cells.length + 1;
 // Punkt auf dem Band: d = Weg in Feldern. Kurven sind Viertelkreise. Ergebnis [x, z, Höhe, tx, tz]
@@ -962,6 +988,7 @@ function sync() {
   const live = new Set(S.buildings.map(b => b.id));
   for (const [id, v] of views) if (!live.has(id)) { scene.remove(v.g); views.delete(id); if (v.bub) v.bub.remove(); }
   for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](), [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '' }); }
+  for (const b of S.buildings) { const [x, z] = center(b), g = views.get(b.id).g; g.position.set(x, 0, z); g.visible = true; }
   const lr = new Set(S.routes.map(r => r.id));
   for (const [id, m] of belts) if (!lr.has(id) || m.userData.key !== joinKey(S.routes.find(r => r.id === id))) { scene.remove(m); m.children.forEach(c => c.geometry.dispose()); belts.delete(id); }
   for (const r of S.routes) if (!belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTop), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
@@ -1059,12 +1086,18 @@ $('turn').addEventListener('click', () => { rot++; });
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
 function sheets(which) { for (const s of ['place', 'info', 'men']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
-function startPlace(type) {
+const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
+function startPlace(type, move = null) {
   closeInfo(); stopPlace();
-  placing = { type, x: 0, y: 0 };
+  placing = { type, x: 0, y: 0, move: move && move.id, hide: new Set() };
   ghost = MODELS[type](); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; } }); scene.add(ghost);
-  gridLines.visible = true; pad.visible = true; forestRing.visible = !!(TYPES[type].forest || TYPES[type].plant); const paint = !!TYPES[type].deco; ghost.visible = pad.visible = !paint; $('pok').hidden = paint; if (type === 'baum' || type === 'foerster') forestRings(true);
-  $('pi').src = thumbs[type]; $('pn').textContent = TYPES[type].name; $('pno').textContent = TYPES[type].deco ? 'Fertig' : 'Abbrechen'; sheets('place');
+  gridLines.visible = true; pad.visible = true; forestRing.visible = !!(TYPES[type].forest || TYPES[type].plant); const paint = isPaint(); ghost.visible = pad.visible = !paint; $('pok').hidden = paint; if (type === 'baum' || type === 'foerster') forestRings(true);
+  $('pi').src = thumbs[type]; $('pn').textContent = TYPES[type].name; $('pno').textContent = paint ? 'Fertig' : 'Abbrechen'; sheets('place');
+  if (move) {                                            // Versetzen: Original und seine Bänder ausblenden, Vorschau zeigen
+    placing.ox = move.x; placing.oy = move.y; views.get(move.id).g.visible = false; shadowDirty = 2;
+    const r = tryMove(S, move.id, move.x, move.y); for (const id of r.lost || S.routes.filter(q => q.from === move.id || q.to === move.id).map(q => q.id)) { placing.hide.add(id); const g = belts.get(id); if (g) g.visible = false; }
+    moveGhost(move.x, move.y); return;
+  }
   // Startplatz: nächster freier Platz zur Bildmitte, beim Holzfäller mit gutem Wald
   const p = ground(W / 2, H * .45); let b = null, bd = 1e9; const T = TYPES[type], rich = { ...S, money: 1e9 };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.hypot(x + T.w / 2 - N / 2 - p.x, y + T.h / 2 - N / 2 - p.z); if (d > bd + 14 || d >= bd && !T.forest) continue; if (canPlace(rich, type, x, y)) continue; const c = d + (T.forest ? (1 - forestAt(S, type, x, y)) * 14 : 0); if (c < bd) { bd = c; b = [x, y]; } }
@@ -1082,18 +1115,30 @@ function paintAt(x, y, say) {
 }
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
-  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); placeUi();
+  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); if (placing.move) planMove(); placeUi();
 }
+const moveBelts = [];
+function clearMoveBelts() { moveBelts.splice(0).forEach(o => { scene.remove(o); o.geometry.dispose(); }); }
+function planMove() {
+  clearMoveBelts(); placing.at = T; const r = placing.plan = tryMove(S, placing.move, placing.x, placing.y);
+  for (const q of r.routes || []) { const o = new THREE.Mesh(beltGeo(q, true)[0], moveMat); o.position.y = .05; o.renderOrder = 4; scene.add(o); moveBelts.push(o); }
+}
+const moveMat = flat('#5dff4a', .75);
 function placeUi() {
-  if (!placing) return; const t = placing.type, T = TYPES[t], no = canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
-  pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no;
-  const txt = no || (T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
-  if (T.deco) { const x = T.text; if ($('pt').textContent !== x) $('pt').textContent = x; $('pn').innerHTML = T.name + ' ' + coin(price(S, t)); return; }
-  const h = 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
+  if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
+  pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no || !!home;
+  const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : mv ? 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
+  if (isPaint()) { const x = T.text; if ($('pt').textContent !== x) $('pt').textContent = x; $('pn').innerHTML = T.name + ' ' + coin(price(S, t)); return; }
+  const q = mv && placing.plan.cost || 0, h = mv ? 'Verschieben' + (q > 0 ? ' ' + coin(q) : q < 0 ? ' +' + coin(-q) : '') : 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
 }
-function stopPlace() { if (!placing) return; forestRings(false); scene.remove(ghost); ghost = null; placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
+function stopPlace() { if (!placing) return; forestRings(false); scene.remove(ghost); ghost = null; clearMoveBelts(); if (placing.move) { const v = views.get(placing.move); if (v) v.g.visible = true; for (const id of placing.hide) { const g = belts.get(id); if (g) g.visible = true; } shadowDirty = 2; } placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
 $('pno').addEventListener('click', stopPlace);
 $('pok').addEventListener('click', () => {
+  if (placing && placing.move) {
+    const id = placing.move, r = tryMove(S, id, placing.x, placing.y); if (r.err) { planMove(); placeUi(); return; }
+    stopPlace(); const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); pops.push({ id, t: 0 });
+    hint(r.cost > 0 ? 'Verschoben, Bänder ' + coin(r.cost) : r.cost < 0 ? 'Verschoben, ' + coin(-r.cost) + ' zurück' : 'Verschoben', false, 2200); return;
+  }
   if (!placing) return; const t = placing.type, b = build(S, t, placing.x, placing.y); if (!b) { placeUi(); return; }
   sync(); persist(); if (b.id) pops.push({ id: b.id, t: 0 });
   { stopPlace(); if (S.routes.length < 3) hint('Ziehe vom Gebäude zum Ziel, um ein Band zu legen', false, 5000); }
@@ -1104,6 +1149,7 @@ let infoKey = '';
 function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi(); }
 function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo);
+$('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); });
 $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
 $('if').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
@@ -1122,7 +1168,7 @@ function infoUi() {
   } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband'; im = TYPES[A.type].out; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
   const key = t + x + f + rm; if (key === infoKey) return; infoKey = key;
-  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm;
+  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm;
 }
 $('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Ziele erreicht: ${S.goal}`; });
 $('mno').addEventListener('click', () => sheets(null));
@@ -1139,7 +1185,7 @@ canvas.addEventListener('pointerdown', e => {
   if (ptr.size === 2) { if (drag) endDrag(); mode = 'pinch'; const p = pinchInfo(); pinch = p[0]; grab = ground(p[1], p[2]); return; }
   if (ptr.size > 2) return;
   start = { x: e.clientX, y: e.clientY, moved: false }; grab = ground(e.clientX, e.clientY); mode = 'pan';
-  if (placing && TYPES[placing.type].deco) { mode = 'paint'; placing.last = -1; return; }
+  if (isPaint()) { mode = 'paint'; placing.last = -1; return; }
   if (placing) { const T = TYPES[placing.type], cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; if (Math.hypot(grab.x - cx + .3, grab.z - cz + .3) < 1.9) { mode = 'ghost'; start.dx = grab.x - placing.x; start.dz = grab.z - placing.y; } return; }
   const b = hitBuilding(e.clientX, e.clientY); if (b && !TYPES[b.type].deco && !TYPES[b.type].plant) { mode = 'belt'; start.b = b; }
 });
@@ -1182,7 +1228,7 @@ function up(e) {
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 function tap(x, y) {
   const g = ground(x, y), c = cellOf(g);
-  if (placing && TYPES[placing.type].deco) { paintAt(x, y, true); return; }
+  if (isPaint()) { paintAt(x, y, true); return; }
   if (placing) { const T = TYPES[placing.type]; moveGhost(Math.round(g.x + N / 2 - T.w / 2), Math.round(g.z + N / 2 - T.h / 2)); return; }
   const b = hitBuilding(x, y); if (b) { openInfo(b, null); return; }
   const o = c >= 0 ? occupancy(S)[c] : null;
@@ -1232,7 +1278,7 @@ function update(dt) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
     if (u.anim) u.anim(T + b.id, b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p);
     if (u.smoke && b.busy) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
-    bubble(b, v);
+    if (placing && placing.move === b.id) { if (v.bub) { v.bub.remove(); v.bub = null; v.st = ''; } } else bubble(b, v);
   }
   for (let i = pops.length; i--;) { const p = pops[i], v = views.get(p.id); p.t += dt * 2.4; if (p.c !== undefined) { if (p.t >= 1) pops.splice(i, 1); continue; } if (!v || p.t >= 1) { if (v) v.g.scale.setScalar(1); pops.splice(i, 1); shadowDirty = 2; continue; } const q = p.t, s = 1 + Math.sin(q * 9) * .22 * (1 - q); v.g.scale.set(2 - s, s * Math.min(1, q * 5), 2 - s); }
   for (let i = falling.length; i--;) { const f = falling[i]; f.t += dt; const a = Math.min(1, f.t / .9); f.m.quaternion.setFromAxisAngle(f.ax, -a * a * 1.5).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f.r)); if (f.t > 1.2) { f.m.scale.multiplyScalar(Math.max(.01, 1 - dt * 6)); if (f.t > 1.8) { scene.remove(f.m); falling.splice(i, 1); } } }
@@ -1241,7 +1287,7 @@ function update(dt) {
   puffs.forEach((p, i) => { const q = p.t; dummy.position.set(p.x + q * .55 + Math.sin(q * 5 + p.w * 6) * .06, p.y + q * 1.25, p.z - q * .2); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(p.s * (.5 + q * 1.5) * (q > .7 ? (1 - q) / .3 : 1)); dummy.updateMatrix(); smokeM.setMatrixAt(i, dummy.matrix); }); smokeM.count = puffs.length; smokeM.instanceMatrix.needsUpdate = true;
   // Waren auf Bändern und im Hof
   count1.holz = count1.brett = count1.moebel = 0;
-  for (const r of S.routes) for (const it of r.items) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
+  for (const r of S.routes) if (!placing || !placing.hide.has(r.id)) for (const it of r.items) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
   const stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
@@ -1254,7 +1300,7 @@ function update(dt) {
   beltTex.offset.x = -(T * BELT_SPEED * 1.5) % 1;
   water.material.uniforms.t.value = T; const a = T * .035 + 1.1; boat.position.set(Math.cos(a) * 18.5, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 17 + 2); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
   boat.visible = boat.position.z > -8.5 || Math.abs(boat.position.x) > 11;
-  hud(dt); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) placeUi(); infoUi();
+  hud(dt); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
   if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }
   renderer.render(scene, camera);
