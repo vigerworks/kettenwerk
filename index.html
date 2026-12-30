@@ -39,6 +39,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #goal.zu p{display:none}
 .bar{height:12px;border-radius:8px;background:#e5cfa4;overflow:hidden;margin-top:7px;position:relative}
 .bar i{display:block;height:100%;background:linear-gradient(#7fd35f,#4fa83a);border-radius:8px;width:0}
+#zoom{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(204px + env(safe-area-inset-top));width:46px;border-radius:23px;display:flex;flex-direction:column;align-items:center}
+#zoom button{width:40px;height:40px;display:grid;place-items:center}#zoom svg{width:22px;height:22px;fill:none;stroke:var(--woodd);stroke-width:3.2;stroke-linecap:round}
+#zt{position:relative;width:40px;height:clamp(70px,20vh,150px);touch-action:none;cursor:pointer}
+#zt i{position:absolute;left:16px;top:0;bottom:0;width:8px;border-radius:4px;background:#e5cfa4}
+#zt b{position:absolute;left:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--go);border:3px solid #fff;box-shadow:0 2px 4px #0005}
+#zt:focus-visible{outline:3px solid #fff;border-radius:10px}
+@media(min-width:460px){#zoom{top:calc(64px + env(safe-area-inset-top))}}
 #dock{position:fixed;left:0;right:0;bottom:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
 #dock::-webkit-scrollbar{display:none}
 .card{flex:none;width:92px;padding:3px 2px 5px;border-radius:14px;background:var(--paper);border:3px solid #e2b878;text-align:center;box-shadow:0 3px 0 #0004;touch-action:pan-x}
@@ -102,6 +109,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
 <button id="goal" class="paper"><img id="gi" alt="" hidden><b id="gt"></b><span class="rw" id="gr"></span><p id="gp"></p><div class="bar"><i id="gb"></i></div></button>
+<div id="zoom" class="paper">
+  <button id="zin" aria-label="Näher heran"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div id="zt" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+  <button id="zout" aria-label="Weiter weg"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+</div>
 <div id="hint" hidden></div>
 <div id="dock"></div>
 <div id="place" class="sheet paper" hidden>
@@ -1108,7 +1120,8 @@ const look = new THREE.Vector3(.4, 0, -1);
 function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setSize(W, H, false); }
 window.addEventListener('resize', resize); resize();
 half = Math.min(15, Math.max(6.5, W < H ? 6.3 * H / W : 8.2));
-const clampZoom = v => Math.min(Math.max(24, 13 * H / W), Math.max(3.2, v));
+const zoomMin = 3.2, zoomMax = () => Math.max(24, 13 * H / W);
+const clampZoom = v => Math.min(zoomMax(), Math.max(zoomMin, v));
 half = clampZoom(half);
 function updateCamera() {
   look.x = Math.max(-13, Math.min(13, look.x)); look.z = Math.max(-28, Math.min(13, look.z)); look.y = 0;
@@ -1155,6 +1168,19 @@ function hud(dt) {
   if (key !== goalKey) { goalKey = key; $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gi').hidden = !g.item; if (g.item) $('gi').src = thumbs[g.item]; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; }
 }
 $('goal').addEventListener('click', () => $('goal').classList.toggle('zu'));
+// Zoom-Schieber: oben nah, unten weit; gleichmäßiges Gefühl durch logarithmische Teilung
+const zoomPos = () => Math.log(half / zoomMin) / Math.log(zoomMax() / zoomMin), setZoomPos = q => { half = clampZoom(zoomMin * Math.pow(zoomMax() / zoomMin, Math.min(1, Math.max(0, q)))); };
+let zoomShown = -1;
+function zoomUi() { const q = Math.min(1, Math.max(0, zoomPos())); if (Math.abs(q - zoomShown) < .002) return; zoomShown = q; $('zt').lastElementChild.style.top = 14 + q * ($('zt').clientHeight - 28) + 'px'; $('zt').setAttribute('aria-valuenow', Math.round((1 - q) * 100)); }
+{
+  const z = $('zt'); let on = false; const at = e => { const r = z.getBoundingClientRect(); setZoomPos((e.clientY - r.top - 14) / (r.height - 28)); };
+  z.addEventListener('pointerdown', e => { on = true; try { z.setPointerCapture(e.pointerId); } catch { /* egal */ } at(e); });
+  z.addEventListener('pointermove', e => { if (on) at(e); });
+  for (const t of ['pointerup', 'pointercancel']) z.addEventListener(t, () => { on = false; });
+  z.addEventListener('keydown', e => { const d = { ArrowUp: -.05, ArrowDown: .05 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); setZoomPos(zoomPos() + d); } });
+  $('zin').addEventListener('click', () => setZoomPos(zoomPos() - .12)); $('zout').addEventListener('click', () => setZoomPos(zoomPos() + .12));
+  window.addEventListener('resize', () => { zoomShown = -1; });
+}
 $('turn').addEventListener('click', () => { rot++; });
 
 // ---- Bauen ----
@@ -1406,7 +1432,7 @@ function update(dt) {
   beltTex.offset.x = -(T * BELT_SPEED * 1.5) % 1;
   water.material.uniforms.t.value = T; const a = T * .035 + 1.1; boat.position.set(Math.cos(a) * 18.5, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 17 + 2); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
   boat.visible = boat.position.z > -8.5 || Math.abs(boat.position.x) > 11;
-  hud(dt); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
+  hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
   if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }
   renderer.render(scene, camera);

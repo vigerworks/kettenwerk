@@ -11,7 +11,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - „Bänder optimieren“ im Gebäudefenster oder für die ganze Insel im Menü: verlegt Bänder kürzer und mit weniger Brücken
 - Gebäude oder Band antippen: ansehen, verschieben (die Bänder kommen mit) oder abreißen (volle Erstattung)
 - Hersteller mit mehreren Abnehmern beliefern zuerst den, der dem aktuellen Auftrag hilft (im Menü abschaltbar)
-- Ein Finger verschiebt, zwei Finger zoomen, der runde Knopf dreht die Ansicht
+- Ein Finger verschiebt, zwei Finger oder der Schieber rechts zoomen, der runde Knopf dreht die Ansicht
 
 Der Spielstand liegt im Browser des Geräts.
 
