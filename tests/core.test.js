@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,GOALS,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -114,6 +114,17 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   ok(Math.abs(n(f1) - n(f2)) <= 2 && n(f1) >= 10 && s.trees.length < 28, 'Verteilt gleichmäßig und hört dann auf: ' + n(f1) + ' und ' + n(f2) + ' Bäume');
   C.link(s, f1, m); C.link(s, f2, m); run(s, 600); const a = s.sold.holz; run(s, 600); ok(s.sold.holz - a > 350, 'Eine Försterei versorgt zwei Holzfäller dauerhaft: ' + (s.sold.holz - a) + ' Holz, rund 480 bei vollem Tempo, in 600 s');
   C.removeBuilding(s, f1.id); C.removeBuilding(s, f2.id); const k = s.trees.length; run(s, 100); ok(C.status(s, w) === 'keinholzer' && s.trees.length <= k, 'Ohne Holzfäller in Reichweite pflanzt sie nicht und meldet es');
+}
+{ // Vorrang für den Auftrag
+  const make = (item, prio) => { const s = rich(), m = s.buildings[0]; s.trees = []; for (let y = 12; y < 22; y++) s.trees.push(C.idx(5, y), C.idx(6, y)); s.prio = prio; s.goal = C.GOALS.length + (item === 'brett' ? 0 : 1);
+    const f = C.build(s, 'forst', 8, 13), g = C.build(s, 'saege', 12, 16), w = C.build(s, 'werkstatt', 16, 17); C.link(s, f, m); C.link(s, f, g); C.link(s, g, m); C.link(s, g, w); C.link(s, w, m); return { s, f, g, w, m }; };
+  const flow = (item, prio, sec) => { const q = make(item, prio), g0 = q.s.goal; run(q.s, sec); return [q.s.sold, q.s.goal === g0]; };
+  const [a] = flow('brett', true, 200), [b] = flow('brett', false, 200), [c] = flow('moebel', true, 400), [d] = flow('moebel', false, 400);
+  ok(a.brett > b.brett * 1.6, 'Bretterauftrag: ' + a.brett + ' statt ' + b.brett + ' Bretter in 200 s'); ok(c.moebel > d.moebel * 1.6, 'Möbelauftrag: ' + c.moebel + ' statt ' + d.moebel + ' Möbel in 400 s');
+  ok(a.holz > 0 && a.moebel > 0, 'Die übrigen Abnehmer bekommen weiter etwas ab');
+  const q = make('moebel', true), o = C.outlets(q.s, q.f); ok(o.first.length === 1 && o.first[0].to === q.g.id && C.outlets(q.s, q.g).first[0].to === q.w.id, 'Vorrang gilt über die ganze Kette');
+  C.removeBuilding(q.s, q.w.id); C.removeRoute(q.s, q.s.routes.find(r => r.from === q.g.id).id); run(q.s, 60); const h = q.s.sold.holz; run(q.s, 120); ok(q.s.sold.holz - h > 35, 'Bei Stau am bevorzugten Ziel geht alles an die anderen (' + (q.s.sold.holz - h) + ' Holz in 120 s)');
+  const e = rich(); e.goal = 0; ok(C.wanted(e) === null, 'Bauziele ohne Ware verteilen gleichmäßig'); e.stock = { holz: 30, brett: 30, moebel: 30 }; e.goal = C.GOALS.length; run(e, 1); ok(e.fleet[0].load.brett > 0 && !e.fleet[0].load.moebel, 'Fahrzeuge laden die gesuchte Ware zuerst');
 }
 { // Alter Spielstand
   const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet']) delete o[k]; o.truck = { phase: 'fahrt' }; o.goal = 9; const s = C.load(JSON.stringify(o)); run(s, 5);

@@ -34,6 +34,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #goal b{display:block;font-weight:700;line-height:1.2;padding-right:70px}
 #goal p{margin:3px 0 0;font-size:14px;font-weight:500;color:var(--soft)}
 #goal .rw{position:absolute;right:10px;top:8px;font-size:15px;font-weight:700;color:#9a6200}
+#gi{float:left;width:42px;height:36px;object-fit:contain;margin:-1px 8px 0 -4px}
+.bar{clear:both}
 #goal.zu p{display:none}
 .bar{height:12px;border-radius:8px;background:#e5cfa4;overflow:hidden;margin-top:7px;position:relative}
 .bar i{display:block;height:100%;background:linear-gradient(#7fd35f,#4fa83a);border-radius:8px;width:0}
@@ -51,6 +53,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sheet p{margin:4px 0 0;font-size:15px;font-weight:500;color:var(--soft)}
 .sheet .hd{display:flex;gap:10px;align-items:center}
 .sheet .hd img{width:76px;height:60px;object-fit:contain;flex:none}
+.sw{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:8px 12px;background:#f3e0b8;border-radius:12px;text-align:left}.sw span{flex:1}.sw small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.sw i{flex:none;width:54px;height:30px;border-radius:15px;background:#b3a78f;position:relative;transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.sw[aria-checked=true] i{background:var(--go)}.sw[aria-checked=true] i::after{left:27px}
 .x{flex:none;align-self:flex-start;width:44px;height:44px;margin:-6px -8px 0 0;display:grid;place-items:center}.x svg{width:24px;height:24px;fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round}
 .row{display:flex;gap:10px;margin-top:12px}
 .btn{flex:1;min-height:48px;border-radius:14px;color:#fff;font-weight:700;font-size:17px;background:var(--go);box-shadow:0 4px 0 var(--god);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
@@ -96,7 +100,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="turn" class="paper round" aria-label="Ansicht drehen"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
   <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
-<button id="goal" class="paper"><b id="gt"></b><span class="rw" id="gr"></span><p id="gp"></p><div class="bar"><i id="gb"></i></div></button>
+<button id="goal" class="paper"><img id="gi" alt="" hidden><b id="gt"></b><span class="rw" id="gr"></span><p id="gp"></p><div class="bar"><i id="gb"></i></div></button>
 <div id="hint" hidden></div>
 <div id="dock"></div>
 <div id="place" class="sheet paper" hidden>
@@ -113,6 +117,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <h2>Kettenwerk</h2>
   <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
   <p id="mst"></p>
+  <button id="mpr" class="sw" role="switch" aria-checked="true"><span>Auftrag bevorzugen<small>Gesuchte Ware wird zuerst geliefert und verladen</small></span><i></i></button>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
 <div id="toast" class="paper"></div>
@@ -150,25 +155,35 @@ const FLEET = {
 const GOALS = [
   { title: 'Baue einen Holzfäller an den Wald', tip: 'Tippe unten auf „Holzfäller“ und setze ihn neben die Bäume.', n: 1, of: s => count(s, 'forst'), reward: 10 },
   { title: 'Verbinde ihn mit dem Verkaufshof', tip: 'Ziehe mit dem Finger vom Holzfäller zum Verkaufshof.', n: 1, of: s => s.routes.length, reward: 20 },
-  { title: 'Verkaufe 8 Holz', tip: 'Der LKW fährt von allein los, sobald er genug geladen hat.', n: 8, of: s => s.sold.holz, reward: 40 },
+  { title: 'Verkaufe 8 Holz', tip: 'Der LKW fährt von allein los, sobald er genug geladen hat.', n: 8, item: 'holz', of: s => s.sold.holz, reward: 40 },
   { title: 'Baue ein Sägewerk', tip: 'Bretter bringen dreimal so viel wie Holz.', n: 1, of: s => count(s, 'saege'), reward: 20 },
-  { title: 'Verkaufe 12 Bretter', tip: 'Holzfäller → Sägewerk → Verkaufshof. Ein altes Band kannst du antippen und abreißen.', n: 12, of: s => s.sold.brett, reward: 80, unlock: 'werkstatt' },
+  { title: 'Verkaufe 12 Bretter', tip: 'Holzfäller → Sägewerk → Verkaufshof. Ein altes Band kannst du antippen und abreißen.', n: 12, item: 'brett', of: s => s.sold.brett, reward: 80, unlock: 'werkstatt' },
   { title: 'Baue eine Tischlerei', tip: 'Neu freigeschaltet! Sie braucht zwei Bretter pro Möbelstück.', n: 1, of: s => count(s, 'werkstatt'), reward: 50 },
-  { title: 'Verkaufe 10 Möbel', tip: 'Zwei Sägewerke versorgen eine Tischlerei besser als eines.', n: 10, of: s => s.sold.moebel, reward: 150 },
+  { title: 'Verkaufe 10 Möbel', tip: 'Zwei Sägewerke versorgen eine Tischlerei besser als eines.', n: 10, item: 'moebel', of: s => s.sold.moebel, reward: 150 },
   { title: 'Betreibe 3 Holzfäller', tip: 'Ziehe ein Band auf ein anderes Band, dann laufen beide zusammen.', n: 3, of: s => count(s, 'forst'), reward: 100 },
   { title: 'Pflanze 6 Setzlinge', tip: 'Jeder Baum gibt 10 Holz, dann ist er weg. Forste rechtzeitig auf!', n: 6, of: s => s.planted, reward: 80 },
   { title: 'Baue eine Försterei', tip: 'Sie pflanzt von allein für Holzfäller in ihrer Nähe nach.', n: 1, of: s => count(s, 'foerster'), reward: 100 },
   { title: 'Kaufe ein zweites Lieferfahrzeug', tip: 'Tippe auf den Verkaufshof. Jedes Fahrzeug fährt eine begrenzte Menge.', n: 2, of: s => s.fleet.length, reward: 100 },
   { title: 'Pflanze 5 Blumenbeete', tip: 'Eine schöne Insel ist auch etwas wert.', n: 5, of: s => count(s, 'beet'), reward: 120 },
-  { title: 'Verkaufe 60 Möbel', tip: 'Baue eine zweite Tischlerei und verteile die Bretter.', n: 60, of: s => s.sold.moebel, reward: 500 }
+  { title: 'Verkaufe 60 Möbel', tip: 'Baue eine zweite Tischlerei und verteile die Bretter.', n: 60, item: 'moebel', of: s => s.sold.moebel, reward: 500 }
 ];
 // Nach den festen Zielen geht es mit wachsenden Lieferzielen endlos weiter
 function goalAt(s) {
   if (s.goal < GOALS.length) return GOALS[s.goal];
   const k = s.goal - GOALS.length, item = ['brett', 'moebel', 'holz'][k % 3];
   const n = Math.round((item === 'moebel' ? 40 : 80) * (1 + k * 0.35) / 5) * 5;
-  return { title: 'Liefere ' + n + ' ' + ITEMS[item].plural, tip: 'Großauftrag aus der Stadt, ganz ohne Eile.', n, of: q => q.sold[item] - (q.base[item] || 0), reward: Math.round(n * ITEMS[item].price * 0.6 / 10) * 10 };
+  return { title: 'Liefere ' + n + ' ' + ITEMS[item].plural, tip: 'Großauftrag aus der Stadt, ganz ohne Eile.', n, item, of: q => q.sold[item] - (q.base[item] || 0), reward: Math.round(n * ITEMS[item].price * 0.6 / 10) * 10 };
 }
+// Vorrang für den Auftrag: Welche Ware wird gesucht, und hilft Ware k beim Abnehmer B dafür?
+const wanted = s => s.prio === false ? null : goalAt(s).item || null;
+const leadsTo = (k, item) => k === item || Object.values(TYPES).some(T => T.out && T.in[k] && leadsTo(T.out, item));
+const helps = (B, k, item) => TYPES[B.type].sink ? k === item : leadsTo(TYPES[B.type].out, item);
+// Ausgehende Bänder eines Herstellers, getrennt nach Vorrang und Rest (nur wenn es beides gibt)
+function outlets(s, b) {
+  const rs = s.routes.filter(r => r.from === b.id), item = wanted(s), first = item ? rs.filter(r => helps(byId(s, r.to), TYPES[b.type].out, item)) : [];
+  return first.length && first.length < rs.length ? { first, rest: rs.filter(r => !first.includes(r)) } : { first: rs, rest: [] };
+}
+const SHARE = 5;                                        // jede fünfte Ware geht an die übrigen Abnehmer
 function count(s, type) { return s.buildings.filter(b => b.type === type).length; }
 
 // ---- Gelände ----
@@ -197,7 +212,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 2, young: {}, used: {}, stumps: [], planted: 0, money: 150, earned: 0, goal: 0, base: {}, unlocked: [], nextId: 2, time: 0,
+  return { v: 2, gv: 2, young: {}, used: {}, stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, base: {}, unlocked: [], nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: { holz: 0, brett: 0, moebel: 0 }, sold: { holz: 0, brett: 0, moebel: 0 },
     fleet: [newVehicle('lkw')], ev: [] };
@@ -474,11 +489,11 @@ function fleetStep(s, dt) {
     v.t += dt;
     if (v.phase === 'laden') {
       if (v.n === 0 && stockSum(s) === 0) { v.t = 0; v.l = 0; continue; }
-      // Verladen: Stück für Stück, die wertvollste Ware zuerst
+      // Verladen: Stück für Stück, zuerst die Ware des Auftrags, dann die wertvollste
       v.l = (v.l || 0) + dt;
       while (v.l >= LOAD_TIME && v.n < F.cap) {
         v.l -= LOAD_TIME;
-        const k = ['moebel', 'brett', 'holz'].find(q => s.stock[q] > 0);
+        const k = [wanted(s), 'moebel', 'brett', 'holz'].find(q => s.stock[q] > 0);
         if (!k) { v.l = 0; break; }
         s.stock[k]--; v.load[k] = (v.load[k] || 0) + 1; v.n++;
       }
@@ -525,11 +540,19 @@ function step(s, dt) {
       b.busy = true; b.p = 0;
     }
     if (b.out > 0) {
-      const rs = s.routes.filter(r => r.from === b.id);
-      for (let k = 0; k < rs.length && b.out > 0; k++) {
-        const r = rs[(b.rr + k) % rs.length], last = r.items[r.items.length - 1];
-        if (!last || last.d >= ITEM_GAP) { r.items.push({ k: T.out, d: 0 }); b.out--; b.rr = (b.rr + k + 1) % rs.length; break; }
-      }
+      const { first, rest } = outlets(s, b), turn = rest.length > 0 && (b.mix || 0) === SHARE - 1;
+      const send = rs => {
+        for (let k = 0; k < rs.length; k++) {
+          const i = (b.rr + k) % rs.length, last = rs[i].items[rs[i].items.length - 1];
+          if (!last || last.d >= ITEM_GAP) { rs[i].items.push({ k: T.out, d: 0 }); b.out--; b.rr = i + 1; return true; }
+        }
+        return false;
+      };
+      // Bei Stau am bevorzugten Band (Ausgang voll) weicht die Ware auf die übrigen aus
+      if (!rest.length) send(first);
+      else if (send(turn ? rest : first)) b.mix = ((b.mix || 0) + 1) % SHARE;
+      else if (turn) { if (send(first)) b.mix = 0; }
+      else if (b.out >= CAP_OUT) send(rest);
     }
   }
   // Setzlinge wachsen, Stümpfe vergehen
@@ -1086,7 +1109,7 @@ function hud(dt) {
   const span = Math.min(60, Math.max(20, now - t0)); const r = sales.reduce((a, q) => a + q[1], 0) * 60 / span;
   $('rate').textContent = r > 0 ? '+' + fmt(r) + ' pro Minute' : '';
   const g = goalAt(S), v = Math.min(g.n, Math.max(0, g.of(S))), key = S.goal + '/' + v;
-  if (key !== goalKey) { goalKey = key; $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; }
+  if (key !== goalKey) { goalKey = key; $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gi').hidden = !g.item; if (g.item) $('gi').src = thumbs[g.item]; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; }
 }
 $('goal').addEventListener('click', () => $('goal').classList.toggle('zu'));
 $('turn').addEventListener('click', () => { rot++; });
@@ -1176,7 +1199,7 @@ function infoUi() {
   else if (sel) {
     const T = TYPES[sel.type]; t = T.name; im = sel.type; x = T.text;
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
-      f = Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
+      f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).map(k => pic(k, S.stock[k] + ' · ' + coin(ITEMS[k].price))).join('');
     if (T.sink) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], v = S.fleet.find(q => q.type === k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${F.cap} Waren pro Fahrt</small></span>${v ? `<em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n + '/' + F.cap : 'wartet auf Ware' : 'unterwegs'}</em>` : `<button class="btn kauf" data-v="${k}" ${S.money < F.cost ? 'disabled' : ''}>${coin(F.cost)}</button>`}</div>`; }).join('') + '</div>';
@@ -1186,7 +1209,9 @@ function infoUi() {
   const key = t + x + f + rm; if (key === infoKey) return; infoKey = key;
   $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm;
 }
-$('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Ziele erreicht: ${S.goal}`; });
+$('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Ziele erreicht: ${S.goal}`; });
+const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); };
+$('mpr').addEventListener('click', () => { S.prio = S.prio === false; prioUi(); persist(); });
 $('mno').addEventListener('click', () => sheets(null));
 $('mneu').addEventListener('click', () => { if ($('mneu').textContent === 'Neues Spiel') { $('mneu').textContent = 'Wirklich löschen?'; return; } S = newState(); sales.length = 0; t0 = 0; goalKey = dockKey = ''; for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); sheets(null); });
 
