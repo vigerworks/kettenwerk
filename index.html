@@ -100,10 +100,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .bub.stau{color:var(--bad)}
 .float .coin{margin:0 4px 0 1px}
-#info,#men,#fors,#erf,#isl{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
+#info,#men,#fors,#erf,#isl,#stat{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
 .pips{display:inline-flex;gap:3px;vertical-align:.05em;margin-left:3px}.pips i{width:10px;height:10px;border-radius:50%;background:#d9c39a}.pips i.an{background:var(--go)}
 #erb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ach{background:#f3e6ca;border-radius:12px;padding:8px 9px;line-height:1.2}.ach img{width:52px;height:40px;object-fit:contain;display:block;filter:grayscale(1) opacity(.5)}.ach b{display:block;font-size:15px}.ach small{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-top:2px}.ach .bar{height:8px;margin-top:5px}.ach em{font-style:normal;font-size:14px;color:#2c6a1c}.ach.an{background:#ffe9a8}.ach.an img{filter:none}
 .float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
+#stat{height:min(590px,calc(100dvh - 72px));display:flex;flex-direction:column;overflow:hidden}#stb{flex:1;overflow-y:auto;touch-action:pan-y;margin:0 -4px;padding:0 4px}
+#stt{display:flex;gap:4px;margin:8px 0 10px}#stt button{flex:1 1 auto;min-height:40px;border-radius:11px;background:#f3e0b8;font-size:15px;padding:0 6px}#stt button[aria-selected=true]{background:var(--woodd);color:#fff}
+.tip{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fdeec0;border:2px solid #e9bf55;border-radius:12px;padding:5px 10px 5px 5px;margin-bottom:6px;font-size:15px;line-height:1.2;min-height:48px}.tip img{width:46px;height:36px;object-fit:contain;flex:none}.tip.gut{background:#e3f2d3;border-color:#a9d48c}
+.tab{width:100%;border-collapse:collapse;font-size:15px}.tab th{font-weight:600;font-size:13px;color:var(--soft);text-align:right;padding:4px 4px 5px}.tab th:first-child{text-align:left}.tab td{text-align:right;padding:2px 4px;border-top:2px solid #f0dfba;font-variant-numeric:tabular-nums}.tab td:first-child{text-align:left}.tab img{width:36px;height:30px;object-fit:contain;vertical-align:middle;margin-right:5px}.tab .leer{color:#b8a27f}.tab .rot{color:var(--bad)}
+.wk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 0;border-top:2px solid #f0dfba;min-height:48px}.wk img{width:48px;height:38px;object-fit:contain;flex:none}.wk>span{flex:1;min-width:0;line-height:1.15}.wk small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.wk em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}.wk .bar{width:74px;height:9px;margin:0;flex:none}
+#stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
+#leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
 .rk{display:flex;align-items:center;gap:12px}.rk h2{flex:1}.rk h2 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}#as{font-size:15px;white-space:nowrap}
 .star{width:1.15em;height:1.15em;vertical-align:-.2em;fill:#ffb400;stroke:#b87608;stroke-width:1.5;stroke-linejoin:round}
@@ -129,7 +136,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c" aria-label="Spielfeld"></canvas>
 <div id="labels"></div>
 <div id="top">
-  <div id="money" class="paper"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
+  <div id="money" class="paper" role="button" tabindex="0" aria-label="Übersicht öffnen"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
   <div id="sp"></div>
   <button id="turn" class="paper round" aria-label="Ansicht drehen"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
   <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
@@ -178,6 +185,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="hd"><div style="flex:1"><h2>Erfolge</h2><p>Jeder bringt 250 Münzen.</p></div><button class="x" id="ero" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="erb"></div>
 </div>
+<div id="stat" class="sheet paper" hidden>
+  <div class="hd"><h2 style="flex:1">Übersicht</h2><button class="x" id="sto" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="stt" role="tablist"><button role="tab" data-s="0">Waren</button><button role="tab" data-s="1">Betriebe</button><button role="tab" data-s="2">Einnahmen</button><button role="tab" data-s="3">Verkehr</button></div>
+  <div id="stb"></div>
+</div>
+<div id="leg" class="paper" hidden><span><i style="background:#58b947"></i>frei</span><span><i style="background:#f5b72e"></i>belebt</span><span><i style="background:#d6452f"></i>voll</span><button class="btn" id="lego">Fertig</button></div>
 <div id="men" class="sheet paper" hidden>
   <h2>Kettenwerk</h2>
   <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
@@ -330,7 +343,7 @@ function creditOrders(s, load) {
     for (const k in o.items) { const n = Math.min(left[k] || 0, o.items[k] - o.have[k]); o.have[k] += n; if (n) left[k] -= n; }
     if (missing(o).length) continue;
     const before = rank(s).lvl;
-    s.money += o.reward; s.earned += o.reward; s.stars += o.stars; s.done++;
+    s.money += o.reward; s.earned += o.reward; note(s, 'inc', 'extra', o.reward); s.stars += o.stars; s.done++;
     swapOrder(s, i);
     s.ev.push({ e: 'auftrag', who: o.who, reward: o.reward, stars: o.stars, lvl: rank(s).lvl > before ? rank(s).lvl : 0 });
   }
@@ -355,6 +368,45 @@ function research(s, k) {
 }
 const treeWood = s => TREE_WOOD + 3 * tech(s, 'axt'), loadCap = (s, n) => Math.round(n * (1 + 0.2 * tech(s, 'ladung')));
 const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft'));
+
+// ---- Statistik: Mengen der letzten zwei Minuten in Abschnitten zu zehn Sekunden, Einnahmen je Minute für die letzte halbe Stunde ----
+const STAT_T = 10, STAT_N = 12, MINS_N = 30, statSlot = () => ({ made: {}, used: {}, sold: {}, inc: {} });
+function newStat() { return { t: 0, now: statSlot(), log: [], m: 0, sum: 0, mins: [], inc: {} }; }
+function note(s, kind, k, n) { const q = s.stat.now[kind]; q[k] = (q[k] || 0) + n; if (kind === 'inc') { s.stat.sum += n; s.stat.inc[k] = (s.stat.inc[k] || 0) + n; } }
+function statStep(s, dt) {
+  const q = s.stat; q.t += dt; if (q.t < STAT_T) return; q.t = 0; q.log.push(q.now); if (q.log.length > STAT_N) q.log.shift(); q.now = statSlot();
+  if (++q.m >= 6) { q.m = 0; q.mins.push(Math.round(q.sum)); if (q.mins.length > MINS_N) q.mins.shift(); q.sum = 0; }
+}
+// Menge pro Minute: rate(s, 'made', 'holz')
+function rate(s, kind, k) { const q = s.stat, sec = q.log.length * STAT_T + q.t; return sec < 5 ? 0 : [...q.log, q.now].reduce((n, l) => n + (l[kind][k] || 0), 0) * 60 / Math.max(sec, 20); }
+// Auslastung der letzten Minute, 0 bis 1
+const worker1 = b => { const T = TYPES[b.type]; return !!T.out; };
+function useStep(b, on, dt) { b.ut = Math.min(60, (b.ut || 0) + dt); b.use = (b.use || 0) + (on - (b.use || 0)) * Math.min(1, dt / b.ut); }
+const many = k => ITEMS[k].plural !== ITEMS[k].name || k === 'moebel', lack = k => ITEMS[k].plural + (many(k) ? ' fehlen' : ' fehlt');
+const makerOf = k => Object.keys(TYPES).find(t => TYPES[t].out === k);
+// Kann Ware von p nach b gelangen: Band (auch über Lager), gemeinsame Straße oder Drohnenhof
+function feeds(s, p, b, deep = 0) {
+  const n = net(s), a = (n.gates.get(p.id) || []).map(q => n.part[q.c]), k = outOf(p); if ((n.gates.get(b.id) || []).some(q => a.includes(n.part[q.c]))) return true;
+  if (s.routes.some(r => r.from === p.id && (r.to === b.id || (deep < 3 && TYPES[byId(s, r.to).type].store && feeds(s, byId(s, r.to), b, deep + 1))))) return true;
+  if (deep < 1 && s.buildings.some(q => q !== p && TYPES[q.type].store && q.item === k && a.some(x => (n.gates.get(q.id) || []).some(g => n.part[g.c] === x)) && feeds(s, q, b, 2))) return true;
+  return s.buildings.some(st => TYPES[st.type].drone && inReach(st, p) && inReach(st, b));
+}
+// Engpässe suchen: Hinweise mit Text und Gebäude zum Hinspringen, das Wichtigste zuerst
+function advice(s) {
+  const out = [], work1 = s.buildings.filter(worker1), st = new Map(work1.map(b => [b, status(s, b)]));
+  const lost = work1.filter(b => st.get(b) === 'ohneband'); if (lost.length) out.push({ w: 9, icon: lost[0].type, go: lost[0].id, text: lost.length === 1 ? TYPES[lost[0].type].name + ' ist nicht angeschlossen. Eine Straße oder ein Band fehlt.' : lost.length + ' Gebäude sind nicht angeschlossen. Eine Straße oder ein Band fehlt.' });
+  for (const k in ITEMS) {
+    const wait = work1.filter(b => TYPES[b.type].in[k] && st.get(b) === 'wartet:' + k && (b.use || 0) < 0.8); if (!wait.length) continue;
+    const from = work1.filter(b => TYPES[b.type].out === k), name = TYPES[makerOf(k)].name, heavy = wait.length * 2 + 2;
+    if (!from.length) { out.push({ w: heavy + 4, icon: k, go: wait[0].id, text: lack(k) + '. Dafür brauchst du: ' + name + '.' }); continue; }
+    const cut = wait.find(b => !from.some(p => feeds(s, p, b))); if (cut) { out.push({ w: heavy + 5, icon: cut.type, go: cut.id, text: lack(k) + '. Es gibt keine Verbindung ' + name + ' ➜ ' + TYPES[cut.type].name + '.' }); continue; }
+    const idle = from.filter(b => b.out >= CAP_OUT); if (idle.length) { out.push({ w: heavy + 2, icon: k, go: idle[0].id, text: ITEMS[k].plural + (many(k) ? ' liegen' : ' liegt') + ' bereit, ' + (many(k) ? 'kommen' : 'kommt') + ' aber nicht an. Prüfe Straße oder Band: ' + name + '.' }); continue; }
+    if (from.some(b => !st.get(b).startsWith('wartet'))) out.push({ w: heavy, icon: k, go: from[0].id, text: lack(k) + '. Mehr davon oder eine höhere Stufe hilft: ' + name + '.' });
+  }
+  const dry = work1.filter(b => st.get(b) === 'keinwald' || st.get(b) === 'wenigwald'); if (dry.length) out.push({ w: 6 + dry.length, icon: 'baum', go: dry[0].id, text: 'Der Wald wird knapp. Eine Försterei oder Setzlinge helfen.' });
+  const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
+  return out.sort((a, b) => b.w - a.w);
+}
 
 // ---- Erfolge ----
 const LUXUS = ['fahrrad', 'kueche'];
@@ -492,7 +544,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 4, isles: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, carts: [], back: 0, stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 4, isles: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -1083,7 +1135,7 @@ function loadUp(s, v, stock, cap, every, dt) {
 }
 function sell(s, v, factor, from) {
   let sum = 0;
-  for (const k in v.load) { sum += v.load[k] * priceOf(s, k) * factor; s.sold[k] += v.load[k]; }
+  for (const k in v.load) { const m = v.load[k] * priceOf(s, k) * factor; sum += m; s.sold[k] += v.load[k]; note(s, 'sold', k, v.load[k]); note(s, 'inc', k, m); }
   sum = Math.round(sum); s.money += sum; s.earned += sum; creditOrders(s, v.load);
   s.ev.push({ e: 'verkauf', sum, from });
   v.phase = 'fahrt'; v.t = 0; v.d = 0; v.town = false;
@@ -1273,9 +1325,10 @@ function step(s, dt) {
     if (T.store) b.busy = false;
     const speed = T.forest ? forestAt(s, b.type, b.x, b.y) : 1;
     b.speed = speed;
-    if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.p = 0; b.busy = false; b.out++; if (T.forest) chop(s, b); } }
+    if (T.out) useStep(b, b.busy ? speed : 0, dt);
+    if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.p = 0; b.busy = false; b.out++; note(s, 'made', out, 1); if (T.forest) chop(s, b); } }
     if (!T.store && !b.busy && b.out < CAP_OUT && speed > 0 && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) {
-      for (const k in T.in) b.inb[k] -= T.in[k];
+      for (const k in T.in) { b.inb[k] -= T.in[k]; note(s, 'used', k, T.in[k]); }
       b.busy = true; b.p = 0;
     }
     if (b.out > (hold[b.id] || 0) || (b.out >= CAP_OUT && !T.store)) {
@@ -1354,12 +1407,12 @@ function step(s, dt) {
       else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
     }
   }
-  fleetStep(s, dt);
+  fleetStep(s, dt); statStep(s, dt);
   // Ziele
   const g = goalAt(s);
-  if (g && g.of(s) >= g.n) { s.money += g.reward; s.goal++; s.ev.push({ e: 'ziel', title: g.title, reward: g.reward }); }
+  if (g && g.of(s) >= g.n) { s.money += g.reward; note(s, 'inc', 'extra', g.reward); s.goal++; s.ev.push({ e: 'ziel', title: g.title, reward: g.reward }); }
   for (const t in TYPES) if ((TYPES[t].need || TYPES[t].isle) && !s.open.includes(t) && isOpen(s, t)) { s.open.push(t); s.ev.push({ e: 'neu', type: t }); }
-  for (const a of ACHIEVE) if (!s.ach.includes(a.id) && a.of(s) >= a.n) { s.ach.push(a.id); s.money += ACH_REWARD; s.ev.push({ e: 'erfolg', name: a.name }); }
+  for (const a of ACHIEVE) if (!s.ach.includes(a.id) && a.of(s) >= a.n) { s.ach.push(a.id); s.money += ACH_REWARD; note(s, 'inc', 'extra', ACH_REWARD); s.ev.push({ e: 'erfolg', name: a.name }); }
   if (ordersOpen(s) && !s.orders.length) for (let i = 0; i < 3; i++) s.orders[i] = makeOrder(s, i);
 }
 // Ein Holz geschlagen: nach TREE_WOOD Stück fällt der Baum und hinterlässt einen Stumpf
@@ -2116,6 +2169,52 @@ function forsUi() {
   }
 }
 $('forb').addEventListener('click', e => { const b = e.target.closest('[data-tech]'); if (b && research(S, b.dataset.tech)) { play('ziel'); hint(TECH[b.dataset.tech].name + ' erforscht', false, 2200); persist(); forsKey = ''; forsUi(); dockUi(); } });
+// ---- Übersicht: Waren, Betriebe, Einnahmen, Verkehr ----
+let statTab = 0, statKey = '', statT = 0, statCol = -1;
+function openStat() { stopPlace(); sel = selR = null; statKey = ''; statT = statTab = 0; statCol = -1; sheets('stat'); statUi(9); }
+const SHORTST = { ok: 'läuft', stau: 'Lager voll', ohneband: 'nicht angeschlossen', keinwald: 'kein Wald', wenigwald: 'wenig Wald' };
+function statUi(dt) {
+  if ($('stat').hidden || (statT -= dt) > 0) return; statT = 1; let x = '';
+  const num = (v, red) => v < .05 ? '<span class="leer">0</span>' : `<span${red ? ' class="rot"' : ''}>${v < 9.95 ? (Math.round(v * 10) / 10).toLocaleString('de-DE') : fmt(Math.round(v))}</span>`;
+  if (statTab === 0) {
+    const a = advice(S).slice(0, 3), ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => TYPES[b.type].out === k || TYPES[b.type].in[k]));
+    x = a.length ? a.map(q => `<button class="tip" data-go="${q.go}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}</span></button>`).join('') : S.buildings.length > 1 ? '<div class="tip gut"><img src="' + thumbs.markt + '" alt=""><span>Alles läuft rund, kein Engpass in Sicht.</span></div>' : '';
+    x += ks.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${ks.map(k => { const m = rate(S, 'made', k), u = rate(S, 'used', k), v = rate(S, 'sold', k); return `<tr><td><img src="${thumbs[k]}" alt="">${ITEMS[k].plural}</td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; }).join('')}</tbody></table>` : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
+  } else if (statTab === 1) {
+    const l = S.buildings.filter(b => TYPES[b.type].out).map(b => [b, b.use || 0]).sort((a, b) => a[1] - b[1]);
+    x = l.length ? `<p style="margin:0 0 6px">Auslastung der letzten Minute, schwächste zuerst. Antippen springt hin.</p>` + l.map(([b, u]) => { const q = status(S, b), w = q.startsWith('wartet') ? 'wartet auf ' + ITEMS[q.slice(7)].plural : SHORTST[q] || 'läuft'; return `<button class="wk" data-go="${b.id}"><img src="${thumbs[b.type]}" alt=""><span>${TYPES[b.type].name}<small>Stufe ${b.lv || 1}, ${w}</small></span><div class="bar"><i style="width:${Math.round(u * 100)}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('') : '<p>Noch keine Betriebe gebaut.</p>';
+  } else if (statTab === 2) {
+    const q = S.stat, l = q.mins.slice(-30), top = Math.max(1, ...l), all = Object.values(q.inc).reduce((a, n) => a + n, 0), parts = Object.entries(q.inc).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]), big = parts.length ? parts[0][1] : 1;
+    if (statCol >= l.length) statCol = -1; const ago = l.length - statCol;
+    x = `<h3>Einnahmen je Minute</h3>` + (l.length > 1 ? `<div class="cols"><u>${fmt(top)}</u>${l.map((n, i) => `<button data-col="${i}" class="${i === statCol ? 'an' : ''}" aria-label="${fmt(n)} Münzen"><i style="height:${n / top * 84}%"></i></button>`).join('')}</div><div class="ax"><span>vor ${l.length} Minuten</span><b>${statCol < 0 ? '' : (ago === 1 ? 'letzte Minute: ' : 'vor ' + ago + ' Minuten: ') + fmt(l[statCol])}</b><span>jetzt</span></div>` : '<p>Der Verlauf beginnt nach zwei Spielminuten.</p>');
+    x += `<h3>Womit du verdienst</h3>` + (parts.length ? parts.map(([k, n]) => `<div class="wk"><img src="${thumbs[k === 'extra' ? 'pokal' : k]}" alt=""><span>${k === 'extra' ? 'Aufträge und Ziele' : ITEMS[k].plural}<small>${fmt(Math.round(n))} Münzen</small></span><div class="bar"><i style="width:${n / big * 100}%"></i></div><em>${Math.round(n / all * 100)} %</em></div>`).join('') : '<p>Noch nichts verkauft.</p>') + '<p>Gezählt wird ab diesem Update.</p>';
+  } else {
+    const n = Object.keys(S.road).length, c = S.carts.filter(c => c.mode === 'voll').length, e = S.carts.filter(c => c.mode === 'leer').length, v = S.routes.length ? S.routes.map(r => [r, beltLoad(S, r).load]).sort((a, b) => b[1] - a[1]) : [];
+    x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf dem Weg zur nächsten Ladung</td><td>${e}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-karte="1">Verkehrskarte zeigen</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
+    if (v.length) x += '<h3>Vollste Bänder</h3>' + v.slice(0, 6).map(([r, u]) => { const A = byId(S, r.from), B = byId(S, r.to); return `<button class="wk" data-band="${r.id}"><img src="${thumbs[outOf(A) || 'brett']}" alt=""><span>${TYPES[A.type].name}<small>nach ${TYPES[B.type].name}</small></span><div class="bar"><i style="width:${u * 100}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('');
+  }
+  if (x === statKey) return; const old = statKey; statKey = x; const y = $('stb').scrollTop; $('stb').innerHTML = x; if (old) $('stb').scrollTop = y;
+  [...$('stt').children].forEach((b, i) => b.setAttribute('aria-selected', i === statTab));
+}
+$('stt').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; statTab = +b.dataset.s; statKey = ''; statUi(9); $('stb').scrollTop = 0; });
+$('stb').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'), c = e.target.closest('[data-col]'), r = e.target.closest('[data-band]');
+  if (g) { const b = byId(S, +g.dataset.go); if (b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; } }
+  else if (r) { const q = S.routes.find(q => q.id === +r.dataset.band); if (q) { const [x, z] = center(byId(S, q.from)); openInfo(null, q); fly = { x: x + 1.5, z: z + 1.5 }; } }
+  else if (c) { statCol = statCol === +c.dataset.col ? -1 : +c.dataset.col; statT = 0; statUi(9); } else if (e.target.closest('[data-karte]')) sheets('karte');
+});
+$('sto').addEventListener('click', () => sheets(null)); $('lego').addEventListener('click', () => sheets(null));
+$('money').addEventListener('click', () => { if ($('stat').hidden) openStat(); else sheets(null); });
+// Verkehrskarte: geglättete Zahl der Karren je Feld, grün über gelb nach rot
+const heat = {}; let heatT = 0;
+const heatMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.8, .8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .8, depthWrite: false }), 1500); heatMesh.count = 0; heatMesh.visible = false; heatMesh.frustumCulled = false; heatMesh.renderOrder = 2; heatMesh.setColorAt(0, new THREE.Color('#fff')); scene.add(heatMesh);
+const HEAT = ['#58b947', '#f5b72e', '#d6452f'].map(c => new THREE.Color(c)), heatC = new THREE.Color();
+function drawHeat(dt) {
+  if ((heatT += dt) > .5) { const n = {}; for (const c of S.carts) if (c.mode !== 'steht') { const q = c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))]; n[q] = (n[q] || 0) + 1; } for (const c in S.road) heat[c] = (heat[c] || 0) + ((n[c] || 0) - (heat[c] || 0)) * .08; heatT = 0; }
+  heatMesh.visible = heatOn; if (!heatOn) return; let i = 0;
+  for (const c in S.road) { if (i >= 1500) break; const v = Math.min(2, (heat[c] || 0) / 1.1); heatC.copy(HEAT[Math.min(1, Math.floor(v))]).lerp(HEAT[Math.min(1, Math.floor(v)) + 1], v - Math.min(1, Math.floor(v))); dummy.position.set(wx(+c), .055, wz(+c)); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); heatMesh.setMatrixAt(i, dummy.matrix); heatMesh.setColorAt(i++, heatC); }
+  heatMesh.count = i; heatMesh.instanceMatrix.needsUpdate = true; heatMesh.instanceColor.needsUpdate = true;
+}
 for (const id of ['foro', 'ero']) $(id).addEventListener('click', () => sheets(null));
 function isleUi() {
   if ($('isl').hidden) return; const key = S.isles.join() + ISLES.map(I => I && S.money >= I.cost); if (key === isleKey) return; isleKey = key;
@@ -2222,18 +2321,18 @@ const GROUPS = [
   ['Brot', ['feld', 'muehle', 'baeckerei']],
   ['Transport', ['#fleet', 'strasse', 'drohne', 'lager', 'hafen']],
   ['Garten', ['baum', 'beet']],
-  ['Insel', ['#isles', '#fors', '#erf']]
+  ['Insel', ['#stat', '#isles', '#fors', '#erf']]
 ];
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#isles': ['Inseln', 'insel', S.isles.length + ' von 3'], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von 3'], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
   const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
   const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; $('tabs').innerHTML = tabs; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -2280,7 +2379,8 @@ $('turn').addEventListener('click', () => { rot++; });
 
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
-function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf']) $(s).hidden = s !== which; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
+let heatOn = false;
+function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat']) $(s).hidden = s !== which; $('leg').hidden = which !== 'karte'; heatOn = which === 'karte'; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
@@ -2494,7 +2594,7 @@ function beltUnder(A, g, c) {
   return best;
 }
 function beltMove(x, y) {
-  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
+  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden || !$('stat').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
     let i = 0; for (const b of S.buildings) if ((canLink(S, drag.A, b) || canLink(S, b, drag.A)) && i < targetRings.length) { const [cx, cz] = center(b), m = targetRings[i++]; m.position.set(cx, .06, cz); m.scale.setScalar(b.type === 'markt' ? 1.45 : 1); m.visible = true; } }
   const A = drag.A, g = ground(x, y), c = cellOf(g), can = b => canLink(S, A, b) || canLink(S, b, A), near = beltUnder(A, g, c);
   let B = hitBuilding(x, y, 0, b => b !== A && !TYPES[b.type].deco);
@@ -2542,7 +2642,7 @@ function tap(x, y) {
   if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
   if (o && o.road) { openInfo(null, { id: -1, piece: roadPiece(S, c) }); return; }
   if (o && o.tree) { openInfo({ tree: c }, null); return; }
-  closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden) sheets(null);
+  closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden || !$('stat').hidden) sheets(null);
 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); grab = ground(e.clientX, e.clientY); half = clampZoom(half * Math.exp(e.deltaY * .0012)); updateCamera(); panTo(e.clientX, e.clientY); }, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -2593,7 +2693,7 @@ function update(dt) {
   if (fly) { const k = Math.min(1, dt * 4); look.x += (fly.x - look.x) * k; look.z += (fly.z - look.z) * k; half += (clampZoom(Math.max(half, 9.5 * Math.max(1, H / W * .75))) - half) * k; if (Math.hypot(fly.x - look.x, fly.z - look.z) < .2) fly = null; }
   updateCamera();
   tags.forEach((d, k) => { if (!d || d.hidden) return; const p = toScreen(ISLES[k].x, .5, ISLES[k].z); d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; });
-  isleUi(); forsUi(); ambient(dt);
+  isleUi(); forsUi(); statUi(dt); drawHeat(dt); ambient(dt);
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
     if (u.anim) u.anim(T + b.id, b.ship ? b.ship.phase === 'laden' && b.ship.n > 0 : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
