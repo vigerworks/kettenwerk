@@ -125,7 +125,7 @@ import * as THREE from 'three';
 const N = 28;                       // Raster N x N Felder, Feldmitte (x - N/2 + 0.5)
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const CAP_OUT = 4, BELT_SPEED = 1.5, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 3.6, FOREST_FULL = 6;
-const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 16;   // Holz je Baum, Sekunden bis zum Baum, Bäume je Försterei
+const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 12;   // Holz je Baum, Sekunden bis zum Baum, Zielbestand je betreutem Holzfäller
 const ITEMS = {
   holz:   { name: 'Holz',   plural: 'Holz',    price: 2 },
   brett:  { name: 'Brett',  plural: 'Bretter', price: 6 },
@@ -133,7 +133,7 @@ const ITEMS = {
 };
 const TYPES = {
   forst:     { name: 'Holzfäller',      w: 2, h: 2, cost: 40,  in: {},           out: 'holz',   t: 2.5, forest: true, text: 'Fällt Bäume im Umkreis. Je mehr dort stehen, desto schneller.' },
-  foerster:  { name: 'Försterei',       w: 2, h: 2, cost: 160, in: {}, plant: true, t: 11, text: 'Pflanzt im Umkreis von selbst neue Bäume.' },
+  foerster:  { name: 'Försterei',       w: 2, h: 2, cost: 160, in: {}, plant: true, t: 11, text: 'Pflanzt für alle Holzfäller nach, deren Kreis ihren berührt.' },
   saege:     { name: 'Sägewerk',        w: 2, h: 2, cost: 80,  in: { holz: 1 },  out: 'brett',  t: 2, text: 'Sägt aus Holz Bretter.' },
   werkstatt: { name: 'Tischlerei',  w: 2, h: 2, cost: 220, in: { brett: 2 }, out: 'moebel', t: 4, unlock: 'werkstatt', text: 'Baut aus zwei Brettern ein Möbelstück.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
@@ -157,7 +157,7 @@ const GOALS = [
   { title: 'Verkaufe 10 Möbel', tip: 'Zwei Sägewerke versorgen eine Tischlerei besser als eines.', n: 10, of: s => s.sold.moebel, reward: 150 },
   { title: 'Betreibe 3 Holzfäller', tip: 'Ziehe ein Band auf ein anderes Band, dann laufen beide zusammen.', n: 3, of: s => count(s, 'forst'), reward: 100 },
   { title: 'Pflanze 6 Setzlinge', tip: 'Jeder Baum gibt 10 Holz, dann ist er weg. Forste rechtzeitig auf!', n: 6, of: s => s.planted, reward: 80 },
-  { title: 'Baue eine Försterei', tip: 'Sie pflanzt in ihrem Umkreis von allein nach.', n: 1, of: s => count(s, 'foerster'), reward: 100 },
+  { title: 'Baue eine Försterei', tip: 'Sie pflanzt von allein für Holzfäller in ihrer Nähe nach.', n: 1, of: s => count(s, 'foerster'), reward: 100 },
   { title: 'Kaufe ein zweites Lieferfahrzeug', tip: 'Tippe auf den Verkaufshof. Jedes Fahrzeug fährt eine begrenzte Menge.', n: 2, of: s => s.fleet.length, reward: 100 },
   { title: 'Pflanze 5 Blumenbeete', tip: 'Eine schöne Insel ist auch etwas wert.', n: 5, of: s => count(s, 'beet'), reward: 120 },
   { title: 'Verkaufe 60 Möbel', tip: 'Baue eine zweite Tischlerei und verteile die Bretter.', n: 60, of: s => s.sold.moebel, reward: 500 }
@@ -243,21 +243,28 @@ function nextTree(s, b) {
   for (const t of s.trees) { if (s.young[t] !== undefined) continue; const d = near(b, t); if (d <= FOREST_R && d - (s.used[t] ? 2 : 0) < bd) { bd = d - (s.used[t] ? 2 : 0); best = t; } }
   return best;
 }
-// Platz für einen neuen Baum der Försterei: im Umkreis, am liebsten dort, wo Holzfäller arbeiten, und mit Abstand zu Bändern
+// Försterei: betreut alle Holzfäller, deren Kreis ihren eigenen berührt (b braucht nur type, x, y)
+function served(s, b) {
+  const c = center(b);
+  return s.buildings.filter(f => { if (!TYPES[f.type].forest) return false; const q = center(f); return Math.hypot(c[0] - q[0], c[1] - q[1]) <= 2 * FOREST_R; });
+}
+// Platz für den nächsten Setzling: beim Holzfäller mit den wenigsten Bäumen, gern in Überschneidungen und mit Abstand zu Bändern
 function plantSpot(s, b) {
-  const o = occupancy(s), forst = s.buildings.filter(q => TYPES[q.type].forest);
-  let best = -1, bs = 1e9, n = 0;
-  for (let c = 0; c < N * N; c++) {
-    if (near(b, c) > FOREST_R) continue;
-    if (o[c]) { if (o[c].tree) n++; continue; }
-    const x = c % N, y = Math.floor(c / N);
-    if (terrain(x, y) !== 'wiese') continue;
-    let v = hash(c, 31);
-    if (!forst.some(f => near(f, c) <= FOREST_R)) v += 4;
-    for (const [dx, dy] of DIRS) { const q = inGrid(x + dx, y + dy) && o[idx(x + dx, y + dy)]; if (q && !q.tree) v += 1; }
-    if (v < bs) { bs = v; best = c; }
+  const o = occupancy(s);
+  const need = served(s, b).map(f => ({ f, n: s.trees.filter(t => near(f, t) <= FOREST_R).length })).filter(q => q.n < PLANT_MAX).sort((p, q) => p.n - q.n);
+  for (const { f } of need) {
+    let best = -1, bs = 1e9;
+    for (let c = 0; c < N * N; c++) {
+      if (near(f, c) > FOREST_R || o[c]) continue;
+      const x = c % N, y = Math.floor(c / N);
+      if (terrain(x, y) !== 'wiese') continue;
+      let v = hash(c, 31) - 1.5 * need.filter(q => q.f !== f && near(q.f, c) <= FOREST_R).length;
+      for (const [dx, dy] of DIRS) { const q = inGrid(x + dx, y + dy) && o[idx(x + dx, y + dy)]; if (q && !q.tree) v += 2; }
+      if (v < bs) { bs = v; best = c; }
+    }
+    if (best >= 0) return best;
   }
-  return n >= PLANT_MAX ? -1 : best;
+  return -1;
 }
 function price(s, type) { const T = TYPES[type]; return T.deco ? T.cost : Math.round(T.cost * Math.pow(1.15, count(s, type)) / 5) * 5; }
 function canPlace(s, type, x, y) {   // null = geht, sonst Grund
@@ -584,6 +591,7 @@ function chop(s, b) {
 // Zustand eines Gebäudes für die Anzeige
 function status(s, b) {
   const T = TYPES[b.type];
+  if (T.plant) return served(s, b).length ? 'ok' : 'keinholzer';
   if (!T.out) return 'ok';
   const hasOut = s.routes.some(r => r.from === b.id);
   if (!hasOut) return 'ohneband';
@@ -1085,13 +1093,13 @@ $('turn').addEventListener('click', () => { rot++; });
 
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
-function sheets(which) { for (const s of ['place', 'info', 'men']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
+function sheets(which) { setRings([]); for (const s of ['place', 'info', 'men']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
   placing = { type, x: 0, y: 0, move: move && move.id, hide: new Set() };
   ghost = MODELS[type](); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; } }); scene.add(ghost);
-  gridLines.visible = true; pad.visible = true; forestRing.visible = !!(TYPES[type].forest || TYPES[type].plant); const paint = isPaint(); ghost.visible = pad.visible = !paint; $('pok').hidden = paint; if (type === 'baum' || type === 'foerster') forestRings(true);
+  gridLines.visible = true; pad.visible = true; forestRing.visible = !!(TYPES[type].forest || TYPES[type].plant); const paint = isPaint(); ghost.visible = pad.visible = !paint; $('pok').hidden = paint;
   $('pi').src = thumbs[type]; $('pn').textContent = TYPES[type].name; $('pno').textContent = paint ? 'Fertig' : 'Abbrechen'; sheets('place');
   if (move) {                                            // Versetzen: Original und seine Bänder ausblenden, Vorschau zeigen
     placing.ox = move.x; placing.oy = move.y; views.get(move.id).g.visible = false; shadowDirty = 2;
@@ -1104,8 +1112,10 @@ function startPlace(type, move = null) {
   if (b) moveGhost(b[0], b[1]); else moveGhost(12, 14);
   const [cx, cz] = [placing.x + T.w / 2 - N / 2, placing.y + T.h / 2 - N / 2], sc = toScreen(cx, 0, cz); if (sc[0] < 60 || sc[0] > W - 60 || sc[1] < 160 || sc[1] > H - 230) look.set(cx, 0, cz);
 }
-const rings = [];
-function forestRings(on) { rings.splice(0).forEach(r => scene.remove(r)); if (!on) return; for (const b of S.buildings) if (TYPES[b.type].forest) { const r = new THREE.Mesh(forestRing.geometry, forestRing.material), [x, z] = center(b); r.position.set(x, .045, z); scene.add(r); rings.push(r); } }
+// Kreise der Holzfäller; betreute leuchten gelb
+const rings = [], hotRing = flat('#ffd93b', .95);
+function setRings(list) { rings.splice(0).forEach(r => scene.remove(r)); for (const [b, hot] of list) { const r = new THREE.Mesh(forestRing.geometry, hot ? hotRing : forestRing.material), [x, z] = center(b); r.position.set(x, hot ? .055 : .045, z); scene.add(r); rings.push(r); } }
+const foresters = () => S.buildings.filter(b => TYPES[b.type].forest);
 // Setzlinge und Beete: jedes überstrichene Feld wird bepflanzt
 function paintAt(x, y, say) {
   const g = ground(x, y), c = cellOf(g); if (c < 0 || c === placing.last) return; placing.last = c;
@@ -1115,7 +1125,10 @@ function paintAt(x, y, say) {
 }
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
-  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); if (placing.move) planMove(); placeUi();
+  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); if (placing.move) planMove();
+  if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
+  if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
+  placeUi();
 }
 const moveBelts = [];
 function clearMoveBelts() { moveBelts.splice(0).forEach(o => { scene.remove(o); o.geometry.dispose(); }); }
@@ -1127,11 +1140,11 @@ const moveMat = flat('#5dff4a', .75);
 function placeUi() {
   if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
   pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no || !!home;
-  const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : mv ? T.deco ? 'Hier passt es hin.' : 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
+  const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : T.plant ? serves(served(S, placing).length) : mv ? T.deco ? 'Hier passt es hin.' : 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
   if (isPaint()) { const x = T.text; if ($('pt').textContent !== x) $('pt').textContent = x; $('pn').innerHTML = T.name + ' ' + coin(price(S, t)); return; }
   const q = mv && placing.plan.cost || 0, h = mv ? 'Verschieben' + (q > 0 ? ' ' + coin(q) : q < 0 ? ' +' + coin(-q) : '') : 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
 }
-function stopPlace() { if (!placing) return; forestRings(false); scene.remove(ghost); ghost = null; clearMoveBelts(); if (placing.move) { const v = views.get(placing.move); if (v) v.g.visible = true; for (const id of placing.hide) { const g = belts.get(id); if (g) g.visible = true; } shadowDirty = 2; } placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
+function stopPlace() { if (!placing) return; scene.remove(ghost); ghost = null; clearMoveBelts(); if (placing.move) { const v = views.get(placing.move); if (v) v.g.visible = true; for (const id of placing.hide) { const g = belts.get(id); if (g) g.visible = true; } shadowDirty = 2; } placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
 $('pno').addEventListener('click', stopPlace);
 $('pok').addEventListener('click', () => {
   if (placing && placing.move) {
@@ -1146,7 +1159,8 @@ $('pok').addEventListener('click', () => {
 
 // ---- Info ----
 let infoKey = '';
-function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi(); }
+function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi();
+  if (b && b.tree === undefined) { const q = TYPES[b.type]; if (q.forest) setRings([[b, false]]); if (q.plant) setRings([[b, false], ...served(S, b).map(f => [f, true])]); } }
 function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo);
 $('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); });
@@ -1154,6 +1168,7 @@ $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undef
 $('if').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
 const ST = { ok: 'Läuft.', stau: 'Der Abfluss ist zu langsam. Ein zweites Band oder Gebäude hilft.', ohneband: 'Es fehlt ein Band, das die Ware abholt.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
+const serves = n => n ? 'Betreut ' + n + ' Holzfäller.' + (n > 2 ? ' Eine zweite Försterei hilft.' : '') : 'Kein Holzfäller in Reichweite.';
 function infoUi() {
   if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
   if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
@@ -1161,7 +1176,7 @@ function infoUi() {
     const T = TYPES[sel.type]; t = T.name; im = sel.type; x = T.text;
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
       f = Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
-    if (T.plant) { p = Math.min(1, sel.p); if (sel.p >= 1) x = 'Im Umkreis stehen genug Bäume. Pflanzt weiter, sobald Platz ist.'; }
+    if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).map(k => pic(k, S.stock[k] + ' · ' + coin(ITEMS[k].price))).join('');
     if (T.sink) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], v = S.fleet.find(q => q.type === k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${F.cap} Waren pro Fahrt</small></span>${v ? `<em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n + '/' + F.cap : 'wartet auf Ware' : 'unterwegs'}</em>` : `<button class="btn kauf" data-v="${k}" ${S.money < F.cost ? 'disabled' : ''}>${coin(F.cost)}</button>`}</div>`; }).join('') + '</div>';
     rm = T.fixed ? '' : 'Abreißen';
@@ -1247,7 +1262,7 @@ function bubble(b, v) {
   // Kurzes Warten ist normal: Blase erst nach 6 Sekunden zeigen
   if (k !== v.want) { v.want = k; v.since = S.time; }
   if (k && k !== 'ohneband' && S.time - v.since < 6) k = '';
-  if (k !== v.st) { v.st = k; if (v.bub) { v.bub.remove(); v.bub = null; } if (k) { const d = v.bub = document.createElement('div'); d.className = 'bub ' + k.split(':')[0]; d.innerHTML = k === 'ohneband' ? PLUS : k.startsWith('wartet') ? `<img src="${thumbs[k.slice(7)]}" alt="">` : k === 'stau' ? '!' : `<img src="${thumbs.baum}" alt="">`; $('labels').append(d); } }
+  if (k !== v.st) { v.st = k; if (v.bub) { v.bub.remove(); v.bub = null; } if (k) { const d = v.bub = document.createElement('div'); d.className = 'bub ' + k.split(':')[0]; d.innerHTML = k === 'ohneband' ? PLUS : k.startsWith('wartet') ? `<img src="${thumbs[k.slice(7)]}" alt="">` : k === 'stau' ? '!' : k === 'keinholzer' ? `<img src="${thumbs.forst}" alt="">` : `<img src="${thumbs.baum}" alt="">`; $('labels').append(d); } }
   if (v.bub) { const [cx, cz] = center(b), p = toScreen(cx, 1.55, cz); v.bub.style.transform = `translate(${p[0]}px,${p[1] - Math.abs(Math.sin(performance.now() / 300 + b.id)) * 5}px)`; }
 }
 const floats = [];
