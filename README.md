@@ -10,6 +10,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Karte „Fahrzeuge“ oder Verkaufshof antippen: bis zu drei LKW, Lieferwagen und Sattelzüge, ein Luftschiff und ein zweiter Ladeplatz
 - Hafen am Ufer: zweiter Abnehmer mit Frachtschiff, 10 % mehr Erlös
 - Bänder antippen und in drei Stufen aufwerten (orange, blau, violett)
+- Karte „Inseln“: drei Nachbarinseln kaufen (Ebene, Wald, Berge), Dämme verbinden sie mit der Hauptinsel
+- Brotkette (ab der ersten Insel): Weizenfeld, Windmühle, Bäckerei. Lagerhäuser puffern eine Warensorte
 - Kundenaufträge: drei zur Wahl, einer wird bevorzugt. Sterne steigern das Ansehen und damit alle Preise
 - Gebäude in fünf Stufen ausbauen
 - „Bänder optimieren“ im Gebäudefenster oder für die ganze Insel im Menü: verlegt Bänder kürzer und mit weniger Brücken

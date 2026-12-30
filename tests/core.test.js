@@ -2,11 +2,11 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin,BELTS,improveBelt,beltUpgrade,beltLv,feeders,beltLoad,buyDock,vehicleCost,pier,SHIP}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin,BELTS,improveBelt,beltUpgrade,beltLv,feeders,beltLoad,buyDock,vehicleCost,pier,SHIP,LO,HI,colOf,rowOf,ISLES,buyIsle,isleOf,sea,shipRoute,sailTime,outOf,storeCap}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
-const spots = (s, type) => { const r = []; for (let y = 0; y < C.N; y++) for (let x = 0; x < C.N; x++) if (!C.canPlace(s, type, x, y)) r.push([x, y]); return r; };
+const spots = (s, type) => { const r = []; for (let y = C.LO; y < C.HI; y++) for (let x = C.LO; x < C.HI; x++) if (!C.canPlace(s, type, x, y)) r.push([x, y]); return r; };
 const best = (s, type) => spots(s, type).sort((a, b) => C.forestAt(s, type, ...b) - C.forestAt(s, type, ...a))[0];
 const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
 
@@ -109,7 +109,7 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   ok(C.tryMove(s, f1.id, 20, 18).err === 'Zu weit weg vom Wald', 'Holzfäller braucht auch dort Wald'); s.money = 0; ok(C.tryMove(s, g.id, 20, 18).err && C.tryMove(s, g.id, 12, 15).s, 'Ohne Geld geht nur, was keine längeren Bänder braucht');
 }
 { // Försterei richtet sich nach den Kreisen der Holzfäller
-  const s = rich(), m = s.buildings[0], R = 4.8, d = (f, t) => Math.hypot(t % C.N - f.x - .5, Math.floor(t / C.N) - f.y - .5), n = f => s.trees.filter(t => d(f, t) <= R).length; s.trees = [C.idx(6, 13), C.idx(6, 19), C.idx(22, 13)];
+  const s = rich(), m = s.buildings[0], R = 4.8, d = (f, t) => Math.hypot(C.colOf(t) - f.x - .5, C.rowOf(t) - f.y - .5), n = f => s.trees.filter(t => d(f, t) <= R).length; s.trees = [C.idx(6, 13), C.idx(6, 19), C.idx(22, 13)];
   const f1 = C.build(s, 'forst', 8, 13), f2 = C.build(s, 'forst', 8, 18), far = C.build(s, 'forst', 20, 13), w = C.build(s, 'foerster', 11, 17);
   ok(C.served(s, w).length === 2 && !C.served(s, w).includes(far), 'Betreut die zwei nahen Holzfäller, nicht den fernen');
   run(s, 600); ok(s.trees.every(t => t === C.idx(22, 13) || d(f1, t) <= R || d(f2, t) <= R), 'Jeder Setzling steht im Kreis eines Holzfällers'); ok(s.trees.some(t => d(w, t) > 3.6), 'Pflanzt auch außerhalb des eigenen Kreises');
@@ -138,7 +138,7 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   const e = rich(); ok(C.optimize(e, 1) === null, 'Ohne Bänder passiert nichts');
 }
 { // Alter Spielstand
-  const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet', 'open', 'orders', 'act', 'stars', 'done', 'seed']) delete o[k]; for (const k of ['erz', 'stahl', 'werkzeug']) { delete o.stock[k]; delete o.sold[k]; } o.unlocked = ['werkstatt']; o.sold.brett = 50; o.truck = { phase: 'fahrt' }; o.goal = 9; const s = C.load(JSON.stringify(o)); run(s, 5);
+  const o = JSON.parse(C.save(C.newState())); for (const k of ['gv', 'young', 'used', 'stumps', 'planted', 'fleet', 'open', 'orders', 'act', 'stars', 'done', 'seed']) delete o[k]; for (const k of ['erz', 'stahl', 'werkzeug']) { delete o.stock[k]; delete o.sold[k]; } o.unlocked = ['werkstatt']; o.sold.brett = 50; o.truck = { phase: 'fahrt' }; o.goal = 9; const G = c => (C.rowOf(c)) * 28 + C.colOf(c); o.trees = o.trees.filter(c => !C.isleOf(C.colOf(c), C.rowOf(c))).map(G); delete o.isles; const s = C.load(JSON.stringify(o)); run(s, 5);
   ok(s && s.goal === 12 && s.trees.length > 25, 'Spielstand aus Paket 1 lässt sich weiterspielen');
 }
 { // Von Hand auf bestehende Bänder ziehen: jedes Feld jedes Bandes durchprobieren
@@ -158,8 +158,28 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   for (const q of s.routes.slice()) C.removeRoute(s, q.id); ok(s.money === v + r[0].cells.length * 2 + r[1].cells.length * 2 + o.cells.length * 2, 'Abriss erstattet Bänder samt Aufpreis');
 }
 { // Hafen
-  const s = rich(), P = spots(s, 'hafen'); ok(P.length >= 20 && P.every(p => C.pier(...p).len < 7), 'Plätze für den Hafen: ' + P.length); const p = P.sort((a, b) => Math.hypot(a[0] - 12, a[1] - 22) - Math.hypot(b[0] - 12, b[1] - 22))[0], h = C.build(s, 'hafen', ...p), f = C.build(s, 'forst', ...best(s, 'forst')); ok(h && C.link(s, f, h) && C.canPlace(s, 'hafen', ...P[P.length - 1]) === 'Es gibt schon einen Hafen', 'Hafen gebaut und angeschlossen, nur einer erlaubt');
-  h.stock.stahl = 200; const c = s.money; run(s, 12); ok(h.ship.phase === 'fahrt' && s.sold.stahl === 120 && Math.abs(s.money - c - 120 * 16 * 1.1) < 400, 'Schiff fährt mit 120 Waren und 10 % Aufschlag'); run(s, 60); ok(s.sold.stahl === 200, 'Es kommt zurück und holt den Rest'); run(s, 60); const q = C.load(C.save(s)); run(q, 5); ok(q.buildings.some(b => b.ship), 'Hafen übersteht Speichern'); h.stock.brett = 7; const k = s.stock.brett; C.removeBuilding(s, h.id); ok(s.stock.brett === k + 7, 'Beim Abriss zieht das Lager zum Verkaufshof um');
+  const s = rich(), P = spots(s, 'hafen'); ok(P.length >= 12 && P.every(p => C.pier(...p).len < 7), 'Plätze für den Hafen: ' + P.length); const p = P.sort((a, b) => Math.hypot(a[0] - 12, a[1] - 22) - Math.hypot(b[0] - 12, b[1] - 22))[0], h = C.build(s, 'hafen', ...p), f = C.build(s, 'forst', ...best(s, 'forst')); ok(h && C.link(s, f, h) && C.canPlace(s, 'hafen', ...P[P.length - 1]) === 'Es gibt schon einen Hafen', 'Hafen gebaut und angeschlossen, nur einer erlaubt');
+  h.stock.stahl = 200; const c = s.money; run(s, 12); ok(h.ship.phase === 'fahrt' && s.sold.stahl === 120 && Math.abs(s.money - c - 120 * 16 * 1.1) < 400, 'Schiff fährt mit 120 Waren und 10 % Aufschlag'); run(s, 85); ok(s.sold.stahl === 200, 'Es kommt zurück und holt den Rest'); run(s, 60); const q = C.load(C.save(s)); run(q, 5); ok(q.buildings.some(b => b.ship), 'Hafen übersteht Speichern'); h.stock.brett = 7; const k = s.stock.brett; C.removeBuilding(s, h.id); ok(s.stock.brett === k + 7, 'Beim Abriss zieht das Lager zum Verkaufshof um');
+}
+{ // Hafen aus altem Spielstand, der jetzt vor einer Nachbarinsel läge
+  const s = rich(), G = c => C.rowOf(c) * 28 + C.colOf(c), f = C.build(s, 'forst', ...best(s, 'forst')), h = C.build(s, 'hafen', ...spots(s, 'hafen').filter(q => !C.isleOf(...q))[0]); C.link(s, f, h); const o = JSON.parse(C.save(s)); const hb = o.buildings.find(b => b.type === 'hafen'); hb.x = 13; hb.y = 22; hb.stock = { stahl: 5 }; delete hb.ship.sail; o.gv = 3; delete o.isles; o.trees = o.trees.filter(c => !C.isleOf(C.colOf(c), C.rowOf(c))).map(G); o.routes = []; o.money = 100;
+  ok(!C.pier(13, 22), 'Platz vor der Ebene ist kein Hafenplatz mehr'); const n = C.load(JSON.stringify(o)), z = n.buildings.find(b => b.type === 'hafen'); ok(z && C.pier(z.x, z.y) && z.stock.stahl === 5 && n.money >= 100, 'Alter Hafen wird an den nächsten freien Uferplatz gesetzt: ' + (z && z.x + ',' + z.y)); run(n, 30);
+}
+{ // Nachbarinseln
+  const s = rich(), cnt = [0, 0, 0, 0]; for (let c = 0; c < C.N * C.N; c++) if (C.terrain(C.colOf(c), C.rowOf(c)) === 'wiese') cnt[C.isleOf(C.colOf(c), C.rowOf(c))]++;
+  ok(cnt[1] > 180 && cnt[2] > 120 && cnt[3] > 90, 'Bauland: Hauptinsel ' + cnt[0] + ', dazu ' + cnt.slice(1).join(' + ') + ' Felder');
+  const p = [13, 38]; ok(C.canPlace(s, 'saege', ...p) === 'Diese Insel gehört dir noch nicht', 'Fremde Insel ist gesperrt'); for (const k of [1, 2, 3]) C.buyIsle(s, k); ok(s.isles.length === 3 && !C.buyIsle(s, 1) && s.money === 1e5 - 7700, 'Drei Inseln gekauft');
+  const m = s.buildings[0], far = [[13, 38], [-10, 17], [36, 18]].map(q => { const z = spots(s, 'saege').sort((a, b) => Math.hypot(a[0] - q[0], a[1] - q[1]) - Math.hypot(b[0] - q[0], b[1] - q[1]))[0]; return C.build(s, 'saege', ...z); }); const rs = far.map(b => C.link(s, b, m)); ok(rs.every(r => r && C.routeDirs(r).every(d => d >= 0)), 'Bänder laufen über die Dämme zur Hauptinsel: ' + rs.map(r => r && r.cells.length + (r.into ? '+' : '')).join(', ') + ' Felder');
+  ok(spots(s, 'bergwerk').filter(q => C.isleOf(...q) === 3).length > 12, 'Bergwerkplätze auf der Berginsel: ' + spots(s, 'bergwerk').filter(q => C.isleOf(...q) === 3).length); ok(spots(s, 'forst').filter(q => C.isleOf(...q) === 2 && C.forestAt(s, 'forst', ...q) === 1).length > 40, 'Volle Holzfällerplätze auf der Waldinsel');
+  let bad = 0, n = 0, L = []; for (const q of spots(s, 'hafen')) { n++; const r = C.shipRoute({ x: q[0], y: q[1] }); L.push(r.len); for (const [x, z] of r.pts.slice(1)) if (C.sea(x, z) < 1.4) bad++; } ok(n > 40 && !bad, 'Schiffsweg frei von allen ' + n + ' Hafenplätzen, Länge ' + Math.min(...L).toFixed(0) + ' bis ' + Math.max(...L).toFixed(0));
+}
+{ // Brotkette und Lagerhaus
+  const s = rich(), m = s.buildings[0]; ok(!C.isOpen(s, 'feld'), 'Weizen gibt es erst mit der ersten Insel'); C.buyIsle(s, 1); s.trees = [C.idx(6, 13), C.idx(6, 14), C.idx(6, 15), C.idx(5, 13), C.idx(5, 14), C.idx(5, 15)];
+  const a = C.build(s, 'feld', 10, 34), b = C.build(s, 'feld', 14, 36), w = C.build(s, 'muehle', 12, 32), f = C.build(s, 'forst', 8, 14), k = C.build(s, 'baeckerei', 13, 18), l = C.build(s, 'lager', 12, 22);
+  ok(a && b && w && f && k && l && C.link(s, a, w) && C.link(s, b, w) && C.link(s, w, l) && C.link(s, l, k) && C.link(s, f, k) && C.link(s, k, m), 'Brotkette mit Lager über den Damm gebaut'); ok(l.item === 'mehl' && !C.canLink(s, f, l), 'Das Lager nimmt nur eine Sorte');
+  s.trees.push(...Array.from({ length: 30 }, (_, i) => C.idx(4 + i % 4, 10 + (i >> 2)))); run(s, 200); const n = s.sold.brot; run(s, 200); ok(s.sold.brot - n > 25, 'Brot kommt dauerhaft an: ' + (s.sold.brot - n) + ' in 200 s');
+  C.removeBuilding(s, k.id); run(s, 300); ok(l.out === 60 && C.status(s, l) === 'ohneband', 'Ohne Abnehmer füllt sich das Lager bis 60'); const z = C.load(C.save(s)); ok(C.byId(z, l.id).item === 'mehl' && C.byId(z, l.id).out === 60, 'Lagerbestand übersteht Speichern');
+  C.improve(s, l.id); ok(C.storeCap(l) === 90, 'Stufe 2 fasst 90'); const q = s.stock.mehl; C.removeBuilding(s, l.id); ok(s.stock.mehl >= q + 60, 'Beim Abriss geht der Bestand zum Verkaufshof');
 }
 { // Stahlkette
   const s = rich(), m = s.buildings[0]; ok(!C.isOpen(s, 'bergwerk') && !C.isOpen(s, 'schmiede'), 'Bergwerk und Schmiede sind anfangs gesperrt');
@@ -176,14 +196,14 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
 }
 { // Kundenaufträge
   const s = rich(); s.seed = 5; s.goal = C.GOALS.length; run(s, 1); ok(s.orders.length === 0, 'Aufträge erst nach den ersten Brettern'); s.sold.brett = 12; run(s, 1); ok(s.orders.length === 3, 'Dann stehen drei zur Wahl');
-  let bad = 0, seen = new Set(), big = 0; for (let k = 0; k < 3000; k++) { s.stars = k % 200; Object.assign(s.sold, k > 1500 ? { moebel: 20, stahl: 15 } : {}); C.swapOrder(s, k % 3); const o = s.orders[k % 3]; for (const i in o.items) { seen.add(i); big = Math.max(big, o.items[i]); if (!(o.items[i] >= 3) || !Object.keys(C.TYPES).some(t => C.TYPES[t].out === i && C.isOpen(s, t))) bad++; } if (!(o.reward > 0) || !o.who) bad++; }
-  ok(bad === 0 && seen.size === 6, '3000 erzeugte Aufträge sind alle lieferbar, größte Menge ' + big);
+  let bad = 0, seen = new Set(), big = 0; for (let k = 0; k < 3000; k++) { s.stars = k % 200; Object.assign(s.sold, k > 1500 ? { moebel: 20, stahl: 15, isles: s.isles.push(1) } : {}); C.swapOrder(s, k % 3); const o = s.orders[k % 3]; for (const i in o.items) { seen.add(i); big = Math.max(big, o.items[i]); if (!(o.items[i] >= 3) || !Object.keys(C.TYPES).some(t => C.TYPES[t].out === i && C.isOpen(s, t))) bad++; } if (!(o.reward > 0) || !o.who) bad++; }
+  ok(bad === 0 && seen.size === 9, '3000 erzeugte Aufträge sind alle lieferbar, größte Menge ' + big);
   s.stars = 0; s.done = 0; s.act = 1; s.orders = [0, 1, 2].map(i => ({ who: 'k' + i, text: '', items: { brett: 10 }, have: { brett: 0 }, stars: i + 1, reward: 100 })); s.stock.brett = 15; run(s, 40);
   ok(s.done === 1 && s.stars === 2 && s.orders[1].who !== 'k1' && s.orders[0].have.brett === 5, 'Der gewählte Auftrag wird zuerst bedient, der Rest zählt für andere');
   s.stars = 40; ok(C.rank(s).lvl === 5 && C.priceOf(s, 'brett') > 6, 'Ansehen steigt und hebt die Preise'); const q = C.load(C.save(s)); ok(JSON.stringify(q.orders) === JSON.stringify(s.orders), 'Aufträge überstehen Speichern');
 }
 { // Gelände
-  const s = rich(); let land = 0; for (let i = 0; i < C.N * C.N; i++) if (C.terrain(i % C.N, i / C.N | 0) === 'wiese') land++;
+  const s = rich(); let land = 0; for (let i = 0; i < C.N * C.N; i++) if (C.terrain(C.colOf(i), C.rowOf(i)) === 'wiese' && !C.isleOf(C.colOf(i), C.rowOf(i))) land++;
   ok(land > 300 && s.trees.length > 25, 'Insel mit ' + land + ' Feldern und ' + s.trees.length + ' Bäumen');
   ok(C.canPlace(s, 'saege', 0, 0) === 'Hier ist Wasser' && C.canPlace(s, 'saege', 16, 9) !== null, 'Wasser und Straße sind gesperrt');
   ok(spots(s, 'forst').length >= 15, 'Genug Plätze für Holzfäller: ' + spots(s, 'forst').length);
