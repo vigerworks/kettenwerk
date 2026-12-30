@@ -32,6 +32,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .round svg{width:24px;height:24px;fill:none;stroke:var(--woodd);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #col{position:fixed;top:calc(74px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));width:min(330px,calc(100vw - 16px));display:grid;gap:6px;justify-items:start;pointer-events:none}#col>*{pointer-events:auto}
 #pill{display:grid;gap:3px;padding:5px 10px 6px;text-align:left;font-size:14px;max-width:min(288px,calc(100vw - 74px))}#pill b{font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.parts{display:flex;gap:4px;flex-wrap:wrap}#pill .chip{padding:0 7px 0 2px;font-size:14px}#pill .chip img{width:27px;height:24px;object-fit:contain}
+.chip.pad{padding:2px 10px}
 .chip.ok{background:#cdeab8;color:#2c6a1c}
 #goal{position:relative;width:100%;padding:8px 12px 10px;text-align:left}
 #goal b{display:block;font-weight:700;line-height:1.2;padding-right:70px}
@@ -55,7 +56,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
 .card img{width:78px;height:58px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
 .card span{display:block;font-size:13px;line-height:1.1;min-height:1.1em;white-space:nowrap;letter-spacing:-.01em}
-.card em{font-style:normal;font-size:15px;font-weight:700}
+.card em{font-style:normal;white-space:nowrap;font-size:15px;font-weight:700}
 .card.arm em{color:var(--bad)}
 .card.zu{background:#d9c8a6}.card.zu img{filter:brightness(0) opacity(.35)}.card.zu em{font-size:13px;color:var(--soft)}
 .sheet{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 16px));padding:12px 14px 14px}
@@ -89,6 +90,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bub img{width:34px;height:30px;object-fit:contain}
 .bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .bub.stau{color:var(--bad)}
+.float .coin{margin:0 4px 0 1px}
+#info{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
 .float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
 .rk{display:flex;align-items:center;gap:12px}.rk h2{flex:1}.rk h2 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}#as{font-size:15px;white-space:nowrap}
@@ -134,7 +137,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="hd"><img id="ii" alt=""><div style="flex:1"><h2 id="in"></h2><p id="it"></p></div><button class="x" id="ino" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow" id="if"></div>
   <div class="bar" id="ibw"><i id="ib"></i></div>
-  <div class="row"><button class="btn gold" id="iup"></button><button class="btn alt" id="iop">Bänder optimieren</button></div>
+  <div class="row"><button class="btn gold" id="iup"></button><button class="btn gold" id="ifd" hidden></button><button class="btn alt" id="iop">Bänder optimieren</button></div>
   <div class="row" id="irow"><button class="btn" id="imv">Verschieben</button><button class="btn rot" id="irm"></button></div>
 </div>
 <div id="opt" class="sheet paper" hidden>
@@ -164,8 +167,10 @@ import * as THREE from 'three';
 // CORE-START  Reine Spiellogik: kein DOM, kein Three.js. Wird von tests/core.test.js geprüft.
 const N = 28;                       // Raster N x N Felder, Feldmitte (x - N/2 + 0.5)
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const CAP_OUT = 4, BELT_SPEED = 1.5, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
+const CAP_OUT = 4, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
 const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 12;   // Holz je Baum, Sekunden bis zum Baum, Zielbestand je betreutem Holzfäller
+// Bandstufen: Tempo in Feldern je Sekunde, Waren je Sekunde, Aufpreis je Feld
+const BELTS = [{ v: 1.5, cap: 2.85, extra: 0 }, { v: 2.51, cap: 5, extra: 6 }, { v: 3.34, cap: 6.6, extra: 15 }];
 const ITEMS = {
   holz:   { name: 'Holz',   plural: 'Holz',    price: 2 },
   brett:  { name: 'Brett',  plural: 'Bretter', price: 6 },
@@ -183,17 +188,25 @@ const TYPES = {
   bergwerk:  { name: 'Bergwerk',        w: 2, h: 2, cost: 300, in: {},           out: 'erz',    t: 2.5, rock: true, need: ['moebel', 20], text: 'Fördert Erz aus dem Berg, ohne dass es ausgeht.' },
   stahlwerk: { name: 'Stahlwerk',       w: 2, h: 2, cost: 500, in: { erz: 2 },   out: 'stahl',  t: 4, need: ['moebel', 20], text: 'Schmilzt aus zwei Erz einen Stahlbarren.' },
   schmiede:  { name: 'Schmiede',        w: 2, h: 2, cost: 900, in: { stahl: 1, brett: 1 }, out: 'werkzeug', t: 5, need: ['stahl', 15], text: 'Macht aus Stahl und einem Brett ein Werkzeug.' },
+  hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, single: true, need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
   baum:      { name: 'Setzling',            w: 1, h: 1, cost: 5,   deco: true, text: 'Tippe oder ziehe über die Wiese. Wächst in gut einer Minute zum Baum.' },
   beet:      { name: 'Blumenbeet',      w: 1, h: 1, cost: 10,  deco: true, text: 'Tippe oder ziehe über die Wiese.' }
 };
 // Fahrzeuge am Verkaufshof: cap = Waren pro Fahrt, v = Tempo, len = Länge auf der Straße
 const FLEET = {
-  lkw:        { name: 'LKW',         cap: 20, v: 4.6, len: 1.4, cost: 0 },
-  wagen:      { name: 'Lieferwagen', cap: 10, v: 6,   len: 1.0, cost: 150 },
-  sattel:     { name: 'Sattelzug',   cap: 45, v: 4.2, len: 2.5, cost: 600 },
-  luftschiff: { name: 'Luftschiff',  cap: 60, air: true, fly: 24, cost: 1800 }
+  lkw:        { name: 'LKW',         cap: 20, v: 4.6, len: 1.4, cost: 250, max: 3 },
+  wagen:      { name: 'Lieferwagen', cap: 10, v: 6,   len: 1.0, cost: 150, max: 3 },
+  sattel:     { name: 'Sattelzug',   cap: 45, v: 4.2, len: 2.5, cost: 600, max: 3 },
+  luftschiff: { name: 'Luftschiff',  cap: 60, air: true, fly: 24, cost: 1800, max: 1 }
 };
+const owned = (s, type) => s.fleet.filter(v => v.type === type).length;
+// Jedes weitere Fahrzeug derselben Sorte kostet 60 % mehr (der erste LKW ist geschenkt)
+const vehicleCost = (s, type) => Math.round(FLEET[type].cost * Math.pow(1.6, owned(s, type) - (type === 'lkw' ? 1 : 0)) / 10) * 10;
+const DOCK_COST = 800;
+function buyDock(s) { if (s.dock2 || s.money < DOCK_COST) return false; s.money -= DOCK_COST; s.dock2 = true; return true; }
+// Frachtschiff am Hafen: große Ladung und 10 % Aufschlag
+const SHIP = { cap: 120, sail: 36, bonus: 1.1, load: 0.08 };
 const GOALS = [
   { title: 'Baue einen Holzfäller an den Wald', tip: 'Tippe unten auf „Holzfäller“ und setze ihn neben die Bäume.', n: 1, of: s => count(s, 'forst'), reward: 10 },
   { title: 'Verbinde ihn mit dem Verkaufshof', tip: 'Ziehe mit dem Finger vom Holzfäller zum Verkaufshof.', n: 1, of: s => s.routes.length, reward: 20 },
@@ -213,7 +226,10 @@ const GOALS = [
   { title: 'Baue ein Bergwerk', tip: 'Es muss direkt an den Felsen stehen.', n: 1, of: s => count(s, 'bergwerk'), reward: 150 },
   { title: 'Verkaufe 15 Stahl', tip: 'Zwei Bergwerke versorgen ein Stahlwerk gut.', n: 15, item: 'stahl', of: s => s.sold.stahl, reward: 400 },
   { title: 'Verkaufe 20 Werkzeuge', tip: 'Die Schmiede braucht Stahl und Bretter, jede Ware auf ihrem eigenen Band.', n: 20, item: 'werkzeug', of: s => s.sold.werkzeug, reward: 1000 },
-  { title: 'Erreiche Ansehen 5', tip: 'Jeder Kundenauftrag bringt Sterne. Mehr Ansehen heißt bessere Preise.', n: 5, of: s => rank(s).lvl, reward: 1500 }
+  { title: 'Erreiche Ansehen 5', tip: 'Jeder Kundenauftrag bringt Sterne. Mehr Ansehen heißt bessere Preise.', n: 5, of: s => rank(s).lvl, reward: 1500 },
+  { title: 'Baue einen Hafen', tip: 'Er steht am Ufer und nimmt alle Waren an, genau wie der Verkaufshof.', n: 1, of: s => count(s, 'hafen'), reward: 800 },
+  { title: 'Werte ein Band auf Stufe 3 auf', tip: 'Tippe ein volles Band an. Schnellere Bänder schaffen mehr Waren.', n: 1, of: s => s.routes.filter(r => beltLv(r) > 2).length, reward: 500 },
+  { title: 'Erreiche Ansehen 10', tip: 'Große Aufträge bringen drei Sterne.', n: 10, of: s => rank(s).lvl, reward: 5000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; return !q || s.sold[q[0]] >= q[1]; };
@@ -317,7 +333,7 @@ function newState() {
   return { v: 2, gv: 3, young: {}, used: {}, stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
-    fleet: [newVehicle('lkw')], ev: [] };
+    dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
 }
 
 // ---- Belegung ----
@@ -384,6 +400,17 @@ function plantSpot(s, b) {
   return -1;
 }
 function price(s, type) { const T = TYPES[type]; return T.deco ? T.cost : Math.round(T.cost * Math.pow(1.15, count(s, type)) / 5) * 5; }
+// Hafen: Richtung zum Wasser und Länge des Stegs bis ins tiefe Wasser
+function pier(x, y) {
+  let best = null;
+  for (let d = 0; d < 4; d++) {
+    const [dx, dy] = DIRS[d], ex = x + 1 - N / 2, ez = y + 1 - N / 2;
+    let wet = 0; for (const k of [0, 1]) { const cx = dx ? (dx > 0 ? x + 2 : x - 1) : x + k, cy = dy ? (dy > 0 ? y + 2 : y - 1) : y + k; if (terrain(cx, cy) === 'wasser') wet++; }
+    if (!wet) continue;
+    for (let q = 1; q < 8; q += 0.1) { const px = ex + dx * q, pz = ez + dy * q; if (Math.hypot(px, pz) > shoreR(Math.atan2(pz, px)) + 1.9) { if (q > 1.6 && !(px > 0 && px < 6 && pz < -9) && (!best || q - wet < best.len - best.wet)) best = { d, len: q, wet }; break; } }
+  }
+  return best;
+}
 function nearRock(x, y, T) { for (let j = -1; j <= T.h; j++) for (let i = -1; i <= T.w; i++) if (terrain(x + i, y + j) === 'fels') return true; return false; }
 function canPlace(s, type, x, y) {   // null = geht, sonst Grund
   const T = TYPES[type], o = occupancy(s);
@@ -393,6 +420,8 @@ function canPlace(s, type, x, y) {   // null = geht, sonst Grund
     const c = o[idx(x + i, y + j)];
     if (c && !(c.tree && type !== 'baum')) return c.tree ? 'Hier steht schon ein Baum' : 'Hier ist schon etwas';
   }
+  if (T.single && count(s, type)) return 'Es gibt schon einen Hafen';
+  if (T.shore && !pier(x, y)) return 'Muss am Ufer stehen';
   if (T.rock && !nearRock(x, y, T)) return 'Muss direkt an den Felsen stehen';
   if (T.forest && forestAt(s, type, x, y) === 0) return 'Zu weit weg vom Wald';
   if (s.money < price(s, type)) return 'Zu wenig Münzen';
@@ -407,6 +436,7 @@ function build(s, type, x, y) {
   const inside = t => t % N >= x && t % N < x + T.w && Math.floor(t / N) >= y && Math.floor(t / N) < y + T.h;
   dropTrees(s, inside); s.stumps = s.stumps.filter(q => !inside(q.c));
   const b = { id: s.nextId++, type, x, y, paid, inb: {}, out: 0, p: 0, busy: false, rr: 0 };
+  if (T.shore) { b.stock = zero(); b.ship = { phase: 'laden', t: 0, n: 0, load: {}, l: 0 }; }
   s.buildings.push(b);
   return b;
 }
@@ -422,12 +452,13 @@ function removeRoute(s, id) {
 function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie festfährt
   const b = byId(s, id);
   if (!b || TYPES[b.type].fixed) return 0;
-  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to]);
+  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r)]);
   for (const r of s.routes.filter(r => r.from === id || r.to === id)) removeRoute(s, r.id);
   s.buildings.splice(s.buildings.indexOf(b), 1);
+  if (b.stock) for (const q of [b.stock, b.ship.phase === 'laden' ? b.ship.load : {}]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
-  for (const [f, t] of pairs) link(s, byId(s, f), byId(s, t));
+  for (const [f, t, lv] of pairs) { const n = link(s, byId(s, f), byId(s, t)); if (n && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
   return s.money - before;
 }
 
@@ -530,8 +561,9 @@ function relay(c, lost) {
   for (const r of lost) {
     const B = byId(c, r.to), n = link(c, byId(c, r.from), B);
     if (!n) return null;
+    if (beltLv(r) > 1) setBelt(c, n, beltLv(r));
     routes.push(n);
-    for (const it of r.items) if (TYPES[B.type].sink) c.stock[it.k]++; else B.inb[it.k] = (B.inb[it.k] || 0) + 1;
+    for (const it of r.items) give(c, B, it.k);
   }
   return routes;
 }
@@ -549,13 +581,18 @@ function tryJoin(s, A, tid, near) {
   if (!n) return { err: 'An dieses Band führt kein freier Weg' };
   const mine = lost.find(r => own && r.id === own.id), rest = relay(c, lost.filter(r => r !== mine));
   if (!rest) return { err: 'Hier findet ein Band keinen Weg' };
-  if (mine) for (const it of mine.items) if (TYPES[B.type].sink) c.stock[it.k]++; else { const b = byId(c, B.id); b.inb[it.k] = (b.inb[it.k] || 0) + 1; }
+  if (mine) { for (const it of mine.items) give(c, byId(c, B.id), it.k); if (beltLv(mine) > 1) setBelt(c, n, beltLv(mine)); }
   c.money -= 1e9;
   if (c.money < 0) return { err: 'Zu wenig Münzen' };
   return { s: c, cost: s.money - c.money, routes: [n, ...rest], lost: lost.map(r => r.id), replaced: !!own };
 }
 // Bänder optimieren: alle Bänder eines Gebäudes (id) oder der ganzen Insel (id = 0) in vielen Reihenfolgen neu verlegen, beste behalten.
 // Ergebnis null (nichts zu verbessern) oder {s, cost, routes, lost, before, after} mit Feldern und Brücken.
+// Auslastung 0..1 und ob das Band nur wartet, weil der Abnehmer voll ist
+function beltLoad(s, r) {
+  const f = r.items[0], full = !r.into && !!f && f.d >= routeLen(r) - 1e-6 && !TYPES[byId(s, r.to).type].sink;
+  return { load: Math.min(1, (r.flow || 0) / BELTS[beltLv(r) - 1].cap), full };
+}
 function measure(rs) {
   let cells = 0, bridges = 0, turns = 0;
   for (const r of rs) { const d = routeDirs(r); cells += r.cells.length; bridges += r.over.filter((v, k) => v && !r.over[k - 1]).length; for (let k = 1; k < d.length; k++) if (d[k] !== d[k - 1]) turns++; }
@@ -602,6 +639,23 @@ function tryMove(s, id, x, y) {
   if (c.money < 0) return { err: 'Zu wenig Münzen für die längeren Bänder' };
   return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id) };
 }
+const beltLv = r => r.lv || 1, beltExtra = (r, lv) => BELTS[lv - 1].extra * Math.max(1, r.cells.length);
+// Band auf eine Stufe setzen und den Unterschied bezahlen (steckt in paid, wird also beim Abriss erstattet)
+function setBelt(s, r, lv) { const c = beltExtra(r, lv) - beltExtra(r, beltLv(r)); s.money -= c; r.paid += c; r.lv = lv; }
+function feeders(s, r) { return s.routes.filter(q => q.into === r.id).flatMap(q => [q, ...feeders(s, q)]); }
+// Aufwerten: Ziel ist die nächste Stufe des Bandes; mit Zubringern werden auch alle langsameren Zubringer gehoben
+function beltUpgrade(s, r, all) {
+  const lv = beltLv(r) + 1, list = lv > BELTS.length ? [] : [r, ...(all ? feeders(s, r).filter(q => beltLv(q) < lv) : [])];
+  return { lv, list, cost: list.reduce((a, q) => a + beltExtra(q, lv) - beltExtra(q, beltLv(q)), 0) };
+}
+function improveBelt(s, id, all) {
+  const r = s.routes.find(q => q.id === id), u = r && beltUpgrade(s, r, all);
+  if (!u || !u.list.length || u.cost > s.money) return false;
+  for (const q of u.list) setBelt(s, q, u.lv);
+  return true;
+}
+// Ware beim Abnehmer abgeben, ohne auf Platz zu achten
+function give(s, B, k) { if (TYPES[B.type].sink) (B.stock || s.stock)[k]++; else B.inb[k] = (B.inb[k] || 0) + 1; }
 const routeLen = r => r.cells.length + 1;
 // Punkt auf dem Band: d = Weg in Feldern. Kurven sind Viertelkreise. Ergebnis [x, z, Höhe, tx, tz]
 function routePoint(r, d) {
@@ -632,46 +686,64 @@ function roadAt(d) {
   return [X0, ZB + d, 0];
 }
 function buyVehicle(s, type) {
-  const F = FLEET[type];
-  if (s.money < F.cost || s.fleet.some(v => v.type === type)) return false;
-  s.money -= F.cost;
+  const F = FLEET[type], cost = vehicleCost(s, type);
+  if (s.money < cost || owned(s, type) >= F.max) return false;
+  s.money -= cost;
   // Neue Straßenfahrzeuge kommen aus der Stadt; ist dort gerade Verkehr, reihen sie sich dahinter ein
-  const v = newVehicle(type);
+  const v = newVehicle(type); v.id = s.nextId++;
   if (!F.air) { v.phase = 'fahrt'; v.town = true; v.d = TOWN_D + 0.5; const L = (F.len + 2.5) / 2 + 0.4; while (s.fleet.some(q => !FLEET[q.type].air && Math.abs(q.d - v.d) < L)) v.d -= 0.5; if (v.d < TOWN_D) v.town = false; }
   s.fleet.push(v);
   return true;
 }
-const stockSum = s => Object.values(s.stock).reduce((a, n) => a + n, 0);
+const sumOf = q => Object.values(q).reduce((a, n) => a + n, 0), stockSum = s => sumOf(s.stock);
 const byValue = Object.keys(ITEMS).sort((a, b) => ITEMS[b].price - ITEMS[a].price);
+// Verladen: Stück für Stück, zuerst die Ware des Auftrags, dann die wertvollste
+function loadUp(s, v, stock, cap, every, dt) {
+  v.l = (v.l || 0) + dt;
+  while (v.l >= every && v.n < cap) {
+    v.l -= every;
+    const k = [...wanted(s), ...byValue].find(q => stock[q] > 0);
+    if (!k) { v.l = 0; break; }
+    stock[k]--; v.load[k] = (v.load[k] || 0) + 1; v.n++;
+  }
+}
+function sell(s, v, factor, from) {
+  let sum = 0;
+  for (const k in v.load) { sum += v.load[k] * priceOf(s, k) * factor; s.sold[k] += v.load[k]; }
+  sum = Math.round(sum); s.money += sum; s.earned += sum; creditOrders(s, v.load);
+  s.ev.push({ e: 'verkauf', sum, from });
+  v.phase = 'fahrt'; v.t = 0; v.d = 0; v.town = false;
+}
+function shipStep(s, b, dt) {
+  const v = b.ship; v.t += dt;
+  if (v.phase === 'laden') {
+    if (v.n === 0 && sumOf(b.stock) === 0) { v.t = 0; v.l = 0; return; }
+    loadUp(s, v, b.stock, SHIP.cap, SHIP.load, dt);
+    if (v.n >= SHIP.cap || (v.n > 0 && sumOf(b.stock) === 0 && v.t >= (v.n >= 40 ? 6 : 20)) || (v.n > 0 && v.t > 45)) sell(s, v, SHIP.bonus, b.id);
+  } else {
+    if (!v.town && v.t >= SHIP.sail / 2) { v.town = true; v.load = {}; v.n = 0; }
+    if (v.t >= SHIP.sail) { v.phase = 'laden'; v.t = 0; v.l = 0; }
+  }
+}
 function fleetStep(s, dt) {
   const road = s.fleet.filter(v => !FLEET[v.type].air);
+  for (const b of s.buildings) if (b.ship) shipStep(s, b, dt);
   for (const v of s.fleet) {
     const F = FLEET[v.type];
     v.t += dt;
     if (v.phase === 'laden') {
       if (v.n === 0 && stockSum(s) === 0) { v.t = 0; v.l = 0; continue; }
-      // Verladen: Stück für Stück, zuerst die Ware des Auftrags, dann die wertvollste
-      v.l = (v.l || 0) + dt;
-      while (v.l >= LOAD_TIME && v.n < F.cap) {
-        v.l -= LOAD_TIME;
-        const k = [...wanted(s), ...byValue].find(q => s.stock[q] > 0);
-        if (!k) { v.l = 0; break; }
-        s.stock[k]--; v.load[k] = (v.load[k] || 0) + 1; v.n++;
-      }
+      loadUp(s, v, s.stock, F.cap, LOAD_TIME, dt);
       const queue = road.some(q => q !== v && q.phase === 'fahrt' && q.d > LOOP - 5);
       const go = v.n >= F.cap || (v.n > 0 && stockSum(s) === 0 && (F.air ? v.t >= 14 : v.t >= 8 || (v.t >= 3 && (v.n >= 8 || queue)))) || v.t > 30;
-      if (go && v.n > 0) {
-        let sum = 0;
-        for (const k in v.load) { sum += v.load[k] * priceOf(s, k); s.sold[k] += v.load[k]; }
-        sum = Math.round(sum); s.money += sum; s.earned += sum; creditOrders(s, v.load);
-        s.ev.push({ e: 'verkauf', sum, air: !!F.air });
-        v.phase = 'fahrt'; v.t = 0; v.d = 0; v.town = false;
-      }
+      if (go && v.n > 0) sell(s, v, 1, F.air ? 'luft' : 'hof');
     } else if (F.air) {
       if (!v.town && v.t >= F.fly / 2) { v.town = true; v.load = {}; v.n = 0; }
       if (v.t >= F.fly) { v.phase = 'laden'; v.t = 0; v.l = 0; }
     } else {
       if (v.hold > 0) { v.hold -= dt; continue; }
+      // Zweiter Ladeplatz: Wer hinter dem vorderen Fahrzeug wartet, wird schon beladen
+      if (s.dock2 && v.town && v.d > LOOP - 4.4 && v.speed < 0.3 && stockSum(s) > 0) loadUp(s, v, s.stock, F.cap, LOAD_TIME, dt);
       let limit = LOOP;
       for (const q of road) if (q !== v) { const qd = q.phase === 'laden' ? LOOP : q.d > v.d ? q.d : q.d + LOOP; limit = Math.min(limit, qd - (F.len + FLEET[q.type].len) / 2 - 0.35); }
       const ease = Math.min(1, 0.3 + v.d * 0.4, 0.25 + Math.max(0, limit - v.d) * 0.4, v.town ? 1 : 0.25 + Math.abs(TOWN_D - v.d) * 0.4, 0.25 + Math.abs(TOWN_D - v.d) * 0.4);
@@ -705,7 +777,7 @@ function step(s, dt) {
       const send = rs => {
         for (let k = 0; k < rs.length; k++) {
           const i = (b.rr + k) % rs.length, last = rs[i].items[rs[i].items.length - 1];
-          if (!last || last.d >= ITEM_GAP) { rs[i].items.push({ k: T.out, d: 0 }); b.out--; b.rr = i + 1; return true; }
+          if (!last || last.d >= ITEM_GAP) { rs[i].items.push({ k: T.out, d: last ? Math.min(last.d - ITEM_GAP, BELTS[beltLv(rs[i]) - 1].v * dt) : 0 }); b.out--; b.rr = i + 1; return true; }
         }
         return false;
       };
@@ -725,10 +797,15 @@ function step(s, dt) {
   const E = 1e-6;
   for (const r of s.routes) {
     const joins = s.routes.filter(q => q.into === r.id);
+    const v = BELTS[beltLv(r) - 1].v; r.flow = (r.flow || 0) * (1 - dt / 15);
     let limit = routeLen(r) - (r.into && !r.go ? ITEM_GAP : 0);
     r.items.forEach((it, i) => {
       if (i === 1 && r.go) limit = Math.min(limit, routeLen(r) - ITEM_GAP);
-      let to = Math.max(it.d, Math.min(it.d + BELT_SPEED * dt, limit));
+      if (i === 0 && r.go) {                              // hält Abstand zur Ware, die gerade vorbeigefahren ist
+        const t = s.routes.find(q => q.id === r.into), a = t.items.reduce((m, q) => q.d >= r.at - E && q.d < m ? q.d : m, 1e9);
+        limit = Math.min(limit, routeLen(r) - Math.max(0, ITEM_GAP - (a - r.at)));
+      }
+      let to = Math.max(it.d, Math.min(it.d + v * dt, limit));
       for (const j of joins) {
         const stop = j.at - ITEM_GAP;
         if (it.d > stop + E || to <= stop + E) continue;
@@ -741,17 +818,17 @@ function step(s, dt) {
     if (r.into) {
       const t = s.routes.find(q => q.id === r.into);
       r.wait = !!f && f.d >= routeLen(r) - ITEM_GAP - E;
-      if (r.wait && !r.go && !t.items.some(q => Math.abs(q.d - r.at) < ITEM_GAP - E) && !s.routes.some(q => q !== r && q.go && q.into === t.id && Math.abs(q.at - r.at) < ITEM_GAP)) r.go = true;
+      if (r.wait && !r.go && !t.items.some(q => q.d > r.at - ITEM_GAP + E && q.d < r.at - E) && !s.routes.some(q => q !== r && q.go && q.into === t.id && Math.abs(q.at - r.at) < ITEM_GAP)) r.go = true;
       if (f && r.go && f.d >= routeLen(r) - E) {
-        r.items.shift(); f.d = r.at;
+        r.items.shift(); f.d = r.at; r.flow += 1 / 15;
         const k = t.items.findIndex(q => q.d < r.at); t.items.splice(k < 0 ? t.items.length : k, 0, f);
         r.go = r.turn = false; r.wait = !!r.items[0] && r.items[0].d >= routeLen(r) - ITEM_GAP - E;
       }
       continue;
     }
     if (f && f.d >= routeLen(r) - 1e-6) {
-      if (TYPES[B.type].sink) { s.stock[f.k]++; r.items.shift(); }
-      else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); }
+      if (TYPES[B.type].sink) { give(s, B, f.k); r.items.shift(); r.flow += 1 / 15; }
+      else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
     }
   }
   fleetStep(s, dt);
@@ -784,6 +861,7 @@ function save(s) { return JSON.stringify({ ...s, ev: [], routes: s.routes.map(({
 function upgrade(s) {
   if (!s.gv && s.goal >= 8) s.goal += 3;
   if ((s.gv || 0) < 3) { s.goal = Math.min(s.goal, 13); s.open = Object.keys(TYPES).filter(t => TYPES[t].need && s.sold[TYPES[t].need[0]] >= TYPES[t].need[1]); }
+  if (s.fleet) s.fleet.forEach((v, i) => { if (v.id === undefined) v.id = -i; });
   s.gv = 3; delete s.truck; delete s.base; delete s.unlocked;
   const n = newState();
   return { ...n, ...s, stock: { ...n.stock, ...s.stock }, sold: { ...n.sold, ...s.sold } };
@@ -1002,6 +1080,21 @@ const MODELS = {
     g.userData = { smoke: [.62, 1.65, -.62], anim(t, on) { const s = on ? Math.pow(Math.abs(Math.sin(t * 4)), .5) : .4; hm.rotation.z = -1.35 + s * 1.1; if (on) fire.material.color.copy(cB).lerp(cA, .5 + .5 * Math.sin(t * 9)); else fire.material.color.copy(cold); } };
     return g;
   },
+  hafen(b) {
+    const P = b && pier(b.x, b.y) || { d: 0, len: 2.2 }, g = new THREE.Group(), k = kit(), L = P.len;
+    k.box(1.94, .06, 1.94, '#b9b2a4', 0, 0, 0);
+    k.box(.95, .8, 1.5, '#e8eef2', -.42, .06, -.12); k.box(.97, .14, 1.52, '#2f5f8f', -.42, .06, -.12); k.roof(.95, .4, 1.5, '#e8eef2', -.42, .86, -.12); k.tiles(1.0, .42, 1.55, '#2f8fb0', '#25789a', -.42, .86, -.12);
+    k.box(.04, .56, .7, '#7c4720', .06, .06, -.12); for (let i = 0; i < 4; i++) k.box(.05, .02, .7, '#a8652f', .065, .14 + i * .13, -.12); k.win(-.42, .42, .635, 0, .26, .24);
+    k.box(L - .9, .1, .8, '#c9a878', .9 + (L - .9) / 2, -.02, 0); for (let i = 0; i < (L - .9) / .22; i++) k.box(.03, .105, .8, '#a98858', .95 + i * .22, -.018, 0);
+    for (let x = 1.3; x < L; x += .8) for (const z of [-.36, .36]) k.box(.13, 1.05, .13, '#7c4720', x, -.95, z); for (const z of [-.36, .36]) k.box(.14, .3, .14, '#fff3dc', L - .08, .04, z);
+    k.box(.3, .12, .3, '#59656f', .55, .06, .55); k.box(.14, 1.5, .14, '#f0a52c', .55, .15, .55); k.box(.3, .24, .3, '#d6452f', .55, 1.55, .55);
+    k.box(.3, .24, .3, '#d9a860', .3, .06, .76); k.box(.26, .2, .26, '#c98f4a', .72, .06, -.7);
+    g.add(k.mesh());
+    const c = kit(); c.box(1.7, .1, .1, '#f0a52c', .55, 0, 0); c.box(.5, .16, .16, '#59656f', -.35, -.03, 0); c.box(.02, .62, .02, '#59656f', 1.3, -.62, 0); c.box(.28, .22, .28, '#d9a860', 1.3, -.84, 0); const arm = c.mesh(false); arm.position.set(.55, 1.75, .55); g.add(arm);
+    const w = new THREE.Group(); w.add(g); g.rotation.y = -P.d * Math.PI / 2;
+    w.userData = { anim(t, on) { arm.rotation.y = on ? -.2 + Math.sin(t * .9) * .9 : -.1; } };
+    return w;
+  },
   markt() {
     const g = new THREE.Group(), k = kit();
     k.box(2.94, .06, 2.94, '#cbbfa8', 0, 0, 0); k.box(2.7, .065, 2.7, '#ddd2ba', 0, 0, 0);
@@ -1097,6 +1190,8 @@ water.position.y = -.62; scene.add(water);
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k.rock(.2 + hash(i, 9) * .2, '#a5a6ad', -5.4 + Math.cos(a) * 2.9, .08, -7.2 + Math.sin(a) * 2.5, i); }
   for (const [x, y, z] of [[-4.5, .3, -5.1], [-5.6, .25, -4.7], [-3.1, .3, -6.2]]) { k.rock(.24, '#c77b46', x, y - .1, z, x); k.rock(.12, '#e39a5a', x + .16, y + .05, z + .1, z); }
   for (let i = 0; i < 46; i++) { const a = hash(i, 20) * 6.283, r = shoreR(a) + .35 + hash(i, 21) * .8; k.rock(.09 + hash(i, 22) * .16, i % 3 ? '#b9b4a8' : '#9fa0a5', Math.cos(a) * r, -.2, Math.sin(a) * r, i); }
+  // Anleger der Stadt für das Frachtschiff
+  for (const [x0, x1] of [[9.4, 11.4], [-3.4, -5.4]]) { k.box(Math.abs(x1 - x0), .1, .8, '#c9a878', (x0 + x1) / 2, -.12, -24.6); for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [-24.95, -24.25]) k.box(.12, .9, .12, '#7c4720', x, -.95, z); }
   // Stadt
   const H = ['#fff1d6', '#ffd9b8', '#cfe8f3', '#ffe08f', '#f7c6c6', '#dcefc6'], R = ['#e0533a', '#2f8fb0', '#8b4a86', '#4e9a44', '#c98f2a'];
   const house = (x, z, w, h, d, i, ry = 0) => { k.box(w, h, d, H[i % 6], x, 0, z, ry); k.roof(w, w * .5, d, H[i % 6], x, h, z, ry); k.tiles(w, w * .5, d, R[i % 5], new THREE.Color(R[i % 5]).multiplyScalar(.82), x, h, z, ry);
@@ -1142,13 +1237,50 @@ const VEHICLES = {
     slots(g, Array.from({ length: 6 }, (_, i) => [-.07 + (i % 2) * .14, -.84, -.2 + Math.floor(i / 2) * .25]), .5); return g;
   }
 };
+// Zweiter Ladeplatz: Portalkran über der Zufahrt, braucht keinen Bauplatz
+function makeCrane() {
+  const g = new THREE.Group(), k = kit(); for (const x of [-1.02, 1.02]) for (const z of [-.5, .5]) k.box(.1, 1.75, .1, '#f0a52c', x, 0, z); for (const x of [-1.02, 1.02]) { k.box(.1, .1, 1.1, '#f0a52c', x, 1.7, 0); k.box(.08, .08, .9, '#d6452f', x, .8, 0); }
+  for (const z of [-.3, .3]) k.box(2.2, .12, .1, '#f0a52c', 0, 1.8, z); for (let i = 0; i < 6; i++) k.box(.18, .13, .11, '#3b4650', -.9 + i * .36, 1.8, .3); g.add(k.mesh());
+  const c = kit(); c.box(.4, .16, .7, '#3b4650', 0, 1.88, 0); c.box(.02, .5, .02, '#59656f', -.08, 1.4, 0); c.box(.02, .5, .02, '#59656f', .08, 1.4, 0); c.box(.3, .22, .3, '#d9a860', 0, 1.18, 0); const cat = c.mesh(false); g.add(cat); g.userData.cat = cat; return g;
+}
+const crane = makeCrane(); crane.position.set(3, 0, -6.3); crane.visible = false; scene.add(crane);
+VEHICLES.schiff = () => {                               // nur Modell, gehört zum Hafen
+  const g = new THREE.Group(), k = kit(), q = new THREE.Shape([[-.5, 0], [.5, 0], [.3, .55], [0, .9], [-.3, .55]].map(p => new THREE.Vector2(...p))), e = new THREE.ExtrudeGeometry(q, { depth: .46, bevelEnabled: false }); e.rotateX(Math.PI / 2);
+  k.box(1.0, .46, 2.5, '#2f5f8f', 0, 0, -.1); k.geo(e, '#2f5f8f', 0, .46, 1.15); k.box(1.04, .08, 2.54, '#d6452f', 0, 0, -.1); k.box(.9, .04, 2.4, '#c9a878', 0, .46, -.1); for (const x of [-.49, .49]) k.box(.04, .12, 2.5, '#fff3dc', x, .46, -.1);
+  k.box(.8, .5, .5, '#fff6e6', 0, .48, -1.02); k.box(.7, .28, .4, '#fff6e6', 0, .98, -1.02); k.box(.72, .12, .42, '#7fd0e6', 0, 1.06, -1.0); k.box(.8, .05, .5, '#d6452f', 0, 1.26, -1.02); k.cyl(.12, .14, .4, '#d6452f', 0, 1.24, -1.18, 12); k.cyl(.125, .125, .08, '#fff', 0, 1.46, -1.18, 12); k.cyl(.02, .03, .8, '#8a5a30', 0, .46, 1.3, 6); g.add(k.mesh(false));
+  const C = ['#e0533a', '#2f8fb0', '#ffc629', '#4e9a44', '#8b4a86', '#f0a52c'];
+  g.userData.box = Array.from({ length: 12 }, (_, i) => { const o = kit().box(.38, .26, .46, C[(i * 5 + (i >> 2)) % 6], 0, 0, 0).box(.385, .03, .465, '#fff3dc', 0, .12, 0).mesh(false); o.position.set(-.2 + (i % 2) * .4, .5 + (i >= 6 ? .27 : 0), -.45 + (Math.floor(i / 2) % 3) * .5); g.add(o); return o; }); return g;
+};
+let ship = null;
+// Fahrweg vom Steg um die Insel herum zum Anleger der Stadt, ohne unter der Brücke durchzumüssen
+function shipPath(b) {
+  const P = pier(b.x, b.y), [cx, cz] = center(b), D = DIRS[P.d];
+  // Liegeplatz: Seite des Stegs mit mehr Wasser, so weit draußen, dass auch das Heck frei schwimmt
+  const free = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x)) - 1.2, spot = (s, o) => [cx + D[0] * (P.len + o) - D[1] * s * .95, cz + D[1] * (P.len + o) + D[0] * s * .95];
+  const side = free(...spot(1, 0)) >= free(...spot(-1, 0)) ? 1 : -1; let o = -.2; while (o < 2 && free(spot(side, o)[0] - D[0] * 1.2, spot(side, o)[1] - D[1] * 1.2) < .35) o += .1;
+  const at = spot(side, o), pts = [new THREE.Vector3(at[0], 0, at[1]), new THREE.Vector3(at[0] + D[0] * 1.6, 0, at[1] + D[1] * 1.6)];
+  const tb = Math.atan2(-16, 3), rel = a => ((a - tb) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), f0 = rel(Math.atan2(pts[1].z, pts[1].x)), right = f0 < Math.PI, f1 = rel(right ? Math.atan2(-13, 14) : Math.atan2(-14, -11)), n = Math.max(1, Math.round(Math.abs(f1 - f0) / .35));
+  if (right ? f0 > f1 : f0 < f1) for (let i = 1; i <= n; i++) { const a = tb + f0 + (f1 - f0) * i / n; pts.push(new THREE.Vector3(Math.cos(a) * 18, 0, Math.sin(a) * 18)); }
+  pts.push(right ? new THREE.Vector3(13.4, 0, -20) : new THREE.Vector3(-7.4, 0, -20), right ? new THREE.Vector3(12.2, 0, -24.6) : new THREE.Vector3(-6.2, 0, -24.6));
+  return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+}
+function drawShip(dt) {
+  const b = S.buildings.find(q => q.ship); if (!b) { if (ship) ship.g.visible = false; return; }
+  if (!ship) { ship = { g: VEHICLES.schiff(), key: '' }; scene.add(ship.g); } const g = ship.g, v = b.ship, key = b.x + ',' + b.y; g.visible = true;
+  if (ship.key !== key) { ship.key = key; ship.path = shipPath(b); ship.fresh = true; }
+  const f = v.phase === 'fahrt' ? v.t / SHIP.sail : 0, u = f < .5 ? smooth(Math.min(1, f / .45)) : 1 - smooth(Math.max(0, (f - .55) / .45)), p = ship.path.getPointAt(u), q = ship.path.getTangentAt(u), a = Math.atan2(q.x, q.z) + (f >= .5 && u > .02 ? Math.PI : 0);
+  let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += ship.fresh ? e : e * Math.min(1, dt * .9); ship.fresh = false;
+  g.position.set(p.x, -.8 + Math.sin(T * 1.4) * .035, p.z); g.rotation.z = Math.sin(T * 1.1) * .02;
+  g.userData.box.forEach((o, i) => { o.visible = i < Math.ceil(v.n / SHIP.cap * 12); });
+  if (v.phase === 'fahrt' && (ship.sm = (ship.sm || 0) + dt) > .5) { ship.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
+}
 const airShadow = (() => { const m = new THREE.Mesh(new THREE.CircleGeometry(.7, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .18, depthWrite: false })); m.scale.z = 1.9; m.visible = false; scene.add(m); return m; })();
 const cars = new Map();
 function drawFleet(dt) {
-  for (const [t, g] of cars) if (!S.fleet.some(v => v.type === t)) { scene.remove(g); if (g.userData.trailer) scene.remove(g.userData.trailer); cars.delete(t); }
+  for (const [t, g] of cars) if (!S.fleet.some(v => v.id === t)) { scene.remove(g); if (g.userData.trailer) scene.remove(g.userData.trailer); cars.delete(t); }
   airShadow.visible = false;
   for (const v of S.fleet) {
-    let g = cars.get(v.type); if (!g) { g = VEHICLES[v.type](); if (g.userData.trailer) scene.add(g.userData.trailer); scene.add(g); cars.set(v.type, g); }
+    let g = cars.get(v.id); if (!g) { g = VEHICLES[v.type](); if (g.userData.trailer) scene.add(g.userData.trailer); scene.add(g); cars.set(v.id, g); }
     const u = g.userData, moving = v.phase === 'fahrt', hop = moving && v.speed > .5 ? Math.abs(Math.sin(T * 16 + v.d)) * .012 : 0;
     if (FLEET[v.type].air) {
       // Ladeplatz über dem Hof, Bogen übers Wasser zur Stadt und zurück
@@ -1172,8 +1304,9 @@ function drawFleet(dt) {
 // ---------- Bänder ----------
 const beltTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4a5058'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#41464e'; for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 4, 128); x.strokeStyle = '#8d97a1'; x.lineWidth = 11; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(46, 34); x.lineTo(76, 64); x.lineTo(46, 94); x.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
-const beltTop = new THREE.MeshLambertMaterial({ map: beltTex });
-const joinKey = r => S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
+const beltTops = BELTS.map((_, i) => { const t = i ? beltTex.clone() : beltTex; if (i) t.needsUpdate = true; return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, color: ['#fff', '#dcecff', '#efe0ff'][i] }); });
+const RAILS = ['#f0a52c', '#2f95e0', '#9a55d8'];
+const joinKey = r => beltLv(r) + '|' + S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
 function beltGeo(r, ghostly = false) {
   const L = routeLen(r), n = Math.ceil(L * 8), SP = [];
   for (let i = 0; i <= n; i++) { const d = i / n * L, [x, z, h, tx, tz] = routePoint(r, d), l = Math.hypot(tx, tz) || 1; SP.push({ d, x, z, h, sx: -tz / l, sz: tx / l }); }
@@ -1197,7 +1330,7 @@ function beltGeo(r, ghostly = false) {
   const merge = l => { const g = new THREE.BufferGeometry(); for (const [n2, k, s] of [['position', 'pos', 3], ['normal', 'nor', 3], ['color', 'col', 3], ['uv', 'tex', 2]]) g.setAttribute(n2, new THREE.Float32BufferAttribute(l.flatMap(q => q[k]), s)); return g; };
   // Profile laufen von -o nach +o, Normalen zeigen nach außen/oben
   const top = merge([strip([[-.27, .15], [.27, .15]])]);
-  const rail = '#f0a52c', legs = kit();
+  const rail = RAILS[beltLv(r) - 1], legs = kit();
   const sides = [strip([[-.34, .03], [-.34, .2], [-.27, .2], [-.27, .14]], rail, -1), strip([[.27, .14], [.27, .2], [.34, .2], [.34, .03]], rail, 1)];
   for (let i = 2; i < m - 1; i += 4) { const s = SP[i]; if (s.h > .12 && !r.over.some((v, k) => v && Math.abs(s.d - k - 1) < .42)) for (const o of [-.3, .3]) legs.box(.07, s.h + .06, .07, '#7d858d', s.x + s.sx * o, 0, s.z + s.sz * o); }
   const lg = legs.build();
@@ -1205,7 +1338,6 @@ function beltGeo(r, ghostly = false) {
   return [top, merge(sides)];
 }
 const railMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-const beltTop2 = beltTop; beltTop2.side = THREE.DoubleSide;
 
 // ================= Zustand und Abgleich =================
 const KEY = 'kettenwerk-v2';
@@ -1234,12 +1366,12 @@ function fall(c, id) { const b = byId(S, id), m = new THREE.Mesh(treeGeo[kindOf(
 function sync() {
   const live = new Set(S.buildings.map(b => b.id));
   for (const [id, v] of views) if (!live.has(id)) { scene.remove(v.g); views.delete(id); if (v.bub) v.bub.remove(); }
-  for (const b of S.buildings) { const v = views.get(b.id); if (v && v.lv !== (b.lv || 1)) { scene.remove(v.g); if (v.bub) v.bub.remove(); views.delete(b.id); } }
-  for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](); const mast = (b.lv || 1) > 1 ? levelMast(b.lv) : null; if (mast) g.add(mast); const [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '', lv: b.lv || 1, mast }); }
+  for (const b of S.buildings) { const v = views.get(b.id); if (v && (v.lv !== (b.lv || 1) || (b.ship && v.at !== b.x + ',' + b.y))) { scene.remove(v.g); if (v.bub) v.bub.remove(); views.delete(b.id); } }
+  for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](b); const mast = (b.lv || 1) > 1 ? levelMast(b.lv) : null; if (mast) g.add(mast); const [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '', lv: b.lv || 1, mast, at: b.x + ',' + b.y }); }
   for (const b of S.buildings) { const [x, z] = center(b), g = views.get(b.id).g; g.position.set(x, 0, z); g.visible = true; }
   const lr = new Set(S.routes.map(r => r.id));
   for (const [id, m] of belts) if (!lr.has(id) || m.userData.key !== joinKey(S.routes.find(r => r.id === id))) { scene.remove(m); m.children.forEach(c => c.geometry.dispose()); belts.delete(id); }
-  for (const r of S.routes) if (!belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTop), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
+  for (const r of S.routes) if (!belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTops[beltLv(r) - 1]), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
   nature();
   const o = occupancy(S), q = [0, 0];
   for (let c = 0; c < N * N; c++) { const h = hash(c, 11); if (h > .42 || o[c] || terrain(c % N, Math.floor(c / N)) !== 'wiese') continue; const k = h < .13 ? 1 : 0; dummy.position.set(wx(c) + hash(c, 12) * .7 - .35, 0, wz(c) + hash(c, 13) * .7 - .35); dummy.rotation.set(0, h * 40, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); if (q[k] < 260) tuftMesh[k].setMatrixAt(q[k]++, dummy.matrix); }
@@ -1255,6 +1387,7 @@ const thumbs = {};
   const shot = (o) => { s.add(o); if (o.userData.anim) o.userData.anim(.3, false, .4); const bx = new THREE.Box3().setFromObject(o), m = bx.getCenter(new THREE.Vector3()), z = bx.getSize(new THREE.Vector3()); const w = (z.x + z.z) * .37 + .04, h = z.y * .42 + (z.x + z.z) * .2 + .04, k = Math.max(w, h * 200 / 156); Object.assign(c, { left: -k, right: k, top: k * .78, bottom: -k * .78 }); c.updateProjectionMatrix(); c.position.set(m.x + 10, m.y + 9.5, m.z + 10); c.lookAt(m); r.render(s, c); s.remove(o); return r.domElement.toDataURL(); };
   for (const t in MODELS) thumbs[t] = shot(MODELS[t]());
   for (const t in VEHICLES) { const g = VEHICLES[t](); if (g.userData.trailer) { g.position.z = .8; g.userData.trailer.position.z = -.4; const q = new THREE.Group(); q.add(g, g.userData.trailer); thumbs[t] = shot(q); } else thumbs[t] = shot(g); }
+  thumbs.kran = shot(makeCrane());
   for (const t in itemGeo) thumbs[t] = shot(new THREE.Mesh(itemGeo[t], solid));
   r.dispose(); r.forceContextLoss();
 }
@@ -1311,11 +1444,11 @@ function hint(txt, bad = false, ms = 0) { const h = $('hint'); clearTimeout(hint
 let dockKey = '';
 const needText = (t, short) => { const [k, n] = TYPES[t].need; return (short ? S.sold[k] + '/' : '') + n + ' ' + ITEMS[k].plural; };
 function dockUi() {
-  const order = ['forst', 'saege', 'werkstatt', 'bergwerk', 'stahlwerk', 'schmiede', 'baum', 'foerster', 'beet'];
+  const order = ['forst', 'saege', 'werkstatt', 'bergwerk', 'stahlwerk', 'schmiede', 'hafen', 'baum', 'foerster', 'beet'];
   const st = order.map(t => { const T = TYPES[t], zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return { t, zu, p, arm: S.money < p }; });
   const key = JSON.stringify(st) + S.fleet.length; if (key === dockKey) return; dockKey = key;
   const pos = $('dock').scrollLeft;
-  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu || coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} von ${Object.keys(FLEET).length}</em></button>`, h] : [h]).join('');
+  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu || coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} Stück</em></button>`, h] : [h]).join('');
   $('dock').scrollLeft = pos;
 }
 $('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint('Verkaufe zuerst ' + needText(t), false, 2500); return; } startPlace(t); });
@@ -1398,7 +1531,8 @@ function paintAt(x, y, say) {
 }
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
-  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing.type)); if (placing.move) planMove();
+  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; if (T.shore) { scene.remove(ghost); ghost = MODELS[placing.type](placing); ghost.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(ghost); }
+  ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing.type)); if (placing.move) planMove();
   if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
   if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
   placeUi();
@@ -1420,7 +1554,7 @@ function startOpt(id) {
 }
 $('ono').addEventListener('click', () => sheets(null));
 $('ook').addEventListener('click', () => { if (!opt) return; const r = optimize(S, opt.id); sheets(null); if (!r) return; const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint('Bänder neu verlegt', false, 2000); });
-$('iup').addEventListener('click', () => { if (!sel) return; const id = sel.id; if (!improve(S, id)) return; sync(); persist(); pops.push({ id, t: 0 }); infoKey = ''; infoUi(); hint(TYPES[sel.type].name + ' arbeitet jetzt ' + String(LEVELS[sel.lv - 1]).replace('.', ',') + '-mal so schnell', false, 2600); });
+$('iup').addEventListener('click', () => { if (selR) { upBelt(false); return; } if (!sel) return; const id = sel.id; if (!improve(S, id)) return; sync(); persist(); pops.push({ id, t: 0 }); infoKey = ''; infoUi(); hint(TYPES[sel.type].name + ' arbeitet jetzt ' + String(LEVELS[sel.lv - 1]).replace('.', ',') + '-mal so schnell', false, 2600); });
 $('iop').addEventListener('click', () => { if (sel) startOpt(sel.id); });
 $('mop').addEventListener('click', () => { sheets(null); startOpt(0); });
 const moveBelts = [];
@@ -1461,10 +1595,20 @@ function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo);
 $('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); });
 $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
-$('if').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
+$('if').addEventListener('click', e => { const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
 const ST = { ok: 'Läuft.', stau: 'Der Abfluss ist zu langsam. Ein zweites Band oder Gebäude hilft.', ohneband: 'Es fehlt ein Band, das die Ware abholt.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
 const serves = n => n ? 'Betreut ' + n + ' Holzfäller.' + (n > 2 ? ' Eine zweite Försterei hilft.' : '') : 'Kein Holzfäller in Reichweite.';
+function upUi() {                                       // Knöpfe zum Aufwerten: Gebäude oder Band
+  const set = (el, txt, c) => { el.hidden = !txt; el.disabled = S.money < c; if (txt) el.innerHTML = txt + ' ' + coin(c); };
+  if (selR) {
+    const one = beltUpgrade(S, selR, false), all = beltUpgrade(S, selR, true);
+    set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
+  }
+  const c = sel && sel.tree === undefined ? upCost(sel) : 0; set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true;
+}
+function upBelt(all) { const id = selR.id; if (!improveBelt(S, id, all)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Band läuft jetzt schneller', false, 2000); }
+$('ifd').addEventListener('click', () => { if (selR) upBelt(true); });
 function infoUi() {
   if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
   if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
@@ -1473,13 +1617,17 @@ function infoUi() {
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
       f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * power(sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
-    if (T.sink) f = Object.keys(ITEMS).filter(k => S.stock[k] || S.sold[k]).map(k => pic(k, S.stock[k])).join('');
-    if (T.sink) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], v = S.fleet.find(q => q.type === k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${F.cap} Waren pro Fahrt</small></span>${v ? `<em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n + '/' + F.cap : 'wartet auf Ware' : 'unterwegs'}</em>` : `<button class="btn kauf" data-v="${k}" ${S.money < F.cost ? 'disabled' : ''}>${coin(F.cost)}</button>`}</div>`; }).join('') + '</div>';
+    if (T.sink) f = Object.keys(ITEMS).filter(k => (sel.stock || S.stock)[k] || S.sold[k]).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
+    if (sel.ship) { const v = sel.ship; f += `<div class="fleet"><div class="car"><img src="${thumbs.schiff}" alt=""><span>Frachtschiff<small>${SHIP.cap} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : 'unterwegs'}</em></div></div>`; }
+    if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${F.cap} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
+      + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
     rm = T.fixed ? '' : 'Abreißen';
-  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband'; im = TYPES[A.type].out; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name; rm = 'Abreißen'; }
+  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband' + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = TYPES[A.type].out; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
+    const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
+    x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
-  const key = t + x + f + rm + S.routes.length + (sel && sel.type && upCost(sel) > S.money ? '-' : '+'); if (key === infoKey) return; infoKey = key;
-  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; { const c = sel && sel.tree === undefined ? upCost(sel) : 0, l = sel && sel.lv || 1; $('iup').hidden = !c; $('iup').disabled = S.money < c; if (c) $('iup').innerHTML = 'Stufe ' + (l + 1) + ' ' + coin(c); }
+  const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upCost(sel) > S.money ? '-' : '+' : [false, true].map(q => beltUpgrade(S, selR, q).cost > S.money)); if (key === infoKey) return; infoKey = key;
+  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
   $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
 $('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Aufträge erfüllt: ${S.done}`; });
@@ -1597,7 +1745,7 @@ function update(dt) {
   T += dt;
   for (let r = dt; r > 0; r -= .05) step(S, Math.min(.05, r));
   for (const e of S.ev.splice(0)) {
-    if (e.e === 'verkauf') { sales.push([S.time, e.sum]); floatText('+' + coin(e.sum), e.air ? -1.6 : X0, e.air ? 3 : 1.3, e.air ? -2 : ZL); }
+    if (e.e === 'verkauf') { sales.push([S.time, e.sum]); const h = typeof e.from === 'number' && byId(S, e.from), p = h ? center(h) : e.from === 'luft' ? [-1.6, -2] : [X0, ZL]; floatText('+' + coin(e.sum), p[0], h ? 1.6 : e.from === 'luft' ? 3 : 1.3, p[1]); }
     if (e.e === 'faellt') { fall(e.c, e.id); nature(); }
     if (e.e === 'pflanzt') { nature(); pops.push({ c: e.c, t: 0 }); }
     if (e.e === 'ziel') { toast('<span>Geschafft! +' + coin(e.reward) + '</span>', e.title, 2200); persist(); }
@@ -1609,7 +1757,7 @@ function update(dt) {
   updateCamera();
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
-    if (u.anim) u.anim(T + b.id, b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p);
+    if (u.anim) u.anim(T + b.id, b.ship ? b.ship.phase === 'laden' && b.ship.n > 0 : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p);
     if (u.smoke && b.busy) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
     if (placing && placing.move === b.id) { if (v.bub) { v.bub.remove(); v.bub = null; v.st = ''; } } else bubble(b, v);
     if (v.mast) v.mast.rotation.y = rotNow * Math.PI / 2;
@@ -1625,14 +1773,15 @@ function update(dt) {
   const stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
-  drawFleet(dt);
+  drawFleet(dt); drawShip(dt);
+  crane.visible = !!S.dock2; if (S.dock2) crane.userData.cat.position.x = S.fleet.some(v => v.phase === 'fahrt' && v.town && v.d > LOOP - 4.4) ? Math.sin(T * 1.8) * .42 - .3 : -.45;
   for (let i = floats.length; i--;) { const f = floats[i]; f.t += dt / 1.8; if (f.t >= 1) { f.d.remove(); floats.splice(i, 1); continue; } const p = toScreen(f.x, f.y + f.t * 1.3, f.z); f.d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; f.d.style.opacity = Math.min(1, (1 - f.t) * 3); }
   // Band zum Bildrand gezogen: Ansicht läuft mit
   if (drag && ptr.size === 1) { const [p] = ptr.values(), m = 46, vx = p.x < m ? -1 : p.x > W - m ? 1 : 0, vy = p.y < m ? -1 : p.y > H - m ? 1 : 0; if (vx || vy) { grab = ground(W / 2, H / 2); panTo(W / 2 - vx * dt * 260, H / 2 - vy * dt * 260); beltMove(p.x, p.y); } }
   const pulse = .5 + .5 * Math.sin(T * 6); targetRings.forEach(r => { r.material.opacity = .55 + pulse * .4; });
   if (ghost) ghost.position.y = .1 + pulse * .07;
-  beltTex.offset.x = -(T * BELT_SPEED * 1.5) % 1;
-  water.material.uniforms.t.value = T; const a = T * .035 + 1.1; boat.position.set(Math.cos(a) * 18.5, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 17 + 2); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
+  beltTops.forEach((q, i) => { q.map.offset.x = -(T * BELTS[i].v * 1.5) % 1; });
+  water.material.uniforms.t.value = T; const a = T * .035 + 1.1; boat.position.set(Math.cos(a) * 24, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 21 + 6); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
   boat.visible = boat.position.z > -8.5 || Math.abs(boat.position.x) > 11;
   hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();

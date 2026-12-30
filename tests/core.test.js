@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('// CORE-START')[1].split('// CORE-END')[0];
-const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin}')();
+const C = new Function('//' + core + ';return {N,DIRS,TYPES,terrain,newState,build,canPlace,link,canLink,findPath,removeBuilding,removeRoute,step,status,save,load,routePoint,routeLen,routeDirs,occupancy,forestAt,price,goalAt,idx,byId,nextTree,TREE_WOOD,FLEET,buyVehicle,LOOP,roadAt,tryMove,served,outlets,wanted,GOALS,optimize,measure,ITEMS,isOpen,makeOrder,swapOrder,missing,rank,improve,upCost,priceOf,power,tryJoin,BELTS,improveBelt,beltUpgrade,beltLv,feeders,beltLoad,buyDock,vehicleCost,pier,SHIP}')();
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHLT ') + m); if (!c) fails++; };
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) C.step(s, 0.05); };
@@ -73,7 +73,7 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
 { // Volle Bänder: beide Seiten kommen abwechselnd dran
   const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 14), C.idx(6, 17)]; const a = C.build(s, 'forst', 8, 13), b = C.build(s, 'forst', 8, 17), r1 = C.link(s, a, m), r2 = C.link(s, b, m), n = [0, 0];
   for (let i = 0; i < 4000; i++) { a.out = b.out = 4; C.step(s, .05); for (const x of r1.items) if (x.s === undefined) x.s = 0; for (const x of r2.items) if (x.s === undefined) x.s = 1; for (const x of r1.items) if (x.d > r2.at + 1 && !x.z) { x.z = 1; n[x.s]++; } }
-  ok(n[0] > 50 && Math.abs(n[0] - n[1]) < n[0] * .1, 'Reißverschluss bei vollen Bändern: ' + n.join(' zu ')); ok(n[0] + n[1] > 350, 'Durchsatz bleibt hoch: ' + ((n[0] + n[1]) / 200).toFixed(1) + ' je Sekunde');
+  ok(n[0] > 50 && Math.abs(n[0] - n[1]) < n[0] * .1, 'Reißverschluss bei vollen Bändern: ' + n.join(' zu ')); ok(n[0] + n[1] > 520, 'Durchsatz bleibt hoch: ' + ((n[0] + n[1]) / 200).toFixed(1) + ' je Sekunde');
 }
 { // Gezielt auf ein Band ziehen, falsche Ware
   const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 14)]; const f = C.build(s, 'forst', 8, 13), g = C.build(s, 'saege', 12, 18), w = C.build(s, 'werkstatt', 18, 18); const r = C.link(s, g, w);
@@ -87,11 +87,13 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   C.build(s, 'foerster', 6, 16); run(s, 900); const a = s.sold.holz; run(s, 300); ok(s.sold.holz - a > 80, 'Eine Försterei hält einen Holzfäller am Laufen (' + (s.sold.holz - a) + ' Holz in 300 s)');
 }
 { // Fuhrpark
-  const rate = types => { const s = rich(); for (const q of types) { if (!C.buyVehicle(s, q)) return -1; } let hit = 9; for (let i = 0; i < 12000; i++) { s.stock.holz = Math.max(s.stock.holz, 200); C.step(s, .05); const w = s.fleet.filter(v => !C.FLEET[v.type].air); for (const a of w) for (const b of w) if (a !== b) { let d = Math.abs(a.d - b.d); d = Math.min(d, C.LOOP - d); hit = Math.min(hit, d - (C.FLEET[a.type].len + C.FLEET[b.type].len) / 2); } } return [s.sold.holz / 600, hit]; };
+  const rate = (types, dock) => { const s = rich(); if (dock) C.buyDock(s); for (const q of types) { if (!C.buyVehicle(s, q)) return -1; } let hit = 9; for (let i = 0; i < 12000; i++) { s.stock.holz = Math.max(s.stock.holz, 200); C.step(s, .05); const w = s.fleet.filter(v => !C.FLEET[v.type].air); for (const a of w) for (const b of w) if (a !== b) { let d = Math.abs(a.d - b.d); d = Math.min(d, C.LOOP - d); hit = Math.min(hit, d - (C.FLEET[a.type].len + C.FLEET[b.type].len) / 2); } } return [s.sold.holz / 600, hit]; };
   const a = rate([]), b = rate(['wagen']), c = rate(['wagen', 'sattel']), d = rate(['wagen', 'sattel', 'luftschiff']);
   ok(a[0] < b[0] && b[0] < c[0] && c[0] < d[0], 'Jedes Fahrzeug bringt mehr Durchsatz: ' + [a, b, c, d].map(q => q[0].toFixed(1)).join(' < ') + ' Waren je Sekunde');
   ok(d[1] > 0.05, 'Fahrzeuge fahren nie ineinander (kleinste Lücke ' + d[1].toFixed(2) + ')');
-  const s = C.newState(); ok(!C.buyVehicle(s, 'sattel') && !C.buyVehicle(s, 'lkw'), 'Kein Kauf ohne Geld oder doppelt');
+  const many = ['lkw', 'lkw', 'wagen', 'wagen', 'wagen', 'sattel', 'sattel', 'sattel'], e = rate(many), f = rate(many, true);
+  ok(e[1] > .05 && f[1] > .05, 'Auch neun Straßenfahrzeuge fahren nie ineinander (' + Math.min(e[1], f[1]).toFixed(2) + ')'); ok(f[0] > e[0] * 1.15, 'Der zweite Ladeplatz hilft bei vollem Fuhrpark: ' + e[0].toFixed(1) + ' auf ' + f[0].toFixed(1) + ' Waren je Sekunde');
+  const s = C.newState(); ok(!C.buyVehicle(s, 'sattel') && !C.buyVehicle(s, 'lkw') && !C.buyDock(s), 'Kein Kauf ohne Geld'); const z = rich(); ok(C.vehicleCost(z, 'lkw') === 250 && C.buyVehicle(z, 'lkw') && C.vehicleCost(z, 'lkw') === 400 && C.buyVehicle(z, 'lkw') && !C.buyVehicle(z, 'lkw'), 'Höchstens drei je Sorte, jedes teurer');
   let j = 0; for (let q = 0; q < C.LOOP; q += .05) { const x = C.roadAt(q), y = C.roadAt(q + .05); j = Math.max(j, Math.hypot(x[0] - y[0], x[1] - y[1])); } ok(j < .06, 'Rundstrecke ist lückenlos');
 }
 { // Gebäude versetzen
@@ -147,6 +149,17 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   for (const A of [...f, g]) for (const t of s.routes) for (const c of t.cells) { const r = C.tryJoin(s, A, t.id, c); if (r.err) { why[r.err] = 1; continue; } good++; const n = r.s.routes.find(q => q.from === A.id && q.to === t.to); if (!n || n.into !== t.id || !all(r.s) || pairs(r.s).split(',').some((p, i, a) => a.indexOf(p) !== i)) bad++; }
   ok(good > 20 && !bad, 'Einmünden von Hand klappt an ' + good + ' Stellen, sonst mit Begründung: ' + Object.keys(why).join(' | '));
   const own = s.routes.filter(r => r.to === m.id && !r.into), r = own.length > 1 && C.tryJoin(s, C.byId(s, own[1].from), own[0].id, own[0].cells[1]); ok(!r || (r.s && pairs(r.s) === pairs(s) && r.replaced), 'Ein eigenes Band zum selben Ziel wird ersetzt statt verdoppelt');
+}
+{ // Bandstufen
+  const flow = (lv, two) => { const s = rich(), m = s.buildings[0]; s.trees = [C.idx(6, 14), C.idx(6, 17)]; const a = C.build(s, 'forst', 8, 13), b = C.build(s, 'forst', 8, 17), r = C.link(s, a, m); if (two) C.link(s, b, m); for (let i = 1; i < lv; i++) C.improveBelt(s, r.id, true); let n = 0, gap = 9; s.fleet = []; run(s, 5); const n0 = s.stock.holz; for (let i = 0; i < 1200; i++) { a.out = b.out = 4; C.step(s, .05); for (const q of s.routes) for (let k = 1; k < q.items.length; k++) gap = Math.min(gap, q.items[k - 1].d - q.items[k].d); } return [(s.stock.holz - n0) / 60, gap]; };
+  const a = [1, 2, 3].map(l => flow(l)), b = [1, 2, 3].map(l => flow(l, true)); ok(a.every((q, i) => q[0] > C.BELTS[i].cap * .93), 'Durchsatz je Stufe: ' + a.map(q => q[0].toFixed(1)).join(', ') + ' Waren je Sekunde'); ok(b.every((q, i) => q[0] > a[i][0] * .8), 'Mit Einmündung: ' + b.map(q => q[0].toFixed(1)).join(', ')); ok([...a, ...b].every(q => q[1] > .49), 'Auf keiner Stufe überlappen Waren');
+  const s = rich(), m = s.buildings[0]; s.trees = []; for (let y = 12; y < 22; y++) s.trees.push(C.idx(5, y), C.idx(6, y)); const f = [13, 17].map(y => C.build(s, 'forst', 8, y)), g = C.build(s, 'saege', 12, 16), r = f.map(q => C.link(s, q, g)), o = C.link(s, g, m), v = s.money; const main = s.routes.find(q => C.feeders(s, q).length) || r[0]; const u = C.beltUpgrade(s, main, true); C.improveBelt(s, main.id, true); C.improveBelt(s, o.id); C.improveBelt(s, o.id);
+  ok(u.list.every(q => C.beltLv(q) === 2) && C.beltLv(o) === 3 && !C.improveBelt(s, o.id), 'Aufwerten mit Zubringern, höchstens Stufe 3'); const lv = q => q.routes.map(x => x.from + '>' + x.to + ':' + C.beltLv(x)).sort().join(), l0 = lv(s), mv = C.tryMove(s, g.id, 13, 19); ok(mv.s && lv(mv.s) === l0, 'Verschieben behält die Stufen'); const op = C.optimize(mv.s, 0); ok(!op || lv(op.s) === l0, 'Optimieren behält die Stufen'); ok(lv(C.load(C.save(s))) === l0, 'Speichern behält die Stufen');
+  for (const q of s.routes.slice()) C.removeRoute(s, q.id); ok(s.money === v + r[0].cells.length * 2 + r[1].cells.length * 2 + o.cells.length * 2, 'Abriss erstattet Bänder samt Aufpreis');
+}
+{ // Hafen
+  const s = rich(), P = spots(s, 'hafen'); ok(P.length >= 20 && P.every(p => C.pier(...p).len < 7), 'Plätze für den Hafen: ' + P.length); const p = P.sort((a, b) => Math.hypot(a[0] - 12, a[1] - 22) - Math.hypot(b[0] - 12, b[1] - 22))[0], h = C.build(s, 'hafen', ...p), f = C.build(s, 'forst', ...best(s, 'forst')); ok(h && C.link(s, f, h) && C.canPlace(s, 'hafen', ...P[P.length - 1]) === 'Es gibt schon einen Hafen', 'Hafen gebaut und angeschlossen, nur einer erlaubt');
+  h.stock.stahl = 200; const c = s.money; run(s, 12); ok(h.ship.phase === 'fahrt' && s.sold.stahl === 120 && Math.abs(s.money - c - 120 * 16 * 1.1) < 400, 'Schiff fährt mit 120 Waren und 10 % Aufschlag'); run(s, 60); ok(s.sold.stahl === 200, 'Es kommt zurück und holt den Rest'); run(s, 60); const q = C.load(C.save(s)); run(q, 5); ok(q.buildings.some(b => b.ship), 'Hafen übersteht Speichern'); h.stock.brett = 7; const k = s.stock.brett; C.removeBuilding(s, h.id); ok(s.stock.brett === k + 7, 'Beim Abriss zieht das Lager zum Verkaufshof um');
 }
 { // Stahlkette
   const s = rich(), m = s.buildings[0]; ok(!C.isOpen(s, 'bergwerk') && !C.isOpen(s, 'schmiede'), 'Bergwerk und Schmiede sind anfangs gesperrt');
