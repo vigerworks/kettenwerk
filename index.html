@@ -108,7 +108,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stat{height:min(590px,calc(100dvh - 72px));display:flex;flex-direction:column;overflow:hidden}#stb{flex:1;overflow-y:auto;touch-action:pan-y;margin:0 -4px;padding:0 4px}
 #stt{display:flex;gap:4px;margin:8px 0 10px}#stt button{flex:1 1 auto;min-height:40px;border-radius:11px;background:#f3e0b8;font-size:15px;padding:0 6px}#stt button[aria-selected=true]{background:var(--woodd);color:#fff}
 .tip{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fdeec0;border:2px solid #e9bf55;border-radius:12px;padding:5px 10px 5px 5px;margin-bottom:6px;font-size:15px;line-height:1.2;min-height:48px}.tip img{width:46px;height:36px;object-fit:contain;flex:none}.tip.gut{background:#e3f2d3;border-color:#a9d48c}
-.tab{width:100%;border-collapse:collapse;font-size:15px}.tab th{font-weight:600;font-size:13px;color:var(--soft);text-align:right;padding:4px 4px 5px}.tab th:first-child{text-align:left}.tab td{text-align:right;padding:2px 4px;border-top:2px solid #f0dfba;font-variant-numeric:tabular-nums}.tab td:first-child{text-align:left}.tab img{width:36px;height:30px;object-fit:contain;vertical-align:middle;margin-right:5px}.tab .leer{color:#b8a27f}.tab .rot{color:var(--bad)}
+.tab{width:100%;border-collapse:collapse;font-size:15px}.tab th{font-weight:600;font-size:13px;color:var(--soft);text-align:right;padding:4px 4px 5px}.tab th:first-child{text-align:left}.tab td{text-align:right;padding:2px 4px;border-top:2px solid #f0dfba;font-variant-numeric:tabular-nums}.tab td:first-child{text-align:left}.tab img{width:36px;height:30px;object-fit:contain;vertical-align:middle;margin-right:5px}.tab td span{display:inline-block;vertical-align:middle}.tab small{display:block;font-size:12px;font-weight:500;color:var(--soft);line-height:1}.tab .leer{color:#b8a27f}.tab .rot{color:var(--bad)}
 .wk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 0;border-top:2px solid #f0dfba;min-height:48px}.wk img{width:48px;height:38px;object-fit:contain;flex:none}.wk>span{flex:1;min-width:0;line-height:1.15}.wk small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.wk em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}.wk .bar{width:74px;height:9px;margin:0;flex:none}
 #stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
 #leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
@@ -338,9 +338,14 @@ const ordersOpen = s => s.sold.brett >= 12;
 // Ansehen aus gesammelten Sternen: Stufe L kostet 4 + 2L Sterne
 function rank(s) { let have = s.stars, lvl = 0, need = 4; while (have >= need) { have -= need; lvl++; need += 2; } return { lvl, have, need }; }
 const priceOf = (s, k) => ITEMS[k].price * (1 + 0.03 * Math.min(20, rank(s).lvl) + 0.04 * tech(s, 'handel'));
+// Kann die Fabrik diese Ware gerade herstellen, einschließlich aller Zutaten?
+const canMake = (s, k) => s.buildings.some(b => TYPES[b.type].out === k && Object.keys(TYPES[b.type].in).every(q => canMake(s, q)));
+// Aufträge, die sich mit den heutigen Gebäuden nicht erfüllen lassen, gegen machbare tauschen
+function fixOrders(s) { let n = 0; if (Object.keys(ITEMS).some(k => canMake(s, k))) s.orders.forEach((o, i) => { if (o && missing(o).some(k => !canMake(s, k) && !s.stock[k])) { swapOrder(s, i); n++; } }); return n; }
 function makeOrder(s, slot) {
   const rnd = () => (s.seed = (s.seed * 16807) % 2147483647) / 2147483647, L = rank(s).lvl;
-  const can = Object.keys(ITEMS).filter(k => Object.keys(TYPES).some(t => TYPES[t].out === k && isOpen(s, t)) && !(ITEMS[k].price < 5 && L > 4));
+  const open = Object.keys(ITEMS).filter(k => Object.keys(TYPES).some(t => TYPES[t].out === k && isOpen(s, t))), made = open.filter(k => canMake(s, k)), base = made.length ? made : open;
+  const dear = base.filter(k => !(ITEMS[k].price < 5 && L > 4)), can = dear.length ? dear : base;   // nur, was die Fabrik wirklich herstellt
   const others = s.orders.filter((o, i) => o && i !== slot).map(o => Object.keys(o.items)[0]);
   const fresh = can.filter(k => !others.includes(k)), pool = fresh.length ? fresh : can;
   // Wertvollere Waren kommen öfter; große Aufträge mischen mehrere Waren
@@ -368,6 +373,16 @@ function creditOrders(s, load) {
   }
 }
 
+// Kunden holen ihre Ware selbst ab, sobald sie am Verkaufshof oder im Hafen liegt: erst der gewählte Auftrag, dann die übrigen
+function pickup(s, dt) {
+  if (!s.orders.length) return; s.pick = (s.pick || 0) + dt;
+  while (s.pick >= 0.15) {
+    s.pick -= 0.15; const piles = [s.stock, ...s.buildings.filter(b => b.ship).map(b => b.stock)]; let hit = null;
+    for (const i of [s.act, 0, 1, 2]) { const o = s.orders[i]; if (o) for (const k of missing(o)) { const p = piles.find(p => p[k] >= 1); if (p) { hit = [k, p]; break; } } if (hit) break; }
+    if (!hit) { s.pick = 0; return; }
+    const [k, p] = hit, m = Math.round(priceOf(s, k)); p[k]--; s.sold[k]++; s.money += m; s.earned += m; note(s, 'sold', k, 1); note(s, 'inc', k, m); creditOrders(s, { [k]: 1 });
+  }
+}
 // ---- Maschinenstufen ----
 // ---- Forschung: sechs Themen mit je drei Stufen, freigeschaltet durch Ansehen, bezahlt mit Münzen ----
 const TECH = {
@@ -423,6 +438,7 @@ function advice(s) {
     if (from.some(b => !st.get(b).startsWith('wartet'))) out.push({ w: heavy, icon: k, go: from[0].id, text: lack(k) + '. Mehr davon oder eine höhere Stufe hilft: ' + name + '.' });
   }
   const dry = work1.filter(b => st.get(b) === 'keinwald' || st.get(b) === 'wenigwald'); if (dry.length) out.push({ w: 6 + dry.length, icon: 'baum', go: dry[0].id, text: 'Der Wald wird knapp. Eine Försterei oder Setzlinge helfen.' });
+  const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => TYPES[b.type].out === q)); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
   const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
   return out.sort((a, b) => b.w - a.w);
 }
@@ -464,8 +480,10 @@ function improve(s, id) {
 function wanted(s) {
   if (s.prio === false) return [];
   const g = goalAt(s), o = s.orders[s.act];
-  return g && g.item ? [g.item] : o ? missing(o) : [];
+  return [...new Set([...(o ? missing(o) : []), ...(g && g.item ? [g.item] : [])])];   // der gewählte Auftrag und das aktuelle Ziel zählen beide
 }
+// Was die übrigen Aufträge noch brauchen: kommt nach dem gewählten, aber vor allem anderen
+function asked(s) { return s.prio === false ? [] : [...new Set(s.orders.flatMap((o, i) => o && i !== s.act ? missing(o) : []))]; }
 const leadsTo = (k, item) => k === item || Object.values(TYPES).some(T => T.out && T.in[k] && leadsTo(T.out, item));
 // Ein Lagerhaus hilft, wenn dahinter jemand hängt, der hilft
 const helps = (s, B, k, items) => TYPES[B.type].store ? s.routes.some(r => r.from === B.id && helps(s, byId(s, r.to), k, items)) : items.some(q => TYPES[B.type].sink ? k === q : leadsTo(TYPES[B.type].out, q));
@@ -1166,7 +1184,9 @@ function loadUp(s, v, stock, cap, every, dt) {
   v.l = (v.l || 0) + dt;
   while (v.l >= every && v.n < cap) {
     v.l -= every;
-    const k = [...wanted(s), ...byValue].find(q => stock[q] > 0);
+    // Jeder vierte Platz gehört der bisher am wenigsten verkauften Ware, damit nichts ewig liegen bleibt
+    const rare = (v.slot = ((v.slot || 0) + 1) % 4) === 0 ? byValue.filter(q => stock[q] > 0).sort((a, b) => s.sold[a] + (v.load[a] || 0) - s.sold[b] - (v.load[b] || 0))[0] : null;
+    const k = rare || [...wanted(s), ...asked(s), ...byValue].find(q => stock[q] > 0);
     if (!k) { v.l = 0; break; }
     stock[k]--; v.load[k] = (v.load[k] || 0) + 1; v.n++;
   }
@@ -1266,7 +1286,8 @@ function droneStep(s, st, dt) {
   }
 }
 // ---- Karren: suchen sich Ziel und Weg selbst. mode: voll (liefert), leer (fährt zur nächsten Ladung), steht (wartet in einem Gebäude) ----
-const CARTS_MAX = 240;
+const pile = (s, B) => B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
+const CARTS_MAX = 240, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
 // Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
 function waysFrom(s, n, id) {
   let w = n.ways.get(id); if (w) return w; w = { time: {}, prev: {}, a: {} }; const heap = [];
@@ -1281,18 +1302,19 @@ function gateOf(n, w, id) { let best = null; for (const g of n.gates.get(id) || 
 function tripTo(s, n, w, id) { const e = gateOf(n, w, id), way = []; for (let c = e.g.c; c >= 0; c = w.prev[c]) way.unshift(c); return { a: w.a[way[0]], b: e.g.a, way, tun: way.length + 1, d: 0, lv: Math.min(...way.map(c => s.road[c])) }; }
 // Bestes Ziel für Ware k ab Gebäude A: wo sie am meisten fehlt, Aufträge zuerst, Nähe zählt mit. Jede fünfte Ladung geht an die andere Sorte Abnehmer.
 function aimFor(s, n, A, k, belts = [], stuck = true) {
-  const w = waysFrom(s, n, A.id), want = wanted(s), T = TYPES[A.type]; let shop = null, work1 = null;
+  const w = waysFrom(s, n, A.id), want = wanted(s), also = asked(s), T = TYPES[A.type]; let shop = null, work1 = null;
   for (const B of s.buildings) {
     if (B === A || !takes(B, k)) continue; const U = TYPES[B.type], e = gateOf(n, w, B.id); if (!e || (T.store && U.store)) continue;
-    const due = n.due[B.id + k] || 0, hot = want.includes(k); let room = 99, v;
-    if (belts.length && !stuck && (U.store || (U.sink && !hot) || belts.some(r => r.to === B.id))) continue;   // hat eigene Bänder: Karren nur dorthin, wo keines liegt
-    if (U.sink) { if (T.store && !hot && A.out < storeCap(A) * 0.9) continue; v = 2 + (hot ? 9 : 0) + (B.ship ? 0.5 : 0); }
-    else if (U.store) { room = storeCap(B) - B.out - due; v = 3; }
-    else { const need = U.in[k]; room = need * (3 + Math.ceil(e.t * work(s, B) / U.t)) - (B.inb[k] || 0) - due; v = 6 + 4 * Math.min(1, room / (need * 3)) + (want.some(q => leadsTo(U.out, q)) ? 3 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
-      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; if (!due && (B.inb[k] || 0) < need) v += Math.min(8, (s.time - got[k]) / 8); }   // wer lange nichts bekam, kommt nach vorn
+    const due = n.due[B.id + k] || 0, hot = want.includes(k), warm = also.includes(k); let room = 99, v;
+    if (belts.length && !stuck && (U.store || (U.sink && !hot && !warm) || belts.some(r => r.to === B.id))) continue;   // hat eigene Bänder: Karren nur dorthin, wo keines liegt
+    if (U.sink) { if (T.store && !hot && !warm && A.out < storeCap(A) * 0.9) continue; if (!hot && !warm && (pile(s, B)[k] || 0) + due >= YARD) continue; v = 2 + (hot ? 28 : warm ? 9 : 0) - Math.min(4, stockIn(s, B) / 150); }   // liegt dort schon genug, bleibt die Ware für andere
+    else if (U.store) { room = storeCap(B) - B.out - due; v = s.buildings.some(b => TYPES[b.type].in && TYPES[b.type].in[k]) ? 3 : -99; }   // puffern nur, was auch jemand verarbeitet
+    else { const need = U.in[k]; room = need * (3 + Math.ceil(e.t * work(s, B) / U.t)) - (B.inb[k] || 0) - due; v = 6 + 4 * Math.min(1, room / (need * 3)) + (want.some(q => leadsTo(U.out, q)) ? 12 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
+      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; if (!due && (B.inb[k] || 0) < need) v += Math.min(6, (s.time - got[k]) / 10); }   // wer lange nichts bekam, kommt nach vorn
     if (room < 1) continue; v -= e.t * 0.25; const q = { to: B.id, v, room, t: e.t };
     if (U.sink) { if (!shop || v > shop.v) shop = q; } else if (!work1 || v > work1.v) work1 = q;
   }
+  if (shop && work1 && work1.v < -50) return shop;
   if (shop && work1) { const [p, q] = shop.v > work1.v ? [shop, work1] : [work1, shop]; return (A.mix || 0) === SHARE - 1 ? q : p; }
   return shop || work1;
 }
@@ -1320,6 +1342,12 @@ function roadStep(s, dt, hold) {
     if (!idle && s.carts.length >= CARTS_MAX) continue;
     const m = Math.min(cap + (idle ? 1 : 0), free, Math.ceil(a.room)), c = idle || { id: s.nextId++ }; if (!idle) s.carts.push(c); else { s.back += m; empty[b.id]--; }
     Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); b.out -= m; b.rest = 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % SHARE; n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
+  }
+  // Überfüllter Hafen: Karren bringen Ware zum Verkaufshof, solange dort Platz ist
+  for (const b of s.buildings) {
+    if (!b.ship || !n.gates.has(b.id) || !n.gates.has(1) || (b.haul = (b.haul || 0) - dt) > 0 || s.carts.length >= CARTS_MAX) continue; b.haul = 0.5;
+    const k = Object.keys(b.stock).filter(k => b.stock[k] > YARD && s.stock[k] + (n.due['1' + k] || 0) < YARD).sort((x, y) => b.stock[y] * ITEMS[y].price - b.stock[x] * ITEMS[x].price)[0]; if (!k) continue;
+    const w = waysFrom(s, n, b.id); if (!gateOf(n, w, 1)) continue; const trip = tripTo(s, n, w, 1), m = Math.min(4, b.stock[k]); b.stock[k] -= m; s.carts.push({ id: s.nextId++, ...trip, mode: 'voll', k, n: m, to: 1, t: 0 });
   }
   // Fahren, Abladen, nächste Ladung suchen
   const gone = new Set();
@@ -1446,7 +1474,7 @@ function step(s, dt) {
       else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
     }
   }
-  fleetStep(s, dt); statStep(s, dt);
+  pickup(s, dt); fleetStep(s, dt); statStep(s, dt);
   // Ziele
   const g = goalAt(s);
   if (g && g.of(s) >= g.n) { s.money += g.reward; note(s, 'inc', 'extra', g.reward); s.goal++; s.ev.push({ e: 'ziel', title: g.title, reward: g.reward }); }
@@ -2185,7 +2213,7 @@ const railMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.
 // ================= Zustand und Abgleich =================
 const KEY = 'kettenwerk-v2';
 let S = null;
-try { S = load(localStorage.getItem(KEY) || ''); } catch { /* ohne Speicher spielbar */ }
+try { S = load(localStorage.getItem(KEY) || ''); if (S) fixOrders(S); } catch { /* ohne Speicher spielbar */ }
 if (!S) S = newState();
 let resetting = false;
 function persist() { if (resetting) return; try { localStorage.setItem(KEY, save(S)); } catch { /* egal */ } }
@@ -2278,7 +2306,7 @@ function statUi(dt) {
   if (statTab === 0) {
     const a = advice(S).slice(0, 3), ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => TYPES[b.type].out === k || TYPES[b.type].in[k]));
     x = a.length ? a.map(q => `<button class="tip" data-go="${q.go}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}</span></button>`).join('') : S.buildings.length > 1 ? '<div class="tip gut"><img src="' + thumbs.markt + '" alt=""><span>Alles läuft rund, kein Engpass in Sicht.</span></div>' : '';
-    x += ks.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${ks.map(k => { const m = rate(S, 'made', k), u = rate(S, 'used', k), v = rate(S, 'sold', k); return `<tr><td><img src="${thumbs[k]}" alt="">${ITEMS[k].plural}</td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; }).join('')}</tbody></table>` : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
+    x += ks.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${ks.map(k => { const m = rate(S, 'made', k), u = rate(S, 'used', k), v = rate(S, 'sold', k); return `<tr><td><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}${S.stock[k] >= 1 ? `<small>${fmt(S.stock[k])} am Hof</small>` : ''}</span></td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; }).join('')}</tbody></table>` : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
   } else if (statTab === 1) {
     const l = S.buildings.filter(b => TYPES[b.type].out).map(b => [b, b.use || 0]).sort((a, b) => a[1] - b[1]);
     x = l.length ? `<p style="margin:0 0 6px">Auslastung der letzten Minute, schwächste zuerst. Antippen springt hin.</p>` + l.map(([b, u]) => { const q = status(S, b), w = q.startsWith('wartet') ? 'wartet auf ' + ITEMS[q.slice(7)].plural : SHORTST[q] || 'läuft'; return `<button class="wk" data-go="${b.id}"><img src="${thumbs[b.type]}" alt=""><span>${TYPES[b.type].name}<small>Stufe ${b.lv || 1}, ${w}</small></span><div class="bar"><i style="width:${Math.round(u * 100)}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('') : '<p>Noch keine Betriebe gebaut.</p>';
