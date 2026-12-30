@@ -12,7 +12,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bänder antippen und in drei Stufen aufwerten (orange, blau, violett)
 - Karte „Inseln“: drei Nachbarinseln kaufen (Ebene, Wald, Berge), Dämme verbinden sie mit der Hauptinsel
 - Brotkette (ab der ersten Insel): Weizenfeld, Windmühle, Bäckerei. Lagerhäuser puffern eine Warensorte
-- Straßen bilden ein gemeinsames Netz für alle Gebäude und Waren, Karren fahren beladen hin und leer zurück. Ist für ein Band kein Platz, wird es von selbst eine Straße; Bänder führen als Brücke darüber
+- Straßen zieht man frei über die Wiese, jedes Gebäude am Rand ist angeschlossen. Karren suchen sich selbst Ziel und schnellsten Weg: dorthin, wo Ware fehlt, Aufträge zuerst
+- Förderbänder bleiben feste Direktverbindungen. Ist dafür kein Platz, entsteht eine Straße; Bänder führen als Brücke darüber
 - Straßen lassen sich zu Pflaster und Asphalt ausbauen: Karren fahren schneller und laden mehr. Leere Karren nehmen Rückfracht mit
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
