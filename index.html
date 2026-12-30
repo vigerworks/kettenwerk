@@ -124,7 +124,7 @@ import * as THREE from 'three';
 // CORE-START  Reine Spiellogik: kein DOM, kein Three.js. Wird von tests/core.test.js geprüft.
 const N = 28;                       // Raster N x N Felder, Feldmitte (x - N/2 + 0.5)
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const CAP_OUT = 4, BELT_SPEED = 1.5, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 3.6, FOREST_FULL = 6;
+const CAP_OUT = 4, BELT_SPEED = 1.5, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
 const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 12;   // Holz je Baum, Sekunden bis zum Baum, Zielbestand je betreutem Holzfäller
 const ITEMS = {
   holz:   { name: 'Holz',   plural: 'Holz',    price: 2 },
@@ -246,7 +246,7 @@ function nextTree(s, b) {
 // Försterei: betreut alle Holzfäller, deren Kreis ihren eigenen berührt (b braucht nur type, x, y)
 function served(s, b) {
   const c = center(b);
-  return s.buildings.filter(f => { if (!TYPES[f.type].forest) return false; const q = center(f); return Math.hypot(c[0] - q[0], c[1] - q[1]) <= 2 * FOREST_R; });
+  return s.buildings.filter(f => { if (!TYPES[f.type].forest) return false; const q = center(f); return Math.hypot(c[0] - q[0], c[1] - q[1]) <= PLANT_R + FOREST_R; });
 }
 // Platz für den nächsten Setzling: beim Holzfäller mit den wenigsten Bäumen, gern in Überschneidungen und mit Abstand zu Bändern
 function plantSpot(s, b) {
@@ -1114,7 +1114,8 @@ function startPlace(type, move = null) {
 }
 // Kreise der Holzfäller; betreute leuchten gelb
 const rings = [], hotRing = flat('#ffd93b', .95);
-function setRings(list) { rings.splice(0).forEach(r => scene.remove(r)); for (const [b, hot] of list) { const r = new THREE.Mesh(forestRing.geometry, hot ? hotRing : forestRing.material), [x, z] = center(b); r.position.set(x, hot ? .055 : .045, z); scene.add(r); rings.push(r); } }
+const ringSize = t => TYPES[t].plant ? PLANT_R / FOREST_R : 1;
+function setRings(list) { rings.splice(0).forEach(r => scene.remove(r)); for (const [b, hot] of list) { const r = new THREE.Mesh(forestRing.geometry, hot ? hotRing : forestRing.material), [x, z] = center(b); r.scale.setScalar(ringSize(b.type)); r.position.set(x, hot ? .055 : .045, z); scene.add(r); rings.push(r); } }
 const foresters = () => S.buildings.filter(b => TYPES[b.type].forest);
 // Setzlinge und Beete: jedes überstrichene Feld wird bepflanzt
 function paintAt(x, y, say) {
@@ -1125,7 +1126,7 @@ function paintAt(x, y, say) {
 }
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(0, Math.min(N - T.w, x)); placing.y = Math.max(0, Math.min(N - T.h, y));
-  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); if (placing.move) planMove();
+  const cx = placing.x + T.w / 2 - N / 2, cz = placing.y + T.h / 2 - N / 2; ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing.type)); if (placing.move) planMove();
   if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
   if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
   placeUi();

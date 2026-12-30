@@ -107,10 +107,10 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   ok(C.tryMove(s, f1.id, 20, 18).err === 'Zu weit weg vom Wald', 'Holzfäller braucht auch dort Wald'); s.money = 0; ok(C.tryMove(s, g.id, 20, 18).err && C.tryMove(s, g.id, 12, 15).s, 'Ohne Geld geht nur, was keine längeren Bänder braucht');
 }
 { // Försterei richtet sich nach den Kreisen der Holzfäller
-  const s = rich(), m = s.buildings[0], R = 3.6, d = (f, t) => Math.hypot(t % C.N - f.x - .5, Math.floor(t / C.N) - f.y - .5), n = f => s.trees.filter(t => d(f, t) <= R).length; s.trees = [C.idx(6, 13), C.idx(6, 19), C.idx(22, 13)];
+  const s = rich(), m = s.buildings[0], R = 4.8, d = (f, t) => Math.hypot(t % C.N - f.x - .5, Math.floor(t / C.N) - f.y - .5), n = f => s.trees.filter(t => d(f, t) <= R).length; s.trees = [C.idx(6, 13), C.idx(6, 19), C.idx(22, 13)];
   const f1 = C.build(s, 'forst', 8, 13), f2 = C.build(s, 'forst', 8, 18), far = C.build(s, 'forst', 20, 13), w = C.build(s, 'foerster', 11, 17);
   ok(C.served(s, w).length === 2 && !C.served(s, w).includes(far), 'Betreut die zwei nahen Holzfäller, nicht den fernen');
-  run(s, 600); ok(s.trees.every(t => t === C.idx(22, 13) || d(f1, t) <= R || d(f2, t) <= R), 'Jeder Setzling steht im Kreis eines Holzfällers'); ok(s.trees.some(t => d(w, t) > R), 'Pflanzt auch außerhalb des eigenen Kreises');
+  run(s, 600); ok(s.trees.every(t => t === C.idx(22, 13) || d(f1, t) <= R || d(f2, t) <= R), 'Jeder Setzling steht im Kreis eines Holzfällers'); ok(s.trees.some(t => d(w, t) > 3.6), 'Pflanzt auch außerhalb des eigenen Kreises');
   ok(Math.abs(n(f1) - n(f2)) <= 2 && n(f1) >= 10 && s.trees.length < 28, 'Verteilt gleichmäßig und hört dann auf: ' + n(f1) + ' und ' + n(f2) + ' Bäume');
   C.link(s, f1, m); C.link(s, f2, m); run(s, 600); const a = s.sold.holz; run(s, 600); ok(s.sold.holz - a > 350, 'Eine Försterei versorgt zwei Holzfäller dauerhaft: ' + (s.sold.holz - a) + ' Holz, rund 480 bei vollem Tempo, in 600 s');
   C.removeBuilding(s, f1.id); C.removeBuilding(s, f2.id); const k = s.trees.length; run(s, 100); ok(C.status(s, w) === 'keinholzer' && s.trees.length <= k, 'Ohne Holzfäller in Reichweite pflanzt sie nicht und meldet es');
