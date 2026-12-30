@@ -91,7 +91,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .bub.stau{color:var(--bad)}
 .float .coin{margin:0 4px 0 1px}
-#info{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
+#info,#men,#fors,#erf,#isl{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
+.pips{display:inline-flex;gap:3px;vertical-align:.05em;margin-left:3px}.pips i{width:10px;height:10px;border-radius:50%;background:#d9c39a}.pips i.an{background:var(--go)}
+#erb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ach{background:#f3e6ca;border-radius:12px;padding:8px 9px;line-height:1.2}.ach img{width:52px;height:40px;object-fit:contain;display:block;filter:grayscale(1) opacity(.5)}.ach b{display:block;font-size:15px}.ach small{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-top:2px}.ach .bar{height:8px;margin-top:5px}.ach em{font-style:normal;font-size:14px;color:#2c6a1c}.ach.an{background:#ffe9a8}.ach.an img{filter:none}
 .float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
 .rk{display:flex;align-items:center;gap:12px}.rk h2{flex:1}.rk h2 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}#as{font-size:15px;white-space:nowrap}
@@ -140,10 +142,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="flow" id="if"></div>
   <div class="bar" id="ibw"><i id="ib"></i></div>
   <div class="row"><button class="btn gold" id="iup"></button><button class="btn gold" id="ifd" hidden></button><button class="btn alt" id="iop">Bänder optimieren</button></div>
+  <button id="ispl" class="sw" role="switch" aria-checked="false" hidden><span>Nur Überschuss<small>Erst beliefern, wenn alle anderen voll sind</small></span><i></i></button>
+  <div class="row"><button class="btn" id="isp" hidden>Überlauf bauen</button></div>
   <div class="row" id="irow"><button class="btn" id="imv">Verschieben</button><button class="btn rot" id="irm"></button></div>
 </div>
 <div id="opt" class="sheet paper" hidden>
-  <h2>Bänder optimieren</h2>
+  <h2 id="oh">Bänder optimieren</h2>
   <p id="op"></p>
   <div class="row"><button class="btn alt" id="ono">Abbrechen</button><button class="btn" id="ook"></button></div>
 </div>
@@ -156,11 +160,22 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="hd"><div style="flex:1"><h2>Nachbarinseln</h2><p>Ein Damm verbindet jede Insel mit deiner. Bänder laufen einfach hinüber.</p></div><button class="x" id="iso" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="fleet" id="isb"></div>
 </div>
+<div id="fors" class="sheet paper" hidden>
+  <div class="hd"><div style="flex:1"><h2>Forschung</h2><p>Wirkt dauerhaft auf der ganzen Insel. Kundenaufträge heben dein Ansehen und schalten Stufen frei.</p></div><button class="x" id="foro" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="fleet" id="forb"></div>
+</div>
+<div id="erf" class="sheet paper" hidden>
+  <div class="hd"><div style="flex:1"><h2>Erfolge</h2><p>Jeder bringt 250 Münzen.</p></div><button class="x" id="ero" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="erb"></div>
+</div>
 <div id="men" class="sheet paper" hidden>
   <h2>Kettenwerk</h2>
   <p>Ziehe von einem Gebäude zum nächsten, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
   <p id="mst"></p>
   <button id="mpr" class="sw" role="switch" aria-checked="true"><span>Auftrag bevorzugen<small>Gesuchte Ware wird zuerst geliefert und verladen</small></span><i></i></button>
+  <button id="mau" class="sw" role="switch" aria-checked="false"><span>Überlauf automatisch bauen<small>Kostet Münzen, sobald sich etwas staut</small></span><i></i></button>
+  <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
+  <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
   <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button></div>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
@@ -186,7 +201,9 @@ const ITEMS = {
   werkzeug: { name: 'Werkzeug', plural: 'Werkzeuge', price: 50 },
   weizen:   { name: 'Weizen',   plural: 'Weizen',    price: 3 },
   mehl:     { name: 'Mehl',     plural: 'Mehl',      price: 9 },
-  brot:     { name: 'Brot',     plural: 'Brote',     price: 30 }
+  brot:     { name: 'Brot',     plural: 'Brote',     price: 30 },
+  kueche:   { name: 'Küche',    plural: 'Küchen',    price: 70 },
+  fahrrad:  { name: 'Fahrrad',  plural: 'Fahrräder', price: 150 }
 };
 const zero = () => Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0]));
 const TYPES = {
@@ -197,6 +214,8 @@ const TYPES = {
   bergwerk:  { name: 'Bergwerk',        w: 2, h: 2, cost: 300, in: {},           out: 'erz',    t: 2.5, rock: true, need: ['moebel', 20], text: 'Fördert Erz aus dem Berg, ohne dass es ausgeht.' },
   stahlwerk: { name: 'Stahlwerk',       w: 2, h: 2, cost: 500, in: { erz: 2 },   out: 'stahl',  t: 4, need: ['moebel', 20], text: 'Schmilzt aus zwei Erz einen Stahlbarren.' },
   schmiede:  { name: 'Schmiede',        w: 2, h: 2, cost: 900, in: { stahl: 1, brett: 1 }, out: 'werkzeug', t: 5, need: ['stahl', 15], text: 'Macht aus Stahl und einem Brett ein Werkzeug.' },
+  kuechen:   { name: 'Küchenstudio',    w: 2, h: 2, cost: 1800, in: { moebel: 1, stahl: 1 }, out: 'kueche', t: 5, need: ['stahl', 50], text: 'Baut aus Möbeln und Stahl eine Küche.' },
+  radwerk:   { name: 'Fahrradwerk',     w: 2, h: 2, cost: 2800, in: { stahl: 2, werkzeug: 1 }, out: 'fahrrad', t: 6, need: ['werkzeug', 30], text: 'Baut aus Stahl und Werkzeug ein Fahrrad.' },
   feld:      { name: 'Weizenfeld',      w: 3, h: 3, cost: 150, in: {},           out: 'weizen', t: 2.2, isle: true, text: 'Hier wächst Weizen, Jahr für Jahr.' },
   muehle:    { name: 'Windmühle',       w: 2, h: 2, cost: 350, in: { weizen: 2 }, out: 'mehl',  t: 3, isle: true, text: 'Mahlt aus zwei Weizen ein Mehl.' },
   baeckerei: { name: 'Bäckerei',        w: 2, h: 2, cost: 700, in: { mehl: 1, holz: 1 }, out: 'brot', t: 4, isle: true, text: 'Backt aus Mehl Brot. Der Ofen braucht dazu Holz.' },
@@ -244,7 +263,10 @@ const GOALS = [
   { title: 'Erreiche Ansehen 5', tip: 'Jeder Kundenauftrag bringt Sterne. Mehr Ansehen heißt bessere Preise.', n: 5, of: s => rank(s).lvl, reward: 1500 },
   { title: 'Baue einen Hafen', tip: 'Er steht am Ufer und nimmt alle Waren an, genau wie der Verkaufshof.', n: 1, of: s => count(s, 'hafen'), reward: 800 },
   { title: 'Werte ein Band auf Stufe 3 auf', tip: 'Tippe ein volles Band an. Schnellere Bänder schaffen mehr Waren.', n: 1, of: s => s.routes.filter(r => beltLv(r) > 2).length, reward: 500 },
-  { title: 'Erreiche Ansehen 10', tip: 'Große Aufträge bringen drei Sterne.', n: 10, of: s => rank(s).lvl, reward: 5000 }
+  { title: 'Erreiche Ansehen 10', tip: 'Große Aufträge bringen drei Sterne.', n: 10, of: s => rank(s).lvl, reward: 5000 },
+  { title: 'Erforsche 3 Stufen', tip: 'Tippe unten auf „Forschung“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
+  { title: 'Verkaufe 20 Küchen', tip: 'Das Küchenstudio verbindet Möbel und Stahl.', n: 20, item: 'kueche', of: s => s.sold.kueche, reward: 2500 },
+  { title: 'Verkaufe 30 Fahrräder', tip: 'Die wertvollste Ware der Insel: Stahl und Werkzeug.', n: 30, item: 'fahrrad', of: s => s.sold.fahrrad, reward: 8000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; if (TYPES[type].isle) return s.isles.length > 0; return !q || s.sold[q[0]] >= q[1]; };
@@ -256,6 +278,8 @@ const CUSTOMERS = {
   moebel: [['Schule am Hafen', 'Die neue Klasse braucht Stühle.'], ['Café Morgenrot', 'Die Terrasse wird größer.'], ['Hotel Seeblick', 'Zwölf Zimmer werden eingerichtet.'], ['Bücherei', 'Der Lesesaal bekommt neue Plätze.']],
   erz: [['Töpferei Rotlehm', 'Für eine besondere Glasur.'], ['Museum der Steine', 'Die Sammlung wird erweitert.']],
   stahl: [['Brückenbau Bogen', 'Die Stadtbrücke wird verstärkt.'], ['Schlosserei Riegel', 'Neue Tore für den Park.'], ['Straßenbahn', 'Die Schienen werden verlängert.']],
+  kueche: [['Gasthof Anker', 'Der Koch wartet auf neue Herde.'], ['Familie Sommer', 'Das neue Haus ist fast fertig.']],
+  fahrrad: [['Radverleih Rundweg', 'Die Gäste wollen die Küste entlang.'], ['Post', 'Alle Boten steigen aufs Rad um.'], ['Radclub Rückenwind', 'Das große Rennen steht an.']],
   weizen: [['Reiterhof Galopp', 'Die Pferde haben Hunger.'], ['Hühnerhof Pick', 'Futter für hundert Hennen.']],
   mehl: [['Pizzeria Vesuv', 'Der Teig geht aus.'], ['Kochschule', 'Heute gibt es Nudeln für alle.']],
   brot: [['Stadtfest', 'Tausend Gäste wollen frühstücken.'], ['Krankenhaus', 'Frisches Brot für alle Stationen.'], ['Wochenmarkt', 'Der Brotstand ist leer verkauft.']],
@@ -264,7 +288,7 @@ const CUSTOMERS = {
 const ordersOpen = s => s.sold.brett >= 12;
 // Ansehen aus gesammelten Sternen: Stufe L kostet 4 + 2L Sterne
 function rank(s) { let have = s.stars, lvl = 0, need = 4; while (have >= need) { have -= need; lvl++; need += 2; } return { lvl, have, need }; }
-const priceOf = (s, k) => ITEMS[k].price * (1 + 0.03 * Math.min(20, rank(s).lvl));
+const priceOf = (s, k) => ITEMS[k].price * (1 + 0.03 * Math.min(20, rank(s).lvl) + 0.04 * tech(s, 'handel'));
 function makeOrder(s, slot) {
   const rnd = () => (s.seed = (s.seed * 16807) % 2147483647) / 2147483647, L = rank(s).lvl;
   const can = Object.keys(ITEMS).filter(k => Object.keys(TYPES).some(t => TYPES[t].out === k && isOpen(s, t)) && !(ITEMS[k].price < 5 && L > 4));
@@ -296,6 +320,47 @@ function creditOrders(s, load) {
 }
 
 // ---- Maschinenstufen ----
+// ---- Forschung: sechs Themen mit je drei Stufen, freigeschaltet durch Ansehen, bezahlt mit Münzen ----
+const TECH = {
+  wuchs:  { name: 'Baumschule',         text: 'Setzlinge wachsen 25 % schneller', icon: 'baum' },
+  axt:    { name: 'Scharfe Äxte',       text: 'Jeder Baum gibt 3 Holz mehr', icon: 'holz' },
+  kraft:  { name: 'Bessere Maschinen',  text: 'Alle Gebäude arbeiten 8 % schneller', icon: 'werkzeug' },
+  ladung: { name: 'Größere Ladeflächen', text: 'Fahrzeuge und Schiff laden 20 % mehr', icon: 'sattel' },
+  motor:  { name: 'Starke Motoren',     text: 'Fahrzeuge fahren 12 % schneller', icon: 'wagen' },
+  handel: { name: 'Gutes Verhandeln',   text: 'Alle Waren bringen 4 % mehr', icon: 'markt' }
+};
+const TECH_COST = [800, 2500, 7000], TECH_RANK = [1, 4, 8];
+const tech = (s, k) => (s.tech && s.tech[k]) || 0;
+function research(s, k) {
+  const l = tech(s, k);
+  if (l >= 3 || s.money < TECH_COST[l] || rank(s).lvl < TECH_RANK[l]) return false;
+  s.money -= TECH_COST[l]; s.tech[k] = l + 1; return true;
+}
+const treeWood = s => TREE_WOOD + 3 * tech(s, 'axt'), loadCap = (s, n) => Math.round(n * (1 + 0.2 * tech(s, 'ladung')));
+const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft'));
+
+// ---- Erfolge ----
+const LUXUS = ['fahrrad', 'kueche'];
+const ACHIEVE = [
+  { id: 'start', name: 'Aller Anfang', text: 'Verkaufe 100 Waren', n: 100, of: s => sumOf(s.sold), icon: 'holz' },
+  { id: 'fleiss', name: 'Fleißige Insel', text: 'Verkaufe 2.000 Waren', n: 2000, of: s => sumOf(s.sold), icon: 'brett' },
+  { id: 'reich', name: 'Gut gewirtschaftet', text: 'Verdiene 10.000 Münzen', n: 10000, of: s => s.earned, icon: 'markt' },
+  { id: 'reicher', name: 'Inselmagnat', text: 'Verdiene 250.000 Münzen', n: 250000, of: s => s.earned, icon: 'luftschiff' },
+  { id: 'gruen', name: 'Grüner Daumen', text: 'Pflanze 50 Setzlinge selbst', n: 50, of: s => s.planted, icon: 'baum' },
+  { id: 'garten', name: 'Blütenpracht', text: 'Lege 15 Blumenbeete an', n: 15, of: s => count(s, 'beet'), icon: 'beet' },
+  { id: 'bruecke', name: 'Brückenbauer', text: 'Lasse 5 Bänder über andere führen', n: 5, of: s => s.routes.filter(r => r.over.includes(1)).length, icon: 'stahl' },
+  { id: 'fluss', name: 'Alles im Fluss', text: 'Lasse 8 Bänder zusammenlaufen', n: 8, of: s => s.routes.filter(r => r.into).length, icon: 'erz' },
+  { id: 'tempo', name: 'Schnelle Schiene', text: 'Betreibe 5 violette Bänder', n: 5, of: s => s.routes.filter(r => beltLv(r) > 2).length, icon: 'stahl' },
+  { id: 'fuhre', name: 'Volle Straße', text: 'Besitze 6 Fahrzeuge', n: 6, of: s => s.fleet.length, icon: 'lkw' },
+  { id: 'see', name: 'Leinen los', text: 'Baue einen Hafen', n: 1, of: s => count(s, 'hafen'), icon: 'schiff' },
+  { id: 'inseln', name: 'Inselkette', text: 'Besitze alle drei Nachbarinseln', n: 3, of: s => s.isles.length, icon: 'insel' },
+  { id: 'stufe', name: 'Meisterbetrieb', text: 'Baue ein Gebäude auf Stufe 5 aus', n: 1, of: s => s.buildings.filter(b => b.lv >= 5).length, icon: 'werkstatt' },
+  { id: 'kunde', name: 'Beliebt in der Stadt', text: 'Erfülle 25 Kundenaufträge', n: 25, of: s => s.done, icon: 'brot' },
+  { id: 'alles', name: 'Volles Sortiment', text: 'Verkaufe jede Ware mindestens einmal', n: 11, of: s => Object.values(s.sold).filter(n => n > 0).length, icon: 'kueche' },
+  { id: 'luxus', name: 'Feine Ware', text: 'Verkaufe 50 Fahrräder oder Küchen', n: 50, of: s => LUXUS.reduce((a, k) => a + s.sold[k], 0), icon: 'fahrrad' },
+  { id: 'wissen', name: 'Schlauer Kopf', text: 'Erforsche 9 Stufen', n: 9, of: s => sumOf(s.tech), icon: 'muehle' }
+];
+const ACH_REWARD = 250;
 const LEVELS = [1, 1.5, 2.1, 2.8, 3.6], UP = [1.5, 3, 6, 11];
 const power = b => LEVELS[(b.lv || 1) - 1];
 function upCost(b) { const T = TYPES[b.type], l = b.lv || 1; return (T.out || T.plant || T.store) && l < LEVELS.length ? Math.round(T.cost * UP[l - 1] / 10) * 10 : 0; }
@@ -316,9 +381,43 @@ const leadsTo = (k, item) => k === item || Object.values(TYPES).some(T => T.out 
 // Ein Lagerhaus hilft, wenn dahinter jemand hängt, der hilft
 const helps = (s, B, k, items) => TYPES[B.type].store ? s.routes.some(r => r.from === B.id && helps(s, byId(s, r.to), k, items)) : items.some(q => TYPES[B.type].sink ? k === q : leadsTo(TYPES[B.type].out, q));
 // Ausgehende Bänder eines Herstellers, getrennt nach Vorrang und Rest (nur wenn es beides gibt)
-function outlets(s, b) {
-  const rs = s.routes.filter(r => r.from === b.id), items = wanted(s), first = rs.filter(r => helps(s, byId(s, r.to), outOf(b), items));
+// Überlaufbänder (spill) zählen nicht mit: Sie bekommen nur, was sonst niemand mehr nimmt
+function outlets(s, b, rs = s.routes.filter(r => r.from === b.id && !r.spill)) {
+  const items = wanted(s), first = rs.filter(r => helps(s, byId(s, r.to), outOf(b), items));
   return first.length && first.length < rs.length ? { first, rest: rs.filter(r => !first.includes(r)) } : { first: rs, rest: [] };
+}
+// Staut es sich auf dem Weg zum Abnehmer? Ja, wenn vorn Ware wartet und schon genug unterwegs ist, um ihn weiter zu versorgen
+function jam(s, r) {
+  let q = r, time = 0, room = 0, n = r.items.length, from = 0;
+  for (;;) {
+    time += (routeLen(q) - from) / BELTS[beltLv(q) - 1].v; room += (routeLen(q) - from) / ITEM_GAP;
+    if (!q.into) break;
+    from = q.at; const id = q.into; q = s.routes.find(t => t.id === id); n += q.items.length;
+  }
+  const B = byId(s, q.to), T = TYPES[B.type], f = q.items[0];
+  if (T.sink || !f || f.d < routeLen(q) - 1e-6) return false;
+  if (T.store) return B.out >= storeCap(B);
+  return n >= Math.min(time * T.in[f.k] * work(s, B) / T.t + 2, room * 0.8);
+}
+const outCap = b => TYPES[b.type].store ? storeCap(b) : CAP_OUT;
+// Bester Überlauf für einen gestauten Hersteller: günstigste Fabrik mit Bedarf und Abfluss, sonst Verkaufshof oder Hafen
+function planSpill(s, id) {
+  const A = byId(s, id); let best = null;
+  for (const sink of [false, true]) {
+    for (const B of s.buildings) {
+      const T = TYPES[B.type];
+      if (T.store || !!T.sink !== sink || !canLink(s, A, B)) continue;
+      if (!sink && (!s.routes.some(r => r.from === B.id) || B.out >= CAP_OUT || (B.inb[outOf(A)] || 0) >= T.in[outOf(A)] * 2)) continue;
+      const p = findPath(s, A, B); if (p && (!best || pathCost(p) < best.cost)) best = { B, cost: pathCost(p) };
+    }
+    if (best) break;
+  }
+  if (!best) return { err: 'Kein anderer Abnehmer erreichbar' };
+  if (best.cost > s.money) return { err: 'Zu wenig Münzen für den Überlauf' };
+  const c = load(save(s)), r = link(c, byId(c, id), byId(c, best.B.id));
+  if (!r) return { err: 'Kein freier Weg' };
+  r.spill = true;
+  return { s: c, cost: s.money - c.money, routes: [r], lost: [], to: best.B.id };
 }
 const SHARE = 5;                                        // jede fünfte Ware geht an die übrigen Abnehmer
 function count(s, type) { return s.buildings.filter(b => b.type === type).length; }
@@ -376,7 +475,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 4, isles: [], young: {}, used: {}, stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 4, isles: [], auto: false, tech: {}, ach: [], young: {}, used: {}, stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -539,14 +638,14 @@ function removeRoute(s, id) {
 function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie festfährt
   const b = byId(s, id);
   if (!b || TYPES[b.type].fixed) return 0;
-  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r)]);
+  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r), r.spill]);
   for (const r of s.routes.filter(r => r.from === id || r.to === id)) removeRoute(s, r.id);
   s.buildings.splice(s.buildings.indexOf(b), 1);
   if (b.stock) for (const q of [b.stock, b.ship.phase === 'laden' ? b.ship.load : {}]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
   if (TYPES[b.type].store && b.item) s.stock[b.item] += b.out;
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
-  for (const [f, t, lv] of pairs) { const n = link(s, byId(s, f), byId(s, t)); if (n && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
+  for (const [f, t, lv, spill] of pairs) { const n = link(s, byId(s, f), byId(s, t)); if (n && spill) n.spill = true; if (n && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
   return s.money - before;
 }
 
@@ -653,6 +752,7 @@ function relay(c, lost) {
     const B = byId(c, r.to), n = link(c, byId(c, r.from), B);
     if (!n) return null;
     if (beltLv(r) > 1) setBelt(c, n, beltLv(r));
+    if (r.spill) n.spill = true;
     routes.push(n);
     for (const it of r.items) give(c, B, it.k);
   }
@@ -672,7 +772,7 @@ function tryJoin(s, A, tid, near) {
   if (!n) return { err: 'An dieses Band führt kein freier Weg' };
   const mine = lost.find(r => own && r.id === own.id), rest = relay(c, lost.filter(r => r !== mine));
   if (!rest) return { err: 'Hier findet ein Band keinen Weg' };
-  if (mine) { for (const it of mine.items) give(c, byId(c, B.id), it.k); if (beltLv(mine) > 1) setBelt(c, n, beltLv(mine)); }
+  if (mine) { for (const it of mine.items) give(c, byId(c, B.id), it.k); if (mine.spill) n.spill = true; if (beltLv(mine) > 1) setBelt(c, n, beltLv(mine)); }
   c.money -= 1e9;
   if (c.money < 0) return { err: 'Zu wenig Münzen' };
   return { s: c, cost: s.money - c.money, routes: [n, ...rest], lost: lost.map(r => r.id), replaced: !!own };
@@ -810,8 +910,8 @@ function shipStep(s, b, dt) {
   const v = b.ship; v.t += dt;
   if (v.phase === 'laden') {
     if (v.n === 0 && sumOf(b.stock) === 0) { v.t = 0; v.l = 0; return; }
-    loadUp(s, v, b.stock, SHIP.cap, SHIP.load, dt);
-    if (v.n >= SHIP.cap || (v.n > 0 && sumOf(b.stock) === 0 && v.t >= (v.n >= 40 ? 6 : 20)) || (v.n > 0 && v.t > 45)) sell(s, v, SHIP.bonus, b.id);
+    loadUp(s, v, b.stock, loadCap(s, SHIP.cap), SHIP.load, dt);
+    if (v.n >= loadCap(s, SHIP.cap) || (v.n > 0 && sumOf(b.stock) === 0 && v.t >= (v.n >= 40 ? 6 : 20)) || (v.n > 0 && v.t > 45)) sell(s, v, SHIP.bonus, b.id);
   } else {
     if (!v.town && v.t >= v.sail / 2) { v.town = true; v.load = {}; v.n = 0; }
     if (v.t >= v.sail) { v.phase = 'laden'; v.t = 0; v.l = 0; }
@@ -825,9 +925,9 @@ function fleetStep(s, dt) {
     v.t += dt;
     if (v.phase === 'laden') {
       if (v.n === 0 && stockSum(s) === 0) { v.t = 0; v.l = 0; continue; }
-      loadUp(s, v, s.stock, F.cap, LOAD_TIME, dt);
+      loadUp(s, v, s.stock, loadCap(s, F.cap), LOAD_TIME, dt);
       const queue = road.some(q => q !== v && q.phase === 'fahrt' && q.d > LOOP - 5);
-      const go = v.n >= F.cap || (v.n > 0 && stockSum(s) === 0 && (F.air ? v.t >= 14 : v.t >= 8 || (v.t >= 3 && (v.n >= 8 || queue)))) || v.t > 30;
+      const go = v.n >= loadCap(s, F.cap) || (v.n > 0 && stockSum(s) === 0 && (F.air ? v.t >= 14 : v.t >= 8 || (v.t >= 3 && (v.n >= 8 || queue)))) || v.t > 30;
       if (go && v.n > 0) sell(s, v, 1, F.air ? 'luft' : 'hof');
     } else if (F.air) {
       if (!v.town && v.t >= F.fly / 2) { v.town = true; v.load = {}; v.n = 0; }
@@ -835,11 +935,11 @@ function fleetStep(s, dt) {
     } else {
       if (v.hold > 0) { v.hold -= dt; continue; }
       // Zweiter Ladeplatz: Wer hinter dem vorderen Fahrzeug wartet, wird schon beladen
-      if (s.dock2 && v.town && v.d > LOOP - 4.4 && v.speed < 0.3 && stockSum(s) > 0) loadUp(s, v, s.stock, F.cap, LOAD_TIME, dt);
+      if (s.dock2 && v.town && v.d > LOOP - 4.4 && v.speed < 0.3 && stockSum(s) > 0) loadUp(s, v, s.stock, loadCap(s, F.cap), LOAD_TIME, dt);
       let limit = LOOP;
       for (const q of road) if (q !== v) { const qd = q.phase === 'laden' ? LOOP : q.d > v.d ? q.d : q.d + LOOP; limit = Math.min(limit, qd - (F.len + FLEET[q.type].len) / 2 - 0.35); }
       const ease = Math.min(1, 0.3 + v.d * 0.4, 0.25 + Math.max(0, limit - v.d) * 0.4, v.town ? 1 : 0.25 + Math.abs(TOWN_D - v.d) * 0.4, 0.25 + Math.abs(TOWN_D - v.d) * 0.4);
-      const to = Math.max(v.d, Math.min(limit, v.d + F.v * ease * dt));
+      const to = Math.max(v.d, Math.min(limit, v.d + F.v * (1 + 0.12 * tech(s, 'motor')) * ease * dt));
       v.speed = (to - v.d) / dt;
       if (!v.town && v.d < TOWN_D && to >= TOWN_D) { v.town = true; v.hold = 1.2; v.load = {}; v.n = 0; }
       v.d = to;
@@ -852,7 +952,7 @@ function step(s, dt) {
   for (const b of s.buildings) {
     const T = TYPES[b.type];
     if (T.plant) {
-      b.p += dt * power(b) / T.t;
+      b.p += dt * work(s, b) / T.t;
       if (b.p >= 1) { const c = plantSpot(s, b); b.p = c < 0 ? 1 : 0; if (c >= 0) { plant(s, c); s.ev.push({ e: 'pflanzt', id: b.id, c }); } }
       continue;
     }
@@ -862,13 +962,15 @@ function step(s, dt) {
     if (T.store) b.busy = false;
     const speed = T.forest ? forestAt(s, b.type, b.x, b.y) : 1;
     b.speed = speed;
-    if (b.busy) { b.p += dt * speed * power(b) / T.t; if (b.p >= 1) { b.p = 0; b.busy = false; b.out++; if (T.forest) chop(s, b); } }
+    if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.p = 0; b.busy = false; b.out++; if (T.forest) chop(s, b); } }
     if (!T.store && !b.busy && b.out < CAP_OUT && speed > 0 && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) {
       for (const k in T.in) b.inb[k] -= T.in[k];
       b.busy = true; b.p = 0;
     }
     if (b.out > 0) {
-      const { first, rest } = outlets(s, b), turn = rest.length > 0 && (b.mix || 0) === SHARE - 1;
+      const all = s.routes.filter(r => r.from === b.id); let main = all.filter(r => !r.spill), spill = all.filter(r => r.spill);
+      if (!main.length) { main = spill; spill = []; }
+      const free = main.filter(r => !jam(s, r)), full = b.out >= outCap(b) * (T.store ? 0.9 : 1);
       const send = rs => {
         for (let k = 0; k < rs.length; k++) {
           const i = (b.rr + k) % rs.length, last = rs[i].items[rs[i].items.length - 1];
@@ -876,15 +978,28 @@ function step(s, dt) {
         }
         return false;
       };
-      // Bei Stau am bevorzugten Band (Ausgang voll) weicht die Ware auf die übrigen aus
-      if (!rest.length) send(first);
-      else if (send(turn ? rest : first)) b.mix = ((b.mix || 0) + 1) % SHARE;
-      else if (turn) { if (send(first)) b.mix = 0; }
-      else if (b.out >= CAP_OUT) send(rest);
+      if (free.length) {
+        const { first, rest } = outlets(s, b, free), turn = rest.length > 0 && (b.mix || 0) === SHARE - 1;
+        if (!rest.length) { if (!send(first) && full) send(spill); }
+        else if (send(turn ? rest : first)) b.mix = ((b.mix || 0) + 1) % SHARE;
+        else if (turn) { if (send(first)) b.mix = 0; }
+        else if (full && !send(rest)) send(spill);
+      } else {
+        // Alle regulären Abnehmer sind voll: Überschuss umlenken. Ein Lagerhaus füllt sich dabei erst selbst.
+        const open = spill.filter(r => !jam(s, r));
+        if (!(open.length && (!T.store || full) && send(open)) && (!open.length || full || T.store)) { if (!send(main) && full) send(spill); }
+      }
+    }
+    const blocked = b.out >= outCap(b) && s.routes.some(r => r.from === b.id);
+    b.stuck = Math.max(0, Math.min(12, (b.stuck || 0) + (blocked ? dt : -dt * 0.4)));   // kurze Lücken zählen kaum
+    if (s.auto && b.stuck > 8 && s.time > (b.retry || 0)) {
+      b.retry = s.time + 20;
+      const p = planSpill(s, b.id);
+      if (!p.err && p.cost + 50 <= s.money) { const B = byId(s, p.to), r = link(s, b, B); if (r) { r.spill = true; s.ev.push({ e: 'ueberlauf', from: b.id, to: B.id }); } }
     }
   }
   // Setzlinge wachsen, Stümpfe vergehen
-  for (const c in s.young) if ((s.young[c] += dt / GROW_TIME) >= 1) delete s.young[c];
+  for (const c in s.young) if ((s.young[c] += dt / GROW_TIME * (1 + 0.25 * tech(s, 'wuchs'))) >= 1) delete s.young[c];
   for (const q of s.stumps) q.t += dt;
   if (s.stumps.length && s.stumps[0].t > 25) s.stumps.shift();
   // Bänder. An einer Einmündung wartet der Zubringer (r.wait) und bekommt abwechselnd mit dem Hauptband Vorfahrt (r.turn);
@@ -932,6 +1047,7 @@ function step(s, dt) {
   const g = goalAt(s);
   if (g && g.of(s) >= g.n) { s.money += g.reward; s.goal++; s.ev.push({ e: 'ziel', title: g.title, reward: g.reward }); }
   for (const t in TYPES) if ((TYPES[t].need || TYPES[t].isle) && !s.open.includes(t) && isOpen(s, t)) { s.open.push(t); s.ev.push({ e: 'neu', type: t }); }
+  for (const a of ACHIEVE) if (!s.ach.includes(a.id) && a.of(s) >= a.n) { s.ach.push(a.id); s.money += ACH_REWARD; s.ev.push({ e: 'erfolg', name: a.name }); }
   if (ordersOpen(s) && !s.orders.length) for (let i = 0; i < 3; i++) s.orders[i] = makeOrder(s, i);
 }
 // Ein Holz geschlagen: nach TREE_WOOD Stück fällt der Baum und hinterlässt einen Stumpf
@@ -939,17 +1055,18 @@ function chop(s, b) {
   const c = nextTree(s, b);
   if (c < 0) return;
   s.used[c] = (s.used[c] || 0) + 1;
-  if (s.used[c] >= TREE_WOOD) { dropTrees(s, t => t === c); s.stumps.push({ c, t: 0 }); s.ev.push({ e: 'faellt', c, id: b.id }); }
+  if (s.used[c] >= treeWood(s)) { dropTrees(s, t => t === c); s.stumps.push({ c, t: 0 }); s.ev.push({ e: 'faellt', c, id: b.id }); }
 }
 // Zustand eines Gebäudes für die Anzeige
 function status(s, b) {
   const T = TYPES[b.type];
   if (T.plant) return served(s, b).length ? 'ok' : 'keinholzer';
-  if (T.store) return b.out > 0 && !s.routes.some(r => r.from === b.id) ? 'ohneband' : 'ok';
+  if (T.store) return b.out > 0 && !s.routes.some(r => r.from === b.id) ? 'ohneband' : b.out >= storeCap(b) ? 'stau' : 'ok';
   if (!T.out) return 'ok';
   const hasOut = s.routes.some(r => r.from === b.id);
   if (!hasOut) return 'ohneband';
   if (T.forest && b.speed !== undefined && b.speed < 0.45) return b.speed === 0 ? 'keinwald' : 'wenigwald';
+  if (b.stuck > 4) return 'stau';
   if (!b.busy && b.out < CAP_OUT) { for (const k in T.in) if ((b.inb[k] || 0) < T.in[k]) return 'wartet:' + k; }
   return b.out >= CAP_OUT ? 'stau' : 'ok';
 }
@@ -970,8 +1087,8 @@ function upgrade(s) {
   const old = s.gv; s.gv = 4; delete s.truck; delete s.base; delete s.unlocked;
   const n = newState();
   const r = { ...n, ...s, stock: { ...n.stock, ...s.stock }, sold: { ...n.sold, ...s.sold } };
+  for (const b of r.buildings) if (b.stock) b.stock = { ...zero(), ...b.stock };   // neue Waren ergänzen
   if (!(old >= 4)) for (const b of r.buildings) if (b.ship) {
-    b.stock = { ...zero(), ...b.stock };
     if (pier(b.x, b.y)) { b.ship.sail = sailTime(b); continue; }
     // Der Hafen läge jetzt vor einer Nachbarinsel: an den nächsten freien Uferplatz setzen, sonst voll erstatten
     const spots = []; for (let y = LO; y < HI; y++) for (let x = LO; x < HI; x++) if (terrain(x, y) === 'wiese' && !isleOf(x, y) && Math.hypot(x, y) < 60 && pier(x, y)) spots.push([x, y]);
@@ -1068,6 +1185,8 @@ const itemGeo = {
   erz: (() => { const k = kit(); k.rock(.15, '#8d7f78', -.08, .11, .05, 1); k.rock(.13, '#a87450', .1, .1, -.06, 2); k.rock(.11, '#c77b46', .02, .24, .02, 3); k.rock(.06, '#ffb35c', .1, .22, .1, 4); k.rock(.05, '#ffb35c', -.12, .23, -.04, 5); return k.build(); })(),
   stahl: (() => { const k = kit(), bar = (x, y, z, c) => { k.box(.4, .08, .14, c, x, y, z); k.box(.36, .03, .1, '#e3edf5', x, y + .075, z); }; bar(0, 0, -.1, '#8fa3b5'); bar(0, 0, .1, '#8fa3b5'); bar(0, .1, 0, '#a5b8c9'); return k.build(); })(),
   werkzeug: (() => { const k = kit(); k.box(.42, .16, .24, '#d6452f', 0, 0, 0); k.box(.44, .04, .26, '#a83220', 0, .15, 0); k.box(.03, .1, .03, '#3b4650', -.12, .19, 0); k.box(.03, .1, .03, '#3b4650', .12, .19, 0); k.box(.27, .03, .035, '#3b4650', 0, .28, 0); k.box(.07, .06, .02, '#ffc629', 0, .09, .125); return k.build(); })(),
+  kueche: (() => { const k = kit(); k.box(.42, .2, .24, '#f7f3ea', 0, 0, 0); k.box(.44, .03, .26, '#59656f', 0, .2, 0); for (const x of [-.14, 0, .14]) { k.box(.11, .13, .02, x ? '#7cc4b8' : '#3b4650', x, .04, .12); } for (const x of [-.12, .02]) k.cyl(.045, .045, .012, '#d6452f', x, .23, 0, 10); k.box(.42, .13, .1, '#7cc4b8', 0, .36, -.08); k.box(.03, .16, .03, '#cfd8dd', .16, .22, -.05); return k.build(); })(),
+  fahrrad: (() => { const k = kit(); for (const x of [-.17, .17]) { k.geo(new THREE.TorusGeometry(.12, .02, 6, 16), '#2b3036', x, .14, 0); k.geo(new THREE.CylinderGeometry(.03, .03, .05, 8), '#cfd8dd', x, .14, 0, Math.PI / 2); } const b = (x0, y0, x1, y1, c = '#e0533a') => k.geo(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), .032, .032), c, (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, Math.atan2(y1 - y0, x1 - x0)); b(-.17, .14, -.02, .14); b(-.17, .14, -.07, .32); b(-.02, .14, .11, .32); b(-.07, .32, .11, .32); b(-.02, .14, -.08, .37); b(.17, .14, .1, .4); k.box(.1, .03, .06, '#3b2a1c', -.09, .37, 0); k.box(.03, .03, .2, '#3b4650', .1, .4, 0); return k.build(); })(),
   weizen: (() => { const k = kit(); k.cyl(.13, .09, .16, '#e6b93f', 0, 0, 0, 9); k.cyl(.075, .075, .05, '#b5523c', 0, .15, 0, 9); k.cyl(.17, .08, .2, '#f4d160', 0, .19, 0, 9); for (let i = 0; i < 7; i++) k.ball(.045, '#ffe07a', Math.cos(i * .9) * .12, .4, Math.sin(i * .9) * .12, 1.5); return k.build(); })(),
   mehl: (() => { const k = kit(); k.ball(.18, '#f7f0e0', 0, .16, 0, .95); k.cyl(.07, .1, .1, '#f7f0e0', 0, .29, 0, 10); k.cyl(.085, .085, .03, '#b5813f', 0, .3, 0, 10); k.box(.02, .13, .16, '#e6b93f', .172, .09, 0); return k.build(); })(),
   brot: (() => { const k = kit(); k.geo(new THREE.SphereGeometry(.17, 12, 9), '#c97f35', 0, .11, 0, 0, 0, 0, 1.25, .78, .85); for (const x of [-.09, 0, .09]) k.box(.03, .03, .17, '#f4cf8f', x, .215 - Math.abs(x) * .25, 0, .5); return k.build(); })()
@@ -1196,6 +1315,23 @@ const MODELS = {
     const cA = new THREE.Color('#ffc05a'), cB = new THREE.Color('#ff6a1a'), cold = new THREE.Color('#4a3a33');
     g.userData = { smoke: [.62, 1.65, -.62], anim(t, on) { const s = on ? Math.pow(Math.abs(Math.sin(t * 4)), .5) : .4; hm.rotation.z = -1.35 + s * 1.1; if (on) fire.material.color.copy(cB).lerp(cA, .5 + .5 * Math.sin(t * 9)); else fire.material.color.copy(cold); } };
     return g;
+  },
+  kuechen() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#cfc6b4', 0, 0, 0);
+    k.box(1.65, .95, 1.2, '#fdf7ea', 0, .05, -.28); k.box(1.69, .12, 1.24, '#5aa79b', 0, .05, -.28); k.box(1.78, .1, 1.36, '#3f8c80', 0, 1.0, -.28); k.box(1.6, .08, 1.16, '#5aa79b', 0, 1.1, -.28); k.box(.5, .22, .4, '#cfd8dd', -.45, 1.15, -.5); k.cyl(.08, .08, .3, '#8d969e', .5, 1.15, -.6, 10);
+    k.box(1.0, .6, .04, '#fff', .25, .22, .325); k.box(.92, .52, .05, '#bfeaf5', .25, .26, .325); k.box(.03, .52, .06, '#fff', .25, .26, .33); k.box(.3, .6, .04, '#7c4720', -.58, .05, .325); k.win(.83, .42, -.3, Math.PI / 2, .3, .3); k.box(1.65, .2, .06, '#ffc629', 0, .84, .34);
+    k.box(.8, .26, .3, '#f7f3ea', .3, .05, .7); k.box(.84, .04, .34, '#59656f', .3, .31, .7); for (const x of [.05, .3, .55]) k.box(.2, .18, .02, '#7cc4b8', x, .1, .855); for (const x of [.16, .36]) k.cyl(.06, .06, .015, '#d6452f', x, .35, .7, 12); k.cyl(.05, .06, .1, '#d9995a', -.7, .05, .75, 8); k.ball(.13, '#58a83f', -.7, .26, .75); g.add(k.mesh());
+    const p = kit(); p.cyl(.1, .09, .09, '#cfd8dd', 0, 0, 0, 12); p.box(.16, .02, .03, '#3b2a1c', .15, .06, 0); const pan = p.mesh(false); pan.position.set(.36, .37, .7); g.add(pan);
+    g.userData = { smoke: [.5, 1.5, -.6], anim(t, on) { pan.position.y = .37 + (on ? Math.abs(Math.sin(t * 5)) * .06 : 0); pan.rotation.z = on ? Math.sin(t * 5) * .12 : 0; } }; return g;
+  },
+  radwerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9b2a4', 0, 0, 0);
+    k.box(1.6, .85, 1.15, '#f0b93a', -.05, .05, -.3); k.box(1.64, .14, 1.19, '#8f8577', -.05, .05, -.3); for (let i = 0; i < 2; i++) { k.geo(new THREE.CylinderGeometry(.42, .42, 1.2, 14, 1, false, 0, Math.PI), '#3f7fd0', -.45 + i * .8, .88, -.3, Math.PI / 2, 0, Math.PI / 2, 1, 1, .7); }
+    k.box(.5, .55, .04, '#2b4a7a', -.5, .05, .29); for (let i = 0; i < 4; i++) k.box(.5, .02, .05, '#3f7fd0', -.5, .15 + i * .12, .295); k.win(.1, .4, .28, 0, .24, .24); k.win(.48, .4, .28, 0, .24, .24); k.win(.76, .4, -.3, Math.PI / 2, .3, .24); k.cyl(.09, .11, .7, '#8d969e', .55, .9, -.65, 12); k.cyl(.11, .11, .07, '#d6452f', .55, 1.55, -.65, 12);
+    k.box(.9, .04, .05, '#59656f', .4, .3, .72); for (const x of [0, .8]) k.box(.05, .28, .05, '#59656f', x, .05, .72); k.box(.06, 1.0, .06, '#59656f', -.78, .05, .55); g.add(k.mesh());
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(itemGeo.fahrrad, solid); b.position.set(.1 + i * .3, .05, .68); b.rotation.y = 1.25; g.add(b); }
+    const w = kit(); w.geo(new THREE.TorusGeometry(.27, .035, 8, 24), '#2b3036', 0, 0, 0); w.geo(new THREE.TorusGeometry(.225, .015, 6, 24), '#cfd8dd', 0, 0, 0); for (let i = 0; i < 4; i++) w.geo(new THREE.BoxGeometry(.46, .014, .014), '#cfd8dd', 0, 0, 0, 0, 0, i * Math.PI / 4); w.geo(new THREE.CylinderGeometry(.05, .05, .07, 10), '#d6452f', 0, 0, 0, Math.PI / 2); const wh = w.mesh(false); wh.position.set(-.78, 1.25, .6); g.add(wh);
+    g.userData = { smoke: [.55, 1.7, -.65], anim(t, on) { wh.rotation.z = -t * (on ? 3 : .3); } }; return g;
   },
   feld() {
     const g = new THREE.Group(), k = kit(); k.box(2.94, .06, 2.94, '#8a5a34', 0, 0, 0); for (let i = 0; i < 9; i++) k.box(2.6, .03, .13, '#744a29', 0, .06, -1.2 + i * .3);
@@ -1427,7 +1563,7 @@ function drawShip(dt) {
   const f = v.phase === 'fahrt' ? v.t / (v.sail || 40) : 0, u = f < .5 ? smooth(Math.min(1, f / .45)) : 1 - smooth(Math.max(0, (f - .55) / .45)), p = ship.path.getPointAt(u), q = ship.path.getTangentAt(u), a = Math.atan2(q.x, q.z) + (f >= .5 && u > .02 ? Math.PI : 0);
   let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += ship.fresh ? e : e * Math.min(1, dt * .9); ship.fresh = false;
   g.position.set(p.x, -.8 + Math.sin(T * 1.4) * .035, p.z); g.rotation.z = Math.sin(T * 1.1) * .02;
-  g.userData.box.forEach((o, i) => { o.visible = i < Math.ceil(v.n / SHIP.cap * 12); });
+  g.userData.box.forEach((o, i) => { o.visible = i < Math.ceil(v.n / loadCap(S, SHIP.cap) * 12); });
   if (v.phase === 'fahrt' && (ship.sm = (ship.sm || 0) + dt) > .5) { ship.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
 }
 const airShadow = (() => { const m = new THREE.Mesh(new THREE.CircleGeometry(.7, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .18, depthWrite: false })); m.scale.z = 1.9; m.visible = false; scene.add(m); return m; })();
@@ -1452,7 +1588,7 @@ function drawFleet(dt) {
         u.trailer.position.set((a[0] + b[0]) / 2, .02 + hop * .6, (a[1] + b[1]) / 2); u.trailer.rotation.y = Math.atan2(a[0] - b[0], a[1] - b[1]);
       } else { const c = roadAt(d); g.position.set(c[0], .02 + hop, c[1]); g.rotation.y = c[2]; }
     }
-    const list = Object.keys(v.load).flatMap(k => new Array(v.load[k]).fill(k)), c = u.cargo || (u.trailer && u.trailer.userData.cargo) || [], n = Math.ceil(list.length / FLEET[v.type].cap * c.length);
+    const list = Object.keys(v.load).flatMap(k => new Array(v.load[k]).fill(k)), c = u.cargo || (u.trailer && u.trailer.userData.cargo) || [], n = Math.ceil(list.length / loadCap(S, FLEET[v.type].cap) * c.length);
     c.forEach((m, i) => { m.visible = i < Math.min(c.length, Math.max(n, Math.min(list.length, 3))); if (m.visible) m.geometry = itemGeo[list[Math.floor(i * list.length / Math.max(n, 1)) % list.length]]; });
   }
 }
@@ -1462,7 +1598,7 @@ const beltTex = (() => { const c = document.createElement('canvas'); c.width = c
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
 const beltTops = BELTS.map((_, i) => { const t = i ? beltTex.clone() : beltTex; if (i) t.needsUpdate = true; return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, color: ['#fff', '#dcecff', '#efe0ff'][i] }); });
 const RAILS = ['#f0a52c', '#2f95e0', '#9a55d8'];
-const joinKey = r => beltLv(r) + '|' + S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
+const joinKey = r => beltLv(r) + (r.spill ? 's' : '') + '|' + S.routes.filter(q => q.into === r.id).map(q => q.at + ':' + stepDir(q.cells.length ? q.cells[q.cells.length - 1] : q.a, q.b)).join();
 function beltGeo(r, ghostly = false) {
   const L = routeLen(r), n = Math.ceil(L * 8), SP = [];
   for (let i = 0; i <= n; i++) { const d = i / n * L, [x, z, h, tx, tz] = routePoint(r, d), l = Math.hypot(tx, tz) || 1; SP.push({ d, x, z, h, sx: -tz / l, sz: tx / l }); }
@@ -1478,7 +1614,7 @@ function beltGeo(r, ghostly = false) {
         if (rs && open.some(q => q.side === rs && Math.abs((SP[i].d + SP[i + 1].d) / 2 - q.at) < .27)) continue;
         const a = SP[i], b = SP[i + 1], A = P(a, o0, y0), B = P(b, o0, y0), C2 = P(b, o1, y1), D = P(a, o1, y1);
         const nx = a.sx * no, nz = a.sz * no;
-        for (const [p, s, v] of [[A, a, 0], [D, a, 1], [C2, b, 1], [A, a, 0], [C2, b, 1], [B, b, 0]]) { pos.push(...p); nor.push(nx, ny, nz); col.push(c.r, c.g, c.b); tex.push(s.d * 1.5, v); }
+        for (const [p, s, v] of [[A, a, 0], [D, a, 1], [C2, b, 1], [A, a, 0], [C2, b, 1], [B, b, 0]]) { pos.push(...p); nor.push(nx, ny, nz); { const w = rs && r.spill && Math.floor(i / 3) % 2; col.push(w ? .9 : c.r, w ? .9 : c.g, w ? .9 : c.b); } tex.push(s.d * 1.5, v); }
       }
     }
     return { pos, nor, col, tex };
@@ -1544,6 +1680,7 @@ const thumbs = {};
   for (const t in MODELS) thumbs[t] = shot(MODELS[t]());
   for (const t in VEHICLES) { const g = VEHICLES[t](); if (g.userData.trailer) { g.position.z = .8; g.userData.trailer.position.z = -.4; const q = new THREE.Group(); q.add(g, g.userData.trailer); thumbs[t] = shot(q); } else thumbs[t] = shot(g); }
   thumbs.kran = shot(makeCrane());
+  { const k = kit(); k.cyl(.3, .34, .14, '#7c4720', 0, 0, 0, 14); k.cyl(.07, .13, .25, '#f0a818', 0, .14, 0, 12); k.cyl(.36, .14, .45, '#ffc629', 0, .38, 0, 16); k.cyl(.39, .39, .06, '#ffe27a', 0, .81, 0, 16); for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.15, .035, 8, 14), '#f0a818', s * .36, .64, 0); thumbs.pokal = shot(k.mesh()); }
   { const k = kit(); k.cyl(1.25, 1.35, .22, '#f6dfa4', 0, -.25, 0, 20); k.cyl(1.0, 1.05, .2, '#8fce58', 0, -.08, 0, 20); const g = k.mesh(), a = new THREE.Mesh(treeGeo[0], solid), b = new THREE.Mesh(treeGeo[1], solid); a.position.set(-.35, .12, 0); b.position.set(.4, .12, -.2); g.add(a, b); thumbs.insel = shot(g); }
   for (const t in itemGeo) thumbs[t] = shot(new THREE.Mesh(itemGeo[t], solid));
   r.dispose(); r.forceContextLoss();
@@ -1565,12 +1702,24 @@ function isleSync() {                                    // Dämme, Wasser, Rast
 }
 let fly = null;
 function openIsles() { stopPlace(); sel = selR = null; isleKey = ''; sheets('isl'); isleUi(); }
-let isleKey = '';
+let isleKey = '', forsKey = '', erfKey = '';
+function forsUi() {
+  if (!$('fors').hidden) {
+    const R = rank(S).lvl, key = JSON.stringify(S.tech) + R + TECH_COST.map(c => S.money >= c); if (key === forsKey) return; forsKey = key;
+    $('forb').innerHTML = Object.keys(TECH).map(k => { const T = TECH[k], l = tech(S, k), zu = l < 3 && R < TECH_RANK[l]; return `<div class="car"><img src="${thumbs[T.icon]}" alt=""><span>${T.name} <b class="pips">${[0, 1, 2].map(i => `<i class="${i < l ? 'an' : ''}"></i>`).join('')}</b><small>${T.text}</small></span>${l >= 3 ? '<em>fertig</em>' : zu ? `<em>ab Ansehen ${TECH_RANK[l]}</em>` : `<button class="btn kauf" data-tech="${k}" ${S.money < TECH_COST[l] ? 'disabled' : ''}>${coin(TECH_COST[l])}</button>`}</div>`; }).join('');
+  }
+  if (!$('erf').hidden) {
+    const key = S.ach.join() + ACHIEVE.map(a => Math.floor(Math.min(1, a.of(S) / a.n) * 50)); if (key === erfKey) return; erfKey = key;
+    $('erb').innerHTML = ACHIEVE.slice().sort((a, b) => S.ach.includes(b.id) - S.ach.includes(a.id)).map(a => { const on = S.ach.includes(a.id), v = Math.min(a.n, a.of(S)); return `<div class="ach${on ? ' an' : ''}"><img src="${thumbs[a.icon]}" alt=""><b>${a.name}</b><small>${a.text}</small>${on ? '<em>geschafft</em>' : `<div class="bar"><i style="width:${v / a.n * 100}%"></i></div><small>${fmt(v)} von ${fmt(a.n)}</small>`}</div>`; }).join('');
+  }
+}
+$('forb').addEventListener('click', e => { const b = e.target.closest('[data-tech]'); if (b && research(S, b.dataset.tech)) { play('ziel'); hint(TECH[b.dataset.tech].name + ' erforscht', false, 2200); persist(); forsKey = ''; forsUi(); dockUi(); } });
+for (const id of ['foro', 'ero']) $(id).addEventListener('click', () => sheets(null));
 function isleUi() {
   if ($('isl').hidden) return; const key = S.isles.join() + ISLES.map(I => I && S.money >= I.cost); if (key === isleKey) return; isleKey = key;
   $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('');
 }
-$('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
+$('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); play('auftrag'); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
 $('iso').addEventListener('click', () => sheets(null));
 
 const flat = (color, o) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
@@ -1615,6 +1764,46 @@ function hitBuilding(x, y, grow = 0, ok = null) {
 const cellOf = p => { const x = Math.floor(p.x + M0), y = Math.floor(p.z + M0); return inGrid(x, y) ? idx(x, y) : -1; };
 function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; }
 
+// ================= Ton: alles wird im Browser erzeugt, keine Dateien =================
+const snd = { fx: true, sea: true, c: null, last: {}, t: 0, bird: 4 };
+try { const q = JSON.parse(localStorage.getItem('kettenwerk-ton') || 'null'); if (q) { snd.fx = q.fx !== false; snd.sea = q.sea !== false; } } catch { /* egal */ }
+function startSound() {                                  // erst nach der ersten Berührung erlaubt
+  if (snd.c) { if (snd.c.state === 'suspended' && !document.hidden) snd.c.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  try {
+    const c = snd.c = new A(), n = c.sampleRate * 2, b = snd.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    snd.out = c.createGain(); snd.out.gain.value = .5; snd.out.connect(c.destination);
+    const loop = (type, f, q) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l).connect(g).connect(snd.out); s.start(); return g.gain; };
+    snd.waves = loop('lowpass', 420, .4); snd.saw = loop('bandpass', 2300, 6); snd.fire = loop('lowpass', 160, 1);
+  } catch { snd.c = null; }
+}
+function tone(f, at, len, vol, type = 'sine', to = f) { const c = snd.c, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(snd.out); o.start(t); o.stop(t + len + .02); }
+function hiss(f, at, len, vol, q = 1) { const c = snd.c, s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at; s.buffer = snd.noise; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); s.connect(l).connect(g).connect(snd.out); s.start(t, Math.random()); s.stop(t + len + .02); }
+const SFX = {
+  klick: () => tone(620, 0, .05, .12, 'triangle', 480),
+  bau: () => { hiss(300, 0, .16, .7); tone(150, 0, .18, .5, 'sine', 70); tone(520, .1, .12, .14, 'triangle'); tone(780, .18, .16, .14, 'triangle'); },
+  band: () => { for (let i = 0; i < 4; i++) { hiss(1300, i * .05, .04, .22, 3); tone(300 + i * 70, i * .05, .06, .1, 'triangle'); } },
+  geld: () => { tone(1320, 0, .09, .12); tone(1980, .06, .25, .13); },
+  baum: () => { hiss(700, 0, .3, .14, .7); tone(110, .25, .2, .3, 'sine', 55); hiss(260, .25, .2, .35); },
+  ziel: () => [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .1, .35, .16, 'triangle'); tone(f * 2, i * .1, .25, .04); }),
+  auftrag: () => [[392, 0], [523, .12], [659, .24], [523, .24], [784, .4], [1047, .4]].forEach(([f, t]) => tone(f, t, .45, .13, 'triangle')),
+  hammer: v => { tone(1750, 0, .16, .1 * v, 'triangle', 1650); tone(2630, 0, .1, .05 * v); hiss(3000, 0, .03, .12 * v, 2); },
+  axt: v => { hiss(850, 0, .07, .35 * v, 1.5); tone(190, 0, .07, .2 * v, 'sine', 120); }
+};
+function play(k, v = 1) { if (!snd.c || !snd.fx || snd.c.state !== 'running') return; const t = snd.c.currentTime; if (t - (snd.last[k] ?? -9) < (k === 'geld' ? .5 : .06)) return; snd.last[k] = t; SFX[k](v); }
+// Umgebung: je näher die Ansicht und je mittiger ein Gebäude, desto deutlicher hört man es
+function ambient(dt) {
+  if (!snd.c || (snd.t += dt) < .22) return; snd.t = 0; const c = snd.c, set = (p, v) => p.setTargetAtTime(v, c.currentTime, .35), near = { saege: 0, schmiede: 0, forst: 0, stahlwerk: 0 }, zoom = Math.min(1, 7 / half);
+  if (snd.fx) for (const b of S.buildings) if (b.busy && near[b.type] !== undefined) { const [x, z] = center(b); near[b.type] = Math.max(near[b.type], zoom * Math.max(0, 1 - Math.hypot(x - look.x, z - look.z) / (half * 1.3))); }
+  set(snd.saw, near.saege * .045); set(snd.fire, near.stahlwerk * .5);
+  if (near.schmiede > .15 && Math.random() < .4) play('hammer', near.schmiede); if (near.forst > .15 && Math.random() < .3) play('axt', near.forst);
+  const shore = Math.max(0, 1 - Math.max(0, -sea(look.x, look.z)) / 14); set(snd.waves, snd.sea ? (.05 + .1 * shore) * (.65 + .35 * Math.sin(T * .7)) : 0);
+  if (snd.sea && (snd.bird -= .22) < 0 && c.state === 'running') { snd.bird = 3 + Math.random() * 7; const f = 2300 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone(f + Math.random() * 300, i * .13, .09, .022, 'sine', f * 1.25); }
+}
+addEventListener('pointerup', startSound, true); addEventListener('keydown', startSound, true);
+document.addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.c.resume(); });
+document.addEventListener('click', e => { if (e.target.closest('button')) play('klick'); }, true);
+
 // ================= Oberfläche =================
 const fmt = n => Math.floor(n).toLocaleString('de-DE');
 const coin = n => `<i class="coin"></i>${fmt(n)}`;
@@ -1625,14 +1814,14 @@ function hint(txt, bad = false, ms = 0) { const h = $('hint'); clearTimeout(hint
 let dockKey = '';
 const needText = (t, short) => { if (TYPES[t].isle) return short ? 'Neue Insel' : 'eine Nachbarinsel'; const [k, n] = TYPES[t].need; return (short ? S.sold[k] + '/' : '') + n + ' ' + ITEMS[k].plural; };
 function dockUi() {
-  const order = ['forst', 'saege', 'werkstatt', 'bergwerk', 'stahlwerk', 'schmiede', 'feld', 'muehle', 'baeckerei', 'lager', 'hafen', 'baum', 'foerster', 'beet'];
+  const order = ['forst', 'saege', 'werkstatt', 'bergwerk', 'stahlwerk', 'schmiede', 'kuechen', 'radwerk', 'feld', 'muehle', 'baeckerei', 'lager', 'hafen', 'baum', 'foerster', 'beet'];
   const st = order.map(t => { const T = TYPES[t], zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return { t, zu, p, arm: S.money < p }; });
-  const key = JSON.stringify(st) + S.fleet.length + S.isles.length; if (key === dockKey) return; dockKey = key;
+  const key = JSON.stringify(st) + S.fleet.length + '/' + S.isles.length + '/' + sumOf(S.tech) + '/' + S.ach.length; if (key === dockKey) return; dockKey = key;
   const pos = $('dock').scrollLeft;
-  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu || coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} Stück</em></button>`, `<button class="card" data-isles="1"><img src="${thumbs.insel}" alt=""><span>Inseln</span><em>${S.isles.length} von 3</em></button>`, h] : [h]).join('');
+  $('dock').innerHTML = st.map(q => `<button class="card ${q.zu ? 'zu' : q.arm ? 'arm' : ''}" data-t="${q.t}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}</span><em>${q.zu || coin(q.p)}</em></button>`).flatMap((h, i) => i === 3 ? [ `<button class="card" data-fleet="1"><img src="${thumbs.lkw}" alt=""><span>Fahrzeuge</span><em>${S.fleet.length} Stück</em></button>`, `<button class="card" data-isles="1"><img src="${thumbs.insel}" alt=""><span>Inseln</span><em>${S.isles.length} von 3</em></button>`, `<button class="card" data-fors="1"><img src="${thumbs.muehle}" alt=""><span>Forschung</span><em>${sumOf(S.tech)} von 18</em></button>`, `<button class="card" data-erf="1"><img src="${thumbs.pokal}" alt=""><span>Erfolge</span><em>${S.ach.length} von ${ACHIEVE.length}</em></button>`, h] : [h]).join('');
   $('dock').scrollLeft = pos;
 }
-$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('dock').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -1679,7 +1868,7 @@ $('turn').addEventListener('click', () => { rot++; });
 
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
-function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl']) $(s).hidden = s !== which; $('dock').hidden = !!which; }
+function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf']) $(s).hidden = s !== which; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
@@ -1721,7 +1910,13 @@ function moveGhost(x, y) {
 // ---- Bänder optimieren ----
 let opt = null;
 function endOpt() { if (!opt) return; for (const id of opt.r.lost) { const g = belts.get(id); if (g) g.visible = true; } opt = null; clearMoveBelts(); shadowDirty = 2; }
+function startSpill(id) {                                // Vorschau für den Überlauf, gleiche Karte wie beim Optimieren
+  const r = planSpill(S, id); if (r.err) { hint(r.err, true, 2600); return; }
+  closeInfo(); sheets('opt'); opt = { id, r, spill: true }; showBelts(r.routes);
+  $('oh').textContent = 'Überlauf bauen'; $('op').textContent = 'Neues Band zum Gebäude ' + TYPES[byId(S, r.to).type].name + '. Darüber läuft nur, was sonst niemand mehr abnimmt.'; $('ook').innerHTML = 'Bauen ' + coin(r.cost);
+}
 function startOpt(id) {
+  $('oh').textContent = 'Bänder optimieren';
   hint('Suche bessere Wege …');
   setTimeout(() => {                                     // erst den Hinweis zeigen, dann rechnen
     const r = optimize(S, id); hint('');
@@ -1734,7 +1929,7 @@ function startOpt(id) {
   }, 40);
 }
 $('ono').addEventListener('click', () => sheets(null));
-$('ook').addEventListener('click', () => { if (!opt) return; const r = optimize(S, opt.id); sheets(null); if (!r) return; const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint('Bänder neu verlegt', false, 2000); });
+$('ook').addEventListener('click', () => { if (!opt) return; const over = opt.spill, r = over ? planSpill(S, opt.id) : optimize(S, opt.id); sheets(null); if (!r || r.err) return; const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint(over ? 'Überlauf gebaut' : 'Bänder neu verlegt', false, 2000); play('band'); });
 $('iup').addEventListener('click', () => { if (selR) { upBelt(false); return; } if (!sel) return; const id = sel.id; if (!improve(S, id)) return; sync(); persist(); pops.push({ id, t: 0 }); infoKey = ''; infoUi(); hint(TYPES[sel.type].store ? 'Das Lagerhaus fasst jetzt ' + storeCap(sel) + ' Waren' : TYPES[sel.type].name + ' arbeitet jetzt ' + String(LEVELS[sel.lv - 1]).replace('.', ',') + '-mal so schnell', false, 2600); });
 $('iop').addEventListener('click', () => { if (sel) startOpt(sel.id); });
 $('mop').addEventListener('click', () => { sheets(null); startOpt(0); });
@@ -1764,7 +1959,7 @@ $('pok').addEventListener('click', () => {
     hint(r.cost > 0 ? 'Verschoben, Bänder ' + coin(r.cost) : r.cost < 0 ? 'Verschoben, ' + coin(-r.cost) + ' zurück' : 'Verschoben', false, 2200); return;
   }
   if (!placing) return; const t = placing.type, b = build(S, t, placing.x, placing.y); if (!b) { placeUi(); return; }
-  sync(); persist(); if (b.id) pops.push({ id: b.id, t: 0 });
+  play('bau'); sync(); persist(); if (b.id) pops.push({ id: b.id, t: 0 });
   { stopPlace(); if (S.routes.length < 3) hint('Ziehe vom Gebäude zum Ziel, um ein Band zu legen', false, 5000); }
 });
 
@@ -1778,16 +1973,19 @@ $('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); }
 $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
 $('if').addEventListener('click', e => { const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
-const ST = { ok: 'Läuft.', stau: 'Der Abfluss ist zu langsam. Ein zweites Band oder Gebäude hilft.', ohneband: 'Es fehlt ein Band, das die Ware abholt.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
+const ST = { ok: 'Läuft.', stau: 'Der Abnehmer ist voll. Ein Überlauf oder ein weiterer Abnehmer hilft.', ohneband: 'Es fehlt ein Band, das die Ware abholt.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
 const serves = n => n ? 'Betreut ' + n + ' Holzfäller.' + (n > 2 ? ' Eine zweite Försterei hilft.' : '') : 'Kein Holzfäller in Reichweite.';
 function upUi() {                                       // Knöpfe zum Aufwerten: Gebäude oder Band
   const set = (el, txt, c) => { el.hidden = !txt; el.disabled = S.money < c; if (txt) el.innerHTML = txt + ' ' + coin(c); };
   if (selR) {
     const one = beltUpgrade(S, selR, false), all = beltUpgrade(S, selR, true);
+    $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
   }
-  const c = sel && sel.tree === undefined ? upCost(sel) : 0; set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true;
+  const c = sel && sel.tree === undefined ? upCost(sel) : 0; set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau');
 }
+$('ispl').addEventListener('click', () => { if (!selR) return; const r = S.routes.find(q => q.id === selR.id); r.spill = !r.spill; selR = r; sync(); persist(); infoKey = ''; infoUi(); });
+$('isp').addEventListener('click', () => { if (sel) startSpill(sel.id); });
 function upBelt(all) { const id = selR.id; if (!improveBelt(S, id, all)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Band läuft jetzt schneller', false, 2000); }
 $('ifd').addEventListener('click', () => { if (selR) upBelt(true); });
 function infoUi() {
@@ -1796,24 +1994,26 @@ function infoUi() {
   else if (sel) {
     const T = TYPES[sel.type]; t = T.name + ((sel.lv || 1) > 1 ? ', Stufe ' + sel.lv : ''); im = sel.type; x = T.text;
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
-      f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * power(sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
+      f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (T.store) { const c = storeCap(sel); p = sel.out / c; x = !sel.item ? T.text + ' Ziehe ein Band hierher.' : S.routes.some(r => r.from === sel.id) ? 'Lagert ' + ITEMS[sel.item].plural + ' und gibt weiter, sobald Platz ist.' : 'Ziehe ein Band zum Abnehmer.'; f = sel.item ? pic(sel.item, sel.out + '/' + c) : ''; }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).filter(k => (sel.stock || S.stock)[k] || S.sold[k]).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
-    if (sel.ship) { const v = sel.ship; f += `<div class="fleet"><div class="car"><img src="${thumbs.schiff}" alt=""><span>Frachtschiff<small>${SHIP.cap} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : 'unterwegs'}</em></div></div>`; }
-    if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${F.cap} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
+    if (sel.ship) { const v = sel.ship; f += `<div class="fleet"><div class="car"><img src="${thumbs.schiff}" alt=""><span>Frachtschiff<small>${loadCap(S, SHIP.cap)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : 'unterwegs'}</em></div></div>`; }
+    if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${loadCap(S, F.cap)} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
       + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
     rm = T.fixed ? '' : 'Abreißen';
   } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband' + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
-    x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
+    x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
   const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upCost(sel) > S.money ? '-' : '+' : [false, true].map(q => beltUpgrade(S, selR, q).cost > S.money)); if (key === infoKey) return; infoKey = key;
   $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
   $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
 $('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Aufträge erfüllt: ${S.done}`; });
-const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); };
+const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); $('mau').setAttribute('aria-checked', !!S.auto); $('mfx').setAttribute('aria-checked', snd.fx); $('msee').setAttribute('aria-checked', snd.sea); };
+$('mau').addEventListener('click', () => { S.auto = !S.auto; prioUi(); persist(); });
+for (const [id, k] of [['mfx', 'fx'], ['msee', 'sea']]) $(id).addEventListener('click', () => { snd[k] = !snd[k]; try { localStorage.setItem('kettenwerk-ton', JSON.stringify({ fx: snd.fx, sea: snd.sea })); } catch { /* egal */ } prioUi(); });
 $('mpr').addEventListener('click', () => { S.prio = S.prio === false; prioUi(); persist(); });
 $('mno').addEventListener('click', () => sheets(null));
 $('mneu').addEventListener('click', () => { if ($('mneu').textContent === 'Neues Spiel') { $('mneu').textContent = 'Wirklich löschen?'; return; } S = newState(); sales.length = 0; t0 = 0; goalKey = dockKey = ''; for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); sheets(null); });
@@ -1847,7 +2047,7 @@ function beltUnder(A, g, c) {
   return best;
 }
 function beltMove(x, y) {
-  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
+  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
     let i = 0; for (const b of S.buildings) if ((canLink(S, drag.A, b) || canLink(S, b, drag.A)) && i < targetRings.length) { const [cx, cz] = center(b), m = targetRings[i++]; m.position.set(cx, .06, cz); m.scale.setScalar(b.type === 'markt' ? 1.45 : 1); m.visible = true; } }
   const A = drag.A, g = ground(x, y), c = cellOf(g), can = b => canLink(S, A, b) || canLink(S, b, A), near = beltUnder(A, g, c);
   let B = hitBuilding(x, y, 0, b => b !== A && !TYPES[b.type].deco);
@@ -1882,7 +2082,7 @@ function up(e) {
   if (!ptr.delete(e.pointerId)) return;
   if (mode === 'pinch') { if (ptr.size === 0) mode = null; else { const [q] = ptr.values(); mode = 'pan'; start = { x: q.x, y: q.y, moved: true }; grab = ground(q.x, q.y); } return; }
   const canceled = e.type === 'pointercancel';
-  if (drag) { const d = drag; endDrag(); if (!canceled && d.j) { const r = tryJoin(S, d.A, d.j.id, d.j.cell); if (!r.err) { const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); } } else if (!canceled && d.p) { const r = link(S, ...d.p); if (r) { sync(); persist(); } } }
+  if (drag) { const d = drag; endDrag(); if (!canceled && d.j) { const r = tryJoin(S, d.A, d.j.id, d.j.cell); if (!r.err) { const { ev, ...rest } = r.s; Object.assign(S, rest); play('band'); sync(); persist(); } } else if (!canceled && d.p) { const r = link(S, ...d.p); if (r) { play('band'); sync(); persist(); } } }
   else if (start && !start.moved && !canceled) tap(e.clientX, e.clientY);
   mode = null; start = null;
 }
@@ -1895,10 +2095,12 @@ function tap(x, y) {
   const o = c >= 0 ? occupancy(S)[c] : null;
   if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
   if (o && o.tree) { openInfo({ tree: c }, null); return; }
-  closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden) sheets(null);
+  closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden) sheets(null);
 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); grab = ground(e.clientX, e.clientY); half = clampZoom(half * Math.exp(e.deltaY * .0012)); updateCamera(); panTo(e.clientX, e.clientY); }, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Ein Tipp aufs Spielfeld darf nicht zusätzlich als Klick auf ein Fenster zählen, das sich gerade unter dem Finger öffnet
+canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ================= Bild für Bild =================
@@ -1911,7 +2113,7 @@ function bubble(b, v) {
   if (k !== v.st) { v.st = k; if (v.bub) { v.bub.remove(); v.bub = null; } if (k) { const d = v.bub = document.createElement('div'); d.className = 'bub ' + k.split(':')[0]; d.innerHTML = k === 'ohneband' ? PLUS : k.startsWith('wartet') ? `<img src="${thumbs[k.slice(7)]}" alt="">` : k === 'stau' ? '!' : k === 'keinholzer' ? `<img src="${thumbs.forst}" alt="">` : `<img src="${thumbs.baum}" alt="">`; $('labels').append(d); } }
   if (v.bub) { const [cx, cz] = center(b), p = toScreen(cx, 1.55, cz); v.bub.style.transform = `translate(${p[0]}px,${p[1] - Math.abs(Math.sin(performance.now() / 300 + b.id)) * 5}px)`; }
 }
-const floats = [], news = [];
+const floats = [], news = [], notes = [];
 function floatText(txt, x, y, z) { const d = document.createElement('div'); d.className = 'float'; d.innerHTML = txt; $('labels').append(d); floats.push({ d, x, y, z, t: 0 }); }
 let last = performance.now(), T = 0, t0 = S.time, saveT = 0, slow = 0, frames = 0;
 const count1 = zero();
@@ -1933,14 +2135,18 @@ function update(dt) {
     if (e.e === 'pflanzt') { nature(); pops.push({ c: e.c, t: 0 }); }
     if (e.e === 'ziel') { toast('<span>Geschafft! +' + coin(e.reward) + '</span>', e.title, 2200); persist(); }
     if (e.e === 'neu') { news.push(e.type); }
+    if (e.e === 'erfolg') { notes.push(['Erfolg: ' + e.name, '+' + coin(ACH_REWARD)]); erfKey = ''; }
+    if (e.e === 'ueberlauf') { sync(); persist(); play('band'); hint('Überlauf gebaut: ' + TYPES[byId(S, e.from).type].name + ' ➜ ' + TYPES[byId(S, e.to).type].name, false, 3500); }
+    if (e.e === 'verkauf') play('geld'); else if (e.e === 'faellt') play('baum'); else if (e.e === 'ziel' || e.e === 'erfolg') play('ziel'); else if (e.e === 'auftrag') play('auftrag');
     if (e.e === 'auftrag') { toast('<span>Auftrag erfüllt! +' + coin(e.reward) + '</span>', e.lvl ? 'Ansehen ' + e.lvl + ': alle Preise steigen' : e.who + ' ' + STAR.repeat(e.stars), 3200); persist(); }
   }
-  if (news.length && !$('toast').classList.contains('an')) { toast('Neu freigeschaltet', news.splice(0).map(t => TYPES[t].name).join(', '), 3800); dockUi(); }
+  if (news.length && !$('dock').hidden && !$('toast').classList.contains('an')) { toast('Neu freigeschaltet', news.splice(0).map(t => TYPES[t].name).join(', '), 3800); dockUi(); }
+  if (notes.length && !news.length && !$('dock').hidden && !$('toast').classList.contains('an')) { const n = notes.shift(); toast('<span>' + n[0] + '</span>', n[1], 2600); dockUi(); }
   rotNow += (rot - rotNow) * Math.min(1, dt * 9);
   if (fly) { const k = Math.min(1, dt * 4); look.x += (fly.x - look.x) * k; look.z += (fly.z - look.z) * k; half += (clampZoom(Math.max(half, 9.5 * Math.max(1, H / W * .75))) - half) * k; if (Math.hypot(fly.x - look.x, fly.z - look.z) < .2) fly = null; }
   updateCamera();
   tags.forEach((d, k) => { if (!d || d.hidden) return; const p = toScreen(ISLES[k].x, .5, ISLES[k].z); d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; });
-  isleUi();
+  isleUi(); forsUi(); ambient(dt);
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
     if (u.anim) u.anim(T + b.id, b.ship ? b.ship.phase === 'laden' && b.ship.n > 0 : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
