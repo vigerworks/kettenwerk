@@ -30,6 +30,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Hauptstraße: zwei Felder breit, zwei Spuren je Richtung. Frei ziehen oder vorhandene Straßen verbreitern, auch auf den Dämmen
 - Westbrücke und Ostbrücke verbinden die Weite Ebene direkt mit Weide- und Kupferinsel. Fabriken auf derselben Insel werden bevorzugt beliefert
 - Die Hauptstraße hat runde Kurven, Fahrzeuge folgen dem Bogen
+- Güterzug: zwei Bahnhöfe auf verschiedenen Inseln verbinden sich von selbst mit einer Hochbahn. Der Zug übernimmt den Nachschub, Dringendes fährt weiter direkt
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
