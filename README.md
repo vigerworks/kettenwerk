@@ -37,6 +37,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Hauptstraßen nur bei viel Verkehr: wenig befahrene bauen sich von selbst zu Asphalt zurück
 - Umkreis von Holzfäller, Försterei und Drohnenhof wächst mit jeder Stufe
 - Hochbahn ist zweigleisig mit Wendeschleifen in den Bahnhöfen, kreuzende Strecken führen übereinander
+- Erdöl: Bohrinsel vor der Küste, Raffinerie und Gummiwerk, daraus Spielzeug, Reifen und Fernseher
+- Bänder zum Verkaufshof bringen nur Überschuss, ein Großhändler räumt zu volle Lager am Hof und im Hafen
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
