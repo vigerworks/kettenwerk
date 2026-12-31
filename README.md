@@ -41,6 +41,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bänder zum Verkaufshof bringen nur Überschuss, ein Großhändler räumt zu volle Lager am Hof und im Hafen
 - Eingekesselte Gebäude: Das Spiel verrückt auf Wunsch einen Nachbarn und legt die Straße
 - Auto: Motorenwerk, Karosseriewerk und Autowerk, in dem viele Ketten zusammenlaufen
+- Kurze Wege: Rohstoffe zuerst von der eigenen Insel, Fabriken tauschen den Platz, kaum genutzte Straßen verschwinden
+- Stufe 11 bis 15: doppelte Leistung auf derselben Fläche
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
