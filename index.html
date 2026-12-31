@@ -294,6 +294,10 @@ const ITEMS = {
   bauxit:     { name: 'Bauxit',     plural: 'Bauxit',     price: 14 },
   alu:        { name: 'Aluminium',  plural: 'Aluminium',  price: 60 },
   handy:      { name: 'Handy',      plural: 'Handys',     price: 420 },
+  papier:     { name: 'Papier',     plural: 'Papier',     price: 40 },
+  karton:     { name: 'Karton',     plural: 'Kartons',    price: 140 },
+  buch:       { name: 'Buch',       plural: 'Bücher',     price: 280 },
+  brettspiel: { name: 'Brettspiel', plural: 'Brettspiele', price: 950 },
   flugzeug:   { name: 'Flugzeug',   plural: 'Flugzeuge',  price: 7500 }
 };
 const zero = () => Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0]));
@@ -336,6 +340,10 @@ const TYPES = {
   fertighaus:{ name: 'Fertighauswerk',  w: 3, h: 3, cost: 250000, in: { beton: 4, fenster: 2, stahl: 2 }, out: 'haus', t: 9, need: ['beton', 20], text: 'Setzt aus vier Beton, zwei Fenstern und zwei Stahl ganze Häuser zusammen.' },
   chipfabrik:{ name: 'Chipfabrik',      w: 2, h: 2, cost: 120000, in: { sand: 2, kupfer: 1 }, out: 'chip', t: 5, need: ['radio', 150], text: 'Macht aus zwei Sand und Kupfer winzige Chips.' },
   computerwerk:{ name: 'Computerwerk',  w: 2, h: 2, cost: 160000, in: { chip: 2, kunststoff: 1, glas: 1 }, out: 'computer', t: 7, need: ['chip', 20], text: 'Baut aus zwei Chips, Kunststoff und Glas einen Computer.' },
+  papierwerk:{ name: 'Papierfabrik',    w: 2, h: 2, cost: 60000, in: { weizen: 2 }, out: 'papier', t: 2.2, need: ['radio', 30], text: 'Macht aus dem Stroh vom Weizenfeld Papier, ganz ohne Holz.' },
+  kartonwerk:{ name: 'Kartonwerk',      w: 2, h: 2, cost: 70000, in: { papier: 2 }, out: 'karton', t: 3, need: ['papier', 15], text: 'Faltet aus zwei Papier einen stabilen Karton.' },
+  druckerei: { name: 'Druckerei',       w: 2, h: 2, cost: 90000, in: { papier: 2, stoff: 1 }, out: 'buch', t: 4, need: ['papier', 15], text: 'Druckt auf zwei Papier und bindet mit Stoff ein Buch.' },
+  spieleverlag:{ name: 'Spieleverlag',  w: 2, h: 2, cost: 130000, in: { karton: 1, spielzeug: 1 }, out: 'brettspiel', t: 5, need: ['karton', 15], text: 'Packt Spielzeug und Karton zu einem Brettspiel zusammen.' },
   handywerk: { name: 'Handywerk',       w: 2, h: 2, cost: 180000, in: { chip: 1, alu: 1, glas: 1 }, out: 'handy', t: 5, need: ['alu', 20], text: 'Baut aus Chip, Aluminium und Glas ein Handy.' },
   bauxitmine:{ name: 'Bauxitgrube',     w: 2, h: 2, cost: 90000, in: {},          out: 'bauxit', t: 2, only: 6, text: 'Gräbt auf der Industrieinsel rotes Bauxit aus.' },
   aluhuette: { name: 'Aluhütte',        w: 2, h: 2, cost: 130000, in: { bauxit: 2 }, out: 'alu', t: 4, need: ['bauxit', 15], text: 'Schmilzt aus zwei Bauxit leichtes Aluminium.' },
@@ -430,6 +438,8 @@ const GOALS = [
   { title: 'Verkaufe 200 Computer', tip: 'Gruppe „Hightech“: Chipfabrik und Computerwerk.', n: 200, of: s => s.sold.computer, reward: 200000, item: 'computer' },
   { title: 'Verkaufe 200 Handys', tip: 'Sie brauchen Chips, Glas und Aluminium. Bauxit gibt es auf der Industrieinsel.', n: 200, of: s => s.sold.handy, reward: 250000, item: 'handy' },
   { title: 'Verkaufe 20 Flugzeuge', tip: 'Das Flugzeugwerk öffnet sich nach 20 verkauften Autos.', n: 20, of: s => s.sold.flugzeug, reward: 1000000, item: 'flugzeug' },
+  { title: 'Verkaufe 300 Bücher', tip: 'Gruppe „Papier“: Papierfabrik und Druckerei. Stoff kommt aus der Spinnerei.', n: 300, of: s => s.sold.buch, reward: 200000, item: 'buch' },
+  { title: 'Verkaufe 200 Brettspiele', tip: 'Der Spieleverlag braucht Kartons und Spielzeug.', n: 200, of: s => s.sold.brettspiel, reward: 300000, item: 'brettspiel' },
   { title: 'Decke 25 % des Strombedarfs', tip: 'Windräder, Solarfelder und Biokraftwerke stehen in der Gruppe „Strom“.', n: 25, of: s => Math.floor(gridOf(s).part * 100), reward: 300000 },
   { title: 'Decke den ganzen Strombedarf', tip: 'Alle Fabriken arbeiten dann 40 % schneller. Ausbauen spart Platz.', n: 100, of: s => Math.floor(gridOf(s).part * 100), reward: 1500000 }
 ];
@@ -471,6 +481,10 @@ const CUSTOMERS = {
   computer: [['Bücherei', 'Der Lesesaal bekommt Arbeitsplätze.'], ['Schule am Hafen', 'Ein Rechner für jede Klasse.'], ['Sternwarte Nordkap', 'Jemand muss die Sterne zählen.']],
   bauxit: [['Museum der Steine', 'Ein roter Brocken fehlt noch.'], ['Töpferei Rotlehm', 'Für kräftige Farben.']],
   alu: [['Radclub Rückenwind', 'Leichte Rahmen gewinnen Rennen.'], ['Werft Nordlicht', 'Ein Boot, das fast schwebt.']],
+  papier: [['Schule am Hafen', 'Die Hefte sind alle voll.'], ['Maler Klecks', 'Er skizziert wieder jeden Morgen.'], ['Rathaus', 'Ohne Formulare geht hier nichts.']],
+  karton: [['Postbotin Elsa', 'Alle verschicken Pakete.'], ['Umzug Hansen', 'Morgen zieht eine ganze Straße um.'], ['Bäckerei Krume', 'Torten reisen nicht gern lose.']],
+  buch: [['Bücherei', 'Die Regale haben noch Lücken.'], ['Leuchtturmwärter Ole', 'Lange Nächte, wenig Lektüre.'], ['Familie Linde', 'Gute Nacht ohne Geschichte gibt es nicht.']],
+  brettspiel: [['Spieleabend im Krug', 'Mensch, wer hat die Würfel?'], ['Kindergarten Seestern', 'Es regnet seit Tagen.'], ['Stadtfest', 'Das große Turnier steht an.']],
   handy: [['Telegrafenamt', 'Die Telegramme haben ausgedient.'], ['Postbotin Elsa', 'Unterwegs immer erreichbar.'], ['Taxi Hafenblick', 'Die Bestellungen kommen jetzt mobil.']],
   flugzeug: [['Inselflieger Möwe', 'Die Flotte braucht Nachwuchs.'], ['Seenotrettung', 'Im Sturm zählt jede Minute.'], ['Flugschule Aufwind', 'Vierzig Schüler, eine alte Maschine.']],
   sand: [['Spielplatz Möwennest', 'Der Sandkasten ist leer.'], ['Bauhof', 'Für frischen Mörtel.']],
@@ -682,6 +696,7 @@ const ACHIEVE = [
   { id: 'strom', name: 'Unter Strom', text: 'Verkaufe 150 Lampen oder Radios', n: 150, of: s => s.sold.lampe + s.sold.radio, icon: 'lampe' },
   { id: 'oel', name: 'Schwarzes Gold', text: 'Verkaufe 300 Reifen, Spielzeug oder Fernseher', n: 300, of: s => s.sold.reifen + s.sold.spielzeug + s.sold.fernseher, icon: 'oel' },
   { id: 'auto', name: 'Volle Fahrt', text: 'Verkaufe 250 Autos', n: 250, of: s => s.sold.auto, icon: 'auto' },
+  { id: 'buch', name: 'Bücherwurm', text: 'Verkaufe 1.000 Bücher', n: 1000, of: s => s.sold.buch, icon: 'buch' },
   { id: 'wind', name: 'Frischer Wind', text: 'Stelle 10 Windräder auf', n: 10, of: s => count(s, 'windrad'), icon: 'windrad' },
   { id: 'wissen', name: 'Schlauer Kopf', text: 'Erforsche 9 Stufen', n: 9, of: s => sumOf(s.tech), icon: 'muehle' }
 ];
@@ -1914,7 +1929,7 @@ function railStep(s, dt) {
 // Eingangslager einer Fabrik: wächst mit der Stufe, damit schnelle Maschinen zwischen zwei Karren nicht leerlaufen
 const inCap = (B, k) => TYPES[B.type].in[k] * (2 + (B.lv || 1));
 const pile = (s, B) => TYPES[B.type].store ? goodsOf(B) : B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
-const CARTS_MAX = 600, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
+const CARTS_MAX = 900, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
 // Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
 function waysFrom(s, n, id) {
   let w = n.ways.get(id); if (w && s.time - w.at < 0.8 && s.time >= w.at) return w; w = { time: {}, prev: {}, a: {}, at: s.time - (id * 7 % 10) * 0.04 }; const heap = [];   // Wege gelten kurz weiter, der Verkehr ändert sich nur langsam
@@ -2394,6 +2409,10 @@ const itemGeo = {
   computer: (() => { const k = kit(); k.box(.36, .26, .05, '#3b4650', -.03, .1, -.05); k.box(.32, .21, .01, '#5fc4dc', -.03, .13, -.02); k.box(.12, .05, .01, '#c9f1f8', -.09, .25, -.012); k.box(.05, .1, .05, '#8d969e', -.03, .01, -.05); k.box(.18, .02, .14, '#8d969e', -.03, 0, -.05); k.box(.32, .025, .11, '#f3eee0', -.03, 0, .12); k.box(.12, .3, .24, '#f3eee0', .22, 0, 0); k.box(.08, .02, .01, '#59656f', .22, .23, .122); k.box(.025, .025, .01, '#3fae5a', .22, .17, .122); return k.build(); })(),
   bauxit: (() => { const k = kit(); k.rock(.15, '#b5523c', -.08, .11, .05, 1); k.rock(.14, '#c9663f', .1, .1, -.05, 2); k.rock(.12, '#a8432f', .02, .24, .02, 3); k.rock(.06, '#f0c9a0', .13, .21, .08, 4); return k.build(); })(),
   alu: (() => { const k = kit(); for (const [x, y] of [[-.11, 0], [.11, 0], [0, .1]]) { k.box(.19, .09, .36, '#dfe8ec', x, y, 0); k.box(.13, .012, .3, '#ffffff', x, y + .09, 0); } k.box(.44, .012, .04, '#4cc3f0', 0, .07, .1); return k.build(); })(),
+  papier: (() => { const k = kit(); for (let i = 0; i < 5; i++) k.box(.34, .035, .25, i % 2 ? '#ffffff' : '#eceadf', (i % 2) * .012, i * .038, 0, (i - 2) * .04); k.box(.36, .015, .05, '#2f95e0', 0, .19, 0); k.box(.05, .2, .27, '#2f95e0', 0, .0, 0); return k.build(); })(),
+  karton: (() => { const k = kit(); k.box(.34, .24, .28, '#c99a5e', 0, 0, 0); k.box(.345, .245, .05, '#e8cf9e', 0, 0, 0); k.geo(new THREE.BoxGeometry(.17, .015, .28), '#d9ab6e', -.2, .28, 0, 0, 0, .7); k.geo(new THREE.BoxGeometry(.17, .015, .28), '#d9ab6e', .2, .28, 0, 0, 0, -.7); k.box(.1, .07, .005, '#d6452f', .09, .05, .141); return k.build(); })(),
+  buch: (() => { const k = kit(); for (const [x, y, r, c] of [[0, 0, .15, '#a8405c'], [.01, .085, -.12, '#2f6f8f'], [-.01, .17, .28, '#3f8a4a']]) { k.box(.32, .08, .23, c, x, y, 0, r); k.box(.3, .055, .235, '#fff8ea', x + .015, y + .012, 0, r); } k.box(.13, .005, .1, '#ffc629', -.01, .251, 0, .28); return k.build(); })(),
+  brettspiel: (() => { const k = kit(); k.box(.4, .07, .3, '#e0457b', 0, 0, 0); k.box(.41, .03, .31, '#fff3dc', 0, .07, 0); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) k.box(.09, .006, .09, '#2f95e0', -.14 + i * .093, .1, -.095 + j * .095); for (const [x, z, c] of [[-.1, .05, '#ffc629'], [.06, -.06, '#3fae5a']]) { k.geo(new THREE.ConeGeometry(.045, .12, 12), c, x, .16, z); k.ball(.032, c, x, .23, z); } k.box(.07, .07, .07, '#ffffff', .15, .1, .08, .5); return k.build(); })(),
   handy: (() => { const k = kit(); for (const [x, z, r, c] of [[-.1, .03, .2, '#2b4a7a'], [.1, -.02, -.25, '#e0457b']]) { k.geo(new THREE.BoxGeometry(.17, .32, .035), c, x, .19, z, -.25, r, 0); k.geo(new THREE.BoxGeometry(.145, .26, .01), '#9fe8ff', x + Math.sin(r) * .02, .195, z + .02, -.25, r, 0); } k.box(.42, .03, .2, '#8a5a30', 0, 0, 0); return k.build(); })(),
   flugzeug: (() => { const k = kit(); k.geo(new THREE.CylinderGeometry(.06, .06, .36, 14), '#ffffff', 0, .15, 0, 0, 0, Math.PI / 2); k.geo(new THREE.SphereGeometry(.06, 12, 8), '#ffffff', .18, .15, 0); k.geo(new THREE.ConeGeometry(.06, .13, 12), '#ffffff', -.24, .16, 0, 0, 0, Math.PI / 2); k.box(.12, .015, .54, '#cfd8dd', .01, .13, 0); k.box(.07, .012, .2, '#cfd8dd', -.25, .17, 0); k.box(.08, .13, .012, '#2f95e0', -.26, .17, 0); k.box(.36, .02, .122, '#2f95e0', 0, .14, 0); for (const z of [-.15, .15]) k.geo(new THREE.CylinderGeometry(.028, .025, .1, 10), '#59656f', .05, .105, z, 0, 0, Math.PI / 2); for (const [x, z] of [[.14, 0], [-.04, .06], [-.04, -.06]]) k.box(.025, .08, .025, '#2b3036', x, 0, z); return k.build(); })(),
   kabel: (() => { const k = kit(); for (const z of [-.13, .13]) k.geo(new THREE.CylinderGeometry(.19, .19, .035, 18), '#c98d4c', 0, .19, z, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.145, .145, .23, 18), '#e8743a', 0, .19, 0, Math.PI / 2); for (const z of [-.07, 0, .07]) k.geo(new THREE.TorusGeometry(.146, .014, 6, 20), '#b9511f', 0, .19, z); k.geo(new THREE.CylinderGeometry(.035, .035, .3, 8), '#6e4522', 0, .19, 0, Math.PI / 2); return k.build(); })(),
@@ -2441,7 +2460,8 @@ const GROW = {
   motorenwerk: { cut: .82, box: [1.55, 1.0, -.05, -.38], wall: '#7a8791', trim: '#d6452f', n: 4 }, karosserie: { cut: .84, box: [1.6, 1.0, -.05, -.38], wall: '#dfe5e8', trim: '#2f6f8f', n: 4 },
   autowerk: { cut: 1.0, box: [2.7, 1.5, 0, -.6], wall: '#f3eee0', trim: '#d6452f', n: 7 },
   zementwerk: { cut: .72, box: [1.0, .95, .35, -.4], wall: '#c9c2b4', trim: '#59656f', n: 3, keep: 9 }, fertighaus: { cut: .95, box: [2.7, 1.4, 0, -.65], wall: '#e9d3a4', trim: '#3f7f6a', n: 7 },
-  chipfabrik: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#f3f7f9', trim: '#3f7f4a', n: 5 }, computerwerk: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#4a5f73', trim: '#5fc4dc', n: 4 }, handywerk: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#fbeff4', trim: '#e0457b', n: 5 },
+  chipfabrik: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#f3f7f9', trim: '#3f7f4a', n: 5 }, computerwerk: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#4a5f73', trim: '#5fc4dc', n: 4 }, papierwerk: { cut: .82, box: [1.1, 1.05, -.3, -.36], wall: '#eef1e6', trim: '#2f95e0', n: 3, keep: .28 }, kartonwerk: { cut: .82, box: [1.6, 1.05, -.05, -.36], wall: '#e3bd86', trim: '#8a5a30', n: 4 },
+  druckerei: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#f3e9d6', trim: '#a8405c', n: 5 }, spieleverlag: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#8a7fe0', trim: '#ffc629', n: 4 }, handywerk: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#fbeff4', trim: '#e0457b', n: 5 },
   aluhuette: { cut: .92, box: [1.15, 1.2, -.32, -.3], wall: '#8fa3ad', trim: '#4cc3f0', n: 3, keep: .28 }, flugzeugwerk: { cut: 1.05, box: [2.7, 1.45, 0, -.65], wall: '#dfe8ec', trim: '#2f95e0', n: 7 }
 };
 const FLOOR = .3, tierOf = lv => Math.min(5, Math.floor(((lv || 1) - 1) / 2)), riseOf = b => GROW[b.type] ? tierOf(b.lv) * (GROW[b.type].h || FLOOR) : 0;
@@ -2845,6 +2865,34 @@ const MODELS = {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9c2c9', 0, 0, 0); k.box(1.6, .84, 1.05, '#4a5f73', -.05, .05, -.36); for (let i = 0; i < 4; i++) k.box(1.62, .02, 1.07, '#5fc4dc', -.05, .22 + i * .2, -.36); k.box(1.66, .08, 1.11, '#24333c', -.05, .89, -.36); for (const x of [-.55, -.05, .45]) k.win(x, .36, .17, 0, .24, .24); k.box(.8, .55, .08, '#24333c', -.3, 1.02, -.1); k.box(.12, .1, .12, '#8d969e', -.3, .97, -.1); for (const z of [-.7, -.4]) { k.box(.3, .3, .2, '#dfe5e8', .45, .97, z); k.cyl(.1, .1, .02, '#59656f', .45, 1.27, z, 14); }
     k.box(1.2, .06, .4, '#8d969e', -.15, .24, .64); for (const x of [-.68, .38]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh()); const sm = new THREE.MeshBasicMaterial({ color: '#5fc4dc' }), sc = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45), sm); sc.position.set(-.3, 1.3, -.055); g.add(sc); const bars = [0, 1, 2, 3].map(i => { const o = new THREE.Mesh(new THREE.PlaneGeometry(.1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' })); o.position.set(-.52 + i * .15, 1.15, -.05); g.add(o); return o; }), row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.computer, solid); o.scale.setScalar(.85); g.add(o); return o; }), w = worker('#2f6f8f', '#ffc629'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w);
     g.userData = { anim(t, on, p) { sm.color.set(on ? '#2f95e0' : '#3b5560'); bars.forEach((o, i) => { const h = on ? .1 + Math.abs(Math.sin(t * 1.5 + i)) * .24 : .05; o.scale.y = h; o.position.y = 1.12 + h / 2; }); row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); } }; return g;
+  },
+  papierwerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#cfd6c4', 0, 0, 0); k.box(1.1, .82, 1.05, '#eef1e6', -.3, .05, -.36); k.box(1.14, .1, 1.09, '#2f95e0', -.3, .05, -.36); k.box(1.16, .08, 1.11, '#2f95e0', -.3, .87, -.36); for (let i = 0; i < 3; i++) k.win(-.66 + i * .36, .38, .17, 0, .2, .26);
+    k.cyl(.27, .27, .72, '#dfe7ea', .6, .05, -.5, 20); k.cyl(.285, .285, .05, '#2f95e0', .6, .74, -.5, 20); k.geo(new THREE.CylinderGeometry(.03, .03, .5, 8), '#8d969e', .35, .62, -.5, 0, 0, 1.57); for (const [x, z] of [[.55, .08], [.78, .14], [.66, .3]]) k.geo(new THREE.CylinderGeometry(.09, .09, .3, 12), '#f0c04a', x, .14, z, 1.57);
+    for (const x of [-.38, .5]) k.box(.06, .42, .4, '#59656f', x, .05, .55); g.add(k.mesh());
+    const q = kit(); q.geo(new THREE.CylinderGeometry(.17, .17, .74, 20), '#ffffff', 0, 0, 0, 0, 0, 1.57); q.geo(new THREE.CylinderGeometry(.05, .05, .84, 10), '#59656f', 0, 0, 0, 0, 0, 1.57); q.box(.745, .03, .06, '#c9e4f5', 0, .15, 0); const roll = q.mesh(false); roll.position.set(.06, .46, .55); g.add(roll); const out = [0, 1].map(i => { const o = new THREE.Mesh(itemGeo.papier, solid); o.position.set(-.75, .05 + i * .2, .45); g.add(o); return o; });
+    g.userData = { anim(t, on) { roll.rotation.x = on ? t * 4 : 0; out[1].visible = on; } }; return g;
+  },
+  kartonwerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#d3c3a4', 0, 0, 0); k.box(1.6, .8, 1.05, '#e3bd86', -.05, .05, -.36); k.box(1.64, .1, 1.09, '#8a5a30', -.05, .05, -.36); k.box(1.66, .09, 1.11, '#8a5a30', -.05, .85, -.36); for (let i = 0; i < 4; i++) k.win(-.6 + i * .37, .36, .17, 0, .18, .26);
+    k.box(.5, .36, .42, '#c99a5e', -.32, .94, -.42, .2); k.box(.505, .365, .08, '#e8cf9e', -.32, .94, -.42, .2); k.box(.34, .26, .32, '#d9ab6e', .3, .94, -.4, -.3); k.box(.345, .265, .06, '#fff3dc', .3, .94, -.4, -.3); k.box(1.3, .06, .4, '#8d969e', -.12, .24, .64); for (const x of [-.7, .46]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh());
+    const pr = kit(); pr.box(.3, .1, .36, '#d6452f', 0, 0, 0); pr.box(.06, .3, .06, '#59656f', 0, .1, 0); const press = pr.mesh(false); g.add(press); const row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.karton, solid); g.add(o); return o; }), w = worker('#e8743a', '#8a5a30'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w);
+    g.userData = { anim(t, on, p) { press.position.set(-.1, .72 + (on ? Math.sin(t * 6) * .07 : .07), .64); row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); } }; return g;
+  },
+  druckerei() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#cdbfae', 0, 0, 0); k.box(1.6, .82, 1.05, '#f3e9d6', -.05, .05, -.36); k.box(1.64, .1, 1.09, '#a8405c', -.05, .05, -.36); k.box(1.66, .09, 1.11, '#a8405c', -.05, .87, -.36); for (let i = 0; i < 5; i++) k.win(-.68 + i * .32, .36, .17, 0, .16, .28);
+    // Aufgeschlagenes Buch als Dachschild
+    k.geo(new THREE.BoxGeometry(.5, .04, .56), '#a8405c', -.3, 1.24, -.36, -.6, 0, .22); k.geo(new THREE.BoxGeometry(.5, .04, .56), '#a8405c', .18, 1.24, -.36, -.6, 0, -.22); k.geo(new THREE.BoxGeometry(.45, .05, .5), '#fffdf5', -.29, 1.27, -.35, -.6, 0, .22); k.geo(new THREE.BoxGeometry(.45, .05, .5), '#fffdf5', .17, 1.27, -.35, -.6, 0, -.22); for (let i = 0; i < 4; i++) for (const x of [-.29, .17]) k.geo(new THREE.BoxGeometry(.3, .012, .025), '#8d969e', x, 1.41 - i * .06, -.44 + i * .095, -.6, 0, x < 0 ? .22 : -.22); for (const x of [-.4, .28]) k.box(.05, .3, .05, '#59656f', x, .92, -.45);
+    for (const x of [-.55, .35]) k.box(.07, .5, .42, '#59656f', x, .05, .62); g.add(k.mesh()); const cyl = [0, 1].map(i => { const q = kit(); q.geo(new THREE.CylinderGeometry(.12, .12, .82, 18), i ? '#2b4a7a' : '#dfe7ea', 0, 0, 0, 0, 0, 1.57); q.box(.82, .03, .05, i ? '#5fc4dc' : '#8d969e', 0, .105, 0); const m = q.mesh(false); m.position.set(-.1, .28 + i * .25, .62); g.add(m); return m; });
+    const out = new THREE.Mesh(itemGeo.buch, solid), w = worker('#a8405c', '#f3e9d6'); out.position.set(.72, .05, .75); g.add(out); w.position.set(.72, .05, .4); w.rotation.y = -1.4; g.add(w); g.userData = { anim(t, on) { cyl[0].rotation.x = on ? t * 5 : 0; cyl[1].rotation.x = on ? -t * 5 : 0; out.scale.setScalar(on ? 1 : .85); w.position.y = .05 + (on ? Math.abs(Math.sin(t * 6)) * .03 : 0); } }; return g;
+  },
+  spieleverlag() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#c4bfe6', 0, 0, 0); k.box(1.6, .82, 1.05, '#8a7fe0', -.05, .05, -.36); k.box(1.64, .1, 1.09, '#ffc629', -.05, .05, -.36); k.box(1.66, .09, 1.11, '#ffc629', -.05, .87, -.36); for (let i = 0; i < 4; i++) k.win(-.6 + i * .37, .36, .17, 0, .18, .26);
+    for (const [x, c] of [[-.6, '#e0457b'], [.55, '#3fae5a']]) { k.cyl(.13, .16, .05, c, x, .96, -.4, 16); k.geo(new THREE.ConeGeometry(.13, .34, 16), c, x, 1.17, -.4); k.ball(.1, c, x, 1.38, -.4); } k.box(1.3, .06, .4, '#8d969e', -.12, .24, .64); for (const x of [-.7, .46]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh());
+    // Würfel auf dem Dach
+    const q = kit(); q.box(.36, .36, .36, '#ffffff', 0, -.18, 0); const dot = (x, y, z) => q.ball(.035, '#d6452f', x, y, z); for (const s of [-.09, .09]) { dot(s, .18, s); dot(s, s, .18); dot(s, -s, .18); dot(.18, s, s); } dot(0, .18, 0); const die = q.mesh(false); die.position.set(-.03, 1.22, -.36); g.add(die);
+    const row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.brettspiel, solid); g.add(o); return o; }), w = worker('#ffc629', '#8a7fe0'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w);
+    g.userData = { anim(t, on, p) { die.rotation.set(on ? t * 1.3 : .2, on ? t * 1.7 : .5, 0); row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); } }; return g;
   },
   handywerk() {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#d9cdd3', 0, 0, 0); k.box(1.6, .82, 1.05, '#fbeff4', -.05, .05, -.36); k.box(1.64, .1, 1.09, '#e0457b', -.05, .05, -.36); k.box(1.66, .09, 1.11, '#e0457b', -.05, .87, -.36); for (let i = 0; i < 5; i++) k.win(-.68 + i * .32, .36, .17, 0, .16, .28); k.box(.5, .9, .09, '#24333c', -.35, .96, -.2); k.box(.12, .02, .02, '#8d969e', -.35, 1.79, -.15); k.cyl(.03, .04, .8, '#8d969e', .4, .96, -.5, 8); for (const y of [1.35, 1.55, 1.75]) k.box(.3 - (y - 1.35) * .4, .03, .03, '#e0457b', .4, y, -.5);
@@ -3335,7 +3383,7 @@ function laySurface() {
 }
 // Karren: beladen hin, leer zurück, jeweils auf der rechten Seite
 const cartGeos = ['#ef5a3c', '#2f95e0', '#9a55d8'].map(cab => { const k = kit(); k.box(.5, .05, .27, '#8a5a30', 0, .09, 0); k.box(.13, .2, .25, cab, .18, .12, 0); k.box(.02, .09, .19, '#bfe9f5', .247, .2, 0); k.box(.15, .03, .27, '#fff3dc', .18, .32, 0); for (const z of [-.13, .13]) { k.box(.34, .05, .02, '#b07a45', -.07, .14, z); for (const x of [-.15, .16]) k.geo(new THREE.CylinderGeometry(.065, .065, .05, 10), '#3a3f45', x, .075, z, Math.PI / 2); } k.box(.02, .05, .27, '#b07a45', -.24, .14, 0); return k.build(); }), cartGeo = cartGeos[0];
-const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 800); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
+const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 1000); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
 // LKWs: Kabine vorn, lange Ladefläche. Auf Asphalt größer und mit Plane über der Kabine
 const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
 const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
@@ -3353,7 +3401,8 @@ function drawCarts(dt) {
   const all = []; for (const c of S.carts) if (c.mode !== 'steht' && show(c)) all.push({ r: c, L: routeLen(c), d: c.mode === 'laedt' ? .4 : c.d, me: c, big: !!c.big, park: c.mode === 'laedt', k: c.n ? c.k : null, n: c.n || 1, s: 1 });
   for (const c of all) { const q = routePoint(c.r, c.s > 0 ? c.d : c.L - c.d); c.x = q[0]; c.z = q[1]; c.tx = q[3] * c.s; c.tz = q[4] * c.s; c.back = 0; c.left = laneOf(c, net(S).wide) < 0; }
   // Treffen sich Karren verschiedener Verbindungen, fällt der hintere etwas zurück
-  for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); }
+  const near = new Map(), key = (x, z) => Math.floor(x / 1.1) * 4096 + Math.floor(z / 1.1);   // nur Nachbarn vergleichen, sonst wird es bei vielen Karren langsam
+  for (const a of all) { if (a.park) continue; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const b of near.get(key(a.x + u * 1.1, a.z + v * 1.1)) || []) { const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); } const q = key(a.x, a.z); (near.get(q) || near.set(q, []).get(q)).push(a); }
   const n = [0, 0, 0], m = [0, 0], WD = net(S).wide;
   for (const c of all) {
     let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d); let tx = q[3] * c.s, tz = q[4] * c.s; const aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), bow = onBend(q[0], q[1], side); if (bow) { const f = bow[2] * tx + bow[3] * tz < 0 ? -1 : 1, l = Math.hypot(bow[2], bow[3]) || 1; tx = bow[2] * f / l; tz = bow[3] * f / l; } const x = bow ? bow[0] : q[0] - tz * side, z = bow ? bow[1] : q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
@@ -3361,7 +3410,7 @@ function drawCarts(dt) {
       const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), up = rise(x, z), y = .04 + up + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006), rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
       if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + Math.tan(rz) * a + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
     }
-    const l = Math.min(2, c.r.lv - 1); if (n[l] >= 800) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), up = rise(x, z), y = .04 + up + (T * 9 + c.d * 7) % 1 * .006, rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
+    const l = Math.min(2, c.r.lv - 1); if (n[l] >= 1000) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), up = rise(x, z), y = .04 + up + (T * 9 + c.d * 7) % 1 * .006, rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
     if (c.k && c.n < 2) putItem(c.k, x - tx * .07 * s, y + .14 * s, z - tz * .07 * s, ry, .74 * s);
     else if (c.k) for (let i = 0; i < Math.min(4, c.n); i++) { const a = c.n === 3 && i === 2 ? -.07 : i % 2 ? .02 : -.16; putItem(c.k, x + tx * a * s, y + (.14 + (i >> 1) * .12) * s, z + tz * a * s, ry, .52 * s); }   // bis zu vier Waren, zwei Lagen
   }
@@ -3763,6 +3812,7 @@ const GROUPS = [
   ['Auto', ['motorenwerk', 'karosserie', 'autowerk']],
   ['Bau', ['zementwerk', 'fertighaus']],
   ['Hightech', ['chipfabrik', 'computerwerk', 'bauxitmine', 'aluhuette', 'handywerk', 'flugzeugwerk']],
+  ['Papier', ['papierwerk', 'kartonwerk', 'druckerei', 'spieleverlag']],
   ['Strom', ['windrad', 'solar', 'biowerk', '#strom']],
   ['Zukunft', ['labor', '#fors', '#stadt', 'leuchtturm', 'riesenrad', 'flughafen', 'rakete']],
   ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', '#bruecken', 'bahnhof', 'drohne', 'lager', 'hafen']],

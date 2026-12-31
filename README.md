@@ -52,6 +52,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bahnhöfe geben zuerst aus, was einer Fabrik am meisten fehlt; Züge laden alle Waren reihum, damit kleine Mengen nicht liegen bleiben
 - Bahn: Zuglänge je Strecke in drei Stufen, eigene Strecken anlegen und stilllegen, Anzeige der wartenden Waren je Strecke
 - Strom: Windräder an Land und im flachen Wasser, Solarfelder und Biokraftwerke machen verarbeitende Fabriken bis zu 40 % schneller; ohne Strom läuft alles wie bisher
+- Papier und Druck: Papier aus Stroh, daraus Kartons, Bücher und mit Spielzeug Brettspiele; bis zu 900 Karren statt 600
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
