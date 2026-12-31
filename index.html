@@ -1850,7 +1850,7 @@ function railStep(s, dt) {
         if (!v.n) { v.mode = 'steht'; v.load = {}; v.t = 0; }
       } else if (v.mode === 'steht') {
         const mineK = () => Object.keys(at.stock).filter(q => at.stock[q] >= 1 && goes(at, far, q)); v.w = (v.w || 0) + dt;
-        while (v.w >= TRAIN.load) { v.w -= TRAIN.load; if (v.n >= cap) break; const q = mineK().sort((a, b) => at.stock[b] - at.stock[a])[0]; if (!q) { v.w = 0; break; } at.stock[q]--; v.load[q] = (v.load[q] || 0) + 1; v.n++; }
+        while (v.w >= TRAIN.load) { v.w -= TRAIN.load; if (v.n >= cap) break; const q = mineK().sort((a, b) => (v.load[a] || 0) - (v.load[b] || 0) || at.stock[b] - at.stock[a])[0]; if (!q) { v.w = 0; break; } at.stock[q]--; v.load[q] = (v.load[q] || 0) + 1; v.n++; }
         if (v.n >= cap || (v.n && v.t > 6 && !mineK().length) || (v.n && v.t > 14) || (!v.n && v.t > 3 && all.length < 2 && Object.keys(far.stock).some(q => far.stock[q] >= 1 && goes(far, at, q)))) ready = true;
       } else {                                           // anfahren und bremsen
         const w = TRAIN.v * (1 + 0.12 * tech(s, 'motor')) * Math.min(1, 0.25 + v.d * 0.35, 0.2 + (L - v.d) * 0.35); v.d += w * dt; if (v.d >= L) { v.d = 0; v.end = 1 - v.end; v.mode = v.n ? 'lädt aus' : 'steht'; v.t = 0; }
@@ -1970,9 +1970,9 @@ function roadStep(s, dt, hold) {
   // Beladen
   for (const b of s.buildings) {
     if (TYPES[b.type].store && n.gates.has(b.id) && !loads[b.id]) pickStore(s, b, dt, k => aimFor(s, n, b, k));
-    if (TYPES[b.type].rail && n.gates.has(b.id)) {       // Bahnhof gibt angekommene Ware aus: die, für die gerade jemand Platz hat
+    if (TYPES[b.type].rail && n.gates.has(b.id)) {       // Bahnhof gibt angekommene Ware aus: zuerst die, die einer Fabrik am meisten fehlt
       for (const q in b.stock) if (!(n.table.next[b.id] || {})[cargo(q).dest]) { if (b.stock[q] >= 1) railPut(b, cargo(q).k, b.stock[q]); delete b.stock[q]; }
-      if (!loads[b.id] && ((b.pickT = (b.pickT || 0) - dt) <= 0)) { b.pickT = 0.15; syncCome(b); const had = b.item; b.item = null; for (const q of Object.keys(b.come).filter(q => b.come[q] >= 1).sort((x, y) => b.come[y] - b.come[x])) if (aimFor(s, n, b, q)) { b.item = q; break; } b.out = b.item ? b.come[b.item] : 0; b.wait = b.item || !sumOf(b.come) ? 0 : (b.wait || 0) + 0.15; }
+      if (!loads[b.id] && ((b.pickT = (b.pickT || 0) - dt) <= 0)) { b.pickT = 0.15; syncCome(b); const had = b.item; b.item = null; let top = -1e9; for (const q of Object.keys(b.come)) { if (b.come[q] < 1) continue; const a = aimFor(s, n, b, q), v = a ? a.v + (a.dry ? 40 : 0) + Math.min(5, b.come[q] / 20) : -1e9; if (v > top) { top = v; b.item = q; } } b.out = b.item ? b.come[b.item] : 0; b.wait = b.item || !sumOf(b.come) ? 0 : (b.wait || 0) + 0.15; }
     }
     const k = outOf(b); b.keep = b.keep || 0; if (!k || !n.gates.has(b.id)) { b.keep = 0; continue; }
     const belts = s.routes.filter(r => r.from === b.id), stuck = b.out >= (TYPES[b.type].store ? storeCap(b) * 0.9 : outCap(b)), wait = belts.length && b.debt > 0 && !stuck;

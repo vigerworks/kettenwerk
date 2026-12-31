@@ -49,6 +49,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Großprojekte: Leuchtturm, Riesenrad, Flughafen und Raketenbasis mit dauerhaftem Bonus
 - Bau und Hightech: Fertighäuser, Computer, Handys und Flugzeuge aus Beton, Chips und Aluminium
 - Förderbänder automatisch bauen: legt Bänder zwischen Herstellern und Fabriken mit viel Verkehr, als Hochband auf Stützen über den Straßen, wenn am Boden kein Platz ist
+- Bahnhöfe geben zuerst aus, was einer Fabrik am meisten fehlt; Züge laden alle Waren reihum, damit kleine Mengen nicht liegen bleiben
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
