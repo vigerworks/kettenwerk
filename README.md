@@ -44,6 +44,9 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Kurze Wege: Rohstoffe zuerst von der eigenen Insel, Fabriken tauschen den Platz, kaum genutzte Straßen verschwinden
 - Stufe 11 bis 15: doppelte Leistung auf derselben Fläche
 - Industrieinsel: 377 Felder Bauland, Fabriken arbeiten dort 10 % schneller
+- Labor: Forschung mit Waren statt Münzen, etwa zweiter Zug, Elektro-LKWs, Recycling
+- Stadt: wächst in acht Stufen mit dem, was du verkaufst
+- Großprojekte: Leuchtturm, Riesenrad, Flughafen und Raketenbasis mit dauerhaftem Bonus
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
