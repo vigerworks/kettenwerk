@@ -207,7 +207,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <h3>Übernehmen</h3>
     <p>Öffne Kettenwerk auf dem anderen Gerät und wähle dort die Datei oder füge den Text ein.</p>
     <div class="row"><button class="btn alt" id="svl">Datei wählen</button></div>
+    <div class="row"><button class="btn alt" id="svz">Text aus der Zwischenablage</button></div>
     <textarea id="svx" rows="2" placeholder="Oder den kopierten Text hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p id="sve" role="status" hidden></p>
+    <div class="row" id="svk" hidden><button class="btn" id="svu">Text einlesen</button></div>
     <div class="row" id="svb" hidden><button class="btn alt" id="svr">Vorherigen Stand zurückholen</button></div>
     <input type="file" id="svi" accept=".txt,.json,text/plain,application/json" hidden>
   </div>
@@ -272,7 +275,10 @@ const ITEMS = {
   gummi:      { name: 'Gummi',      plural: 'Gummi',      price: 50 },
   spielzeug:  { name: 'Spielzeug',  plural: 'Spielzeug',  price: 220 },
   reifen:     { name: 'Reifen',     plural: 'Reifen',     price: 280 },
-  fernseher:  { name: 'Fernseher',  plural: 'Fernseher',  price: 420 }
+  fernseher:  { name: 'Fernseher',  plural: 'Fernseher',  price: 420 },
+  motor:      { name: 'Motor',      plural: 'Motoren',    price: 200 },
+  karosse:    { name: 'Karosserie', plural: 'Karosserien', price: 170 },
+  auto:       { name: 'Auto',       plural: 'Autos',      price: 3600 }
 };
 const zero = () => Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0]));
 const TYPES = {
@@ -307,6 +313,9 @@ const TYPES = {
   spielwerk: { name: 'Spielwaren', w: 2, h: 2, cost: 70000, in: { kunststoff: 2 }, out: 'spielzeug', t: 5, need: ['kunststoff', 15], text: 'Formt aus zwei Kunststoff buntes Spielzeug.' },
   reifenwerk:{ name: 'Reifenwerk',      w: 2, h: 2, cost: 80000, in: { gummi: 2, stahl: 1 }, out: 'reifen', t: 5, need: ['gummi', 15], text: 'Presst aus zwei Gummi und Stahl einen Reifen.' },
   tvwerk:    { name: 'Fernsehwerk',     w: 2, h: 2, cost: 110000, in: { kunststoff: 1, glas: 1, kabel: 2 }, out: 'fernseher', t: 7, need: ['kunststoff', 15], text: 'Baut aus Kunststoff, Glas und zwei Kabeln einen Fernseher.' },
+  motorenwerk:{ name: 'Motorenwerk',    w: 2, h: 2, cost: 150000, in: { stahl: 2, werkzeug: 1 }, out: 'motor', t: 6, need: ['reifen', 30], text: 'Baut aus zwei Stahl und Werkzeug einen Motor.' },
+  karosserie:{ name: 'Karosseriewerk',  w: 2, h: 2, cost: 150000, in: { stahl: 3, glas: 1 }, out: 'karosse', t: 6, need: ['reifen', 30], text: 'Presst aus drei Stahl und Glas eine Karosserie.' },
+  autowerk:  { name: 'Autowerk',        w: 3, h: 3, cost: 400000, in: { karosse: 1, motor: 1, reifen: 4, kabel: 2 }, out: 'auto', t: 11, need: ['motor', 10], text: 'Hochzeit am Fließband: Karosserie, Motor, vier Reifen und zwei Kabel werden ein Auto.' },
   lager:     { name: 'Lagerhaus',       w: 2, h: 2, cost: 200, in: {}, store: true, need: ['brett', 40], text: 'Lagert viele Waren, sammelt für Kundenaufträge und hilft aus, wenn einer Fabrik etwas fehlt.' },
   drohne:    { name: 'Drohnenhof',      w: 2, h: 2, cost: 1200, in: {}, drone: true, need: ['stahl', 20], text: 'Drohnen versorgen alle Gebäude im Umkreis, ganz ohne Bänder.' },
   bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 8, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Alle Bahnhöfe verbinden sich von selbst zu einem Hochbahnnetz. Waren steigen unterwegs um.' },
@@ -376,7 +385,10 @@ const GOALS = [
   { title: 'Baue eine Bohrinsel', tip: 'Gruppe „Erdöl“. Das Tanklager kommt ans Ufer, davor braucht es freies Wasser.', n: 1, of: s => +s.buildings.some(b => b.type === 'bohrinsel'), reward: 30000 },
   { title: 'Verkaufe 60 Spielzeug', tip: 'Die Raffinerie macht aus Öl Kunststoff, „Spielwaren“ formt daraus Spielzeug.', n: 60, of: s => s.sold.spielzeug, reward: 50000, item: 'spielzeug' },
   { title: 'Verkaufe 60 Reifen', tip: 'Das Reifenwerk braucht Gummi und Stahl.', n: 60, of: s => s.sold.reifen, reward: 60000, item: 'reifen' },
-  { title: 'Verkaufe 60 Fernseher', tip: 'Das Fernsehwerk braucht Kunststoff, Glas und Kabel.', n: 60, of: s => s.sold.fernseher, reward: 100000, item: 'fernseher' }
+  { title: 'Verkaufe 60 Fernseher', tip: 'Das Fernsehwerk braucht Kunststoff, Glas und Kabel.', n: 60, of: s => s.sold.fernseher, reward: 100000, item: 'fernseher' },
+  { title: 'Baue ein Autowerk', tip: 'Gruppe „Auto“. Es öffnet sich nach 10 verkauften Motoren und braucht 3 x 3 Felder.', n: 1, of: s => +s.buildings.some(b => b.type === 'autowerk'), reward: 100000 },
+  { title: 'Verkaufe das erste Auto', tip: 'Es braucht Karosserie, Motor, vier Reifen und zwei Kabel.', n: 1, of: s => s.sold.auto, reward: 50000, item: 'auto' },
+  { title: 'Verkaufe 100 Autos', tip: 'Reifen sind meist der Engpass. Baue Gummiwerk und Reifenwerk aus.', n: 100, of: s => s.sold.auto, reward: 500000, item: 'auto' }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; if (TYPES[type].only) return s.isles.includes(TYPES[type].only); if (TYPES[type].isle) return s.isles.length > 0; return !q || s.sold[q[0]] >= q[1]; };
@@ -407,6 +419,9 @@ const CUSTOMERS = {
   spielzeug: [['Kindergarten Seestern', 'Die Spielkiste ist leer.'], ['Familie Linde', 'Bald ist Kindergeburtstag.'], ['Stadtfest', 'Für die große Tombola.']],
   reifen: [['Radverleih Rundweg', 'Nach der Saison sind alle Reifen platt.'], ['Straßenmeisterei', 'Die Laster brauchen Winterreifen.'], ['Post', 'Die Lieferwagen fahren auf Felgen.']],
   fernseher: [['Hotel Seeblick', 'In jedes Zimmer soll ein Bildschirm.'], ['Sportverein Nordkap', 'Das Finale läuft am Samstag.'], ['Kino Leuchtturm', 'Für die Vorschau im Foyer.']],
+  motor: [['Bootsbauer Henk', 'Der alte Kutter tuckert nicht mehr.'], ['Werft Nordlicht', 'Zwei neue Barkassen warten auf Antrieb.']],
+  karosse: [['Oldtimerverein Chrom', 'Ein Klassiker wird neu aufgebaut.'], ['Karussell Kunterbunt', 'Die Kinder wollen in Autos fahren.']],
+  auto: [['Fahrschule Vorfahrt', 'Der alte Wagen kennt jede Bordsteinkante.'], ['Taxi Hafenblick', 'Zum Inselfest reichen die Taxis nicht.'], ['Bürgermeisterin Voss', 'Ein neuer Dienstwagen muss her.'], ['Familie Sommer', 'Der erste gemeinsame Ausflug steht an.']],
   sand: [['Spielplatz Möwennest', 'Der Sandkasten ist leer.'], ['Bauhof', 'Für frischen Mörtel.']],
   ton: [['Bildhauerin Runa', 'Eine große Figur für den Hafen.'], ['Kunstschule', 'Heute wird modelliert.']],
   glas: [['Gärtnerei Grün', 'Das Gewächshaus bekommt neue Scheiben.'], ['Leuchtturm', 'Die Linse braucht frisches Glas.']],
@@ -553,6 +568,7 @@ const ACHIEVE = [
   { id: 'mode', name: 'Gut angezogen', text: 'Verkaufe 150 Kleidung', n: 150, of: s => s.sold.kleidung, icon: 'kleidung' },
   { id: 'strom', name: 'Unter Strom', text: 'Verkaufe 150 Lampen oder Radios', n: 150, of: s => s.sold.lampe + s.sold.radio, icon: 'lampe' },
   { id: 'oel', name: 'Schwarzes Gold', text: 'Verkaufe 300 Reifen, Spielzeug oder Fernseher', n: 300, of: s => s.sold.reifen + s.sold.spielzeug + s.sold.fernseher, icon: 'oel' },
+  { id: 'auto', name: 'Volle Fahrt', text: 'Verkaufe 250 Autos', n: 250, of: s => s.sold.auto, icon: 'auto' },
   { id: 'wissen', name: 'Schlauer Kopf', text: 'Erforsche 9 Stufen', n: 9, of: s => sumOf(s.tech), icon: 'muehle' }
 ];
 const ACH_REWARD = 250;
@@ -717,7 +733,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 8, isles: [], links: [], rails: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 9, isles: [], links: [], rails: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -2011,7 +2027,7 @@ function upgrade(s) {
     s.isles = [];
   }
   if (s.gv === 4 || s.gv === 5) { const have = new Set(s.trees); s.trees.push(...startTrees().filter(c => ISLE[c] >= s.gv && !have.has(c))); }   // Weideinsel (4) und Kupferinsel (5) kamen dazu
-  const old = s.gv; s.gv = 8; delete s.truck; delete s.base; delete s.unlocked;
+  const old = s.gv; s.gv = 9; delete s.truck; delete s.base; delete s.unlocked;
   const n = newState();
   let r = { ...n, ...s, stock: { ...n.stock, ...s.stock }, sold: { ...n.sold, ...s.sold } };
   for (const b of r.buildings) if (b.stock && TYPES[b.type].shore) b.stock = { ...zero(), ...b.stock };   // neue Waren ergänzen
@@ -2037,6 +2053,7 @@ function readSave(txt) {
   let q; try { q = JSON.parse(txt, (k, v) => typeof v === 'string' ? v.replace(/[<>&"]/g, '') : v); } catch { return { err: 'Das ist kein Spielstand von Kettenwerk' }; }
   if (!q || q.v !== 2 || !Array.isArray(q.buildings) || !Array.isArray(q.routes)) return { err: 'Das ist kein Spielstand von Kettenwerk' };
   if ((q.gv || 0) > newState().gv) return { err: 'Dieser Stand kommt aus einer neueren Version. Lade die Seite hier einmal neu und versuche es noch einmal' };
+  if (q.buildings.some(b => b && typeof b.type === 'string' && !TYPES[b.type])) return { err: 'Dieser Stand kommt aus einer neueren Version. Lade die Seite hier einmal neu und versuche es noch einmal' };
   if (!Number.isFinite(q.money) || !q.buildings.some(b => b.type === 'markt') || q.buildings.some(b => !b || !TYPES[b.type] || !Number.isInteger(b.x) || !Number.isInteger(b.y))) return { err: 'Der Spielstand ist beschädigt' };
   const s = load(JSON.stringify(q)); return s ? { s } : { err: 'Der Spielstand ist beschädigt' };
 }
@@ -2143,6 +2160,9 @@ const itemGeo = {
   spielzeug: (() => { const k = kit(); k.cyl(.15, .15, .05, '#2f95e0', -.08, 0, 0, 16); k.cyl(.12, .12, .05, '#ffc629', -.08, .05, 0, 16); k.cyl(.09, .09, .05, '#3fae5a', -.08, .1, 0, 16); k.cyl(.06, .06, .05, '#e0457b', -.08, .15, 0, 16); k.ball(.045, '#fff3dc', -.08, .24, 0); k.box(.2, .07, .12, '#e0533a', .14, .04, .07); k.box(.1, .07, .1, '#8fdcec', .13, .11, .07); for (const x of [.08, .2]) for (const z of [.01, .13]) k.geo(new THREE.CylinderGeometry(.035, .035, .025, 10), '#2b3036', x, .035, z, Math.PI / 2); k.ball(.07, '#ffc629', .13, .07, -.11); return k.build(); })(),
   reifen: (() => { const k = kit(); k.geo(new THREE.TorusGeometry(.14, .06, 10, 22), '#2b3036', 0, .2, 0); k.geo(new THREE.CylinderGeometry(.095, .095, .07, 18), '#cfd8dd', 0, .2, 0, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.03, .03, .09, 10), '#e8a52c', 0, .2, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.geo(new THREE.BoxGeometry(.035, .03, .1), '#454d55', Math.cos(a) * .197, .2 + Math.sin(a) * .197, 0, 0, 0, a); } return k.build(); })(),
   fernseher: (() => { const k = kit(); k.box(.42, .3, .2, '#d6452f', 0, .05, 0); k.box(.29, .22, .02, '#fff3dc', -.045, .09, .1); k.box(.25, .18, .02, '#5fc4dc', -.045, .11, .108); k.box(.09, .05, .01, '#c9f1f8', -.1, .22, .12); for (const y of [.26, .18]) k.geo(new THREE.CylinderGeometry(.022, .022, .03, 10), '#ffc629', .155, y, .105, Math.PI / 2); for (const x of [-.15, .15]) k.box(.03, .06, .14, '#3b4650', x, 0, 0); for (const s of [-1, 1]) k.box(.012, .19, .012, '#8d969e', s * .06, .34, 0, 0, 0, -s * .5); return k.build(); })(),
+  motor: (() => { const k = kit(); k.box(.3, .16, .22, '#8d969e', 0, .06, 0); k.box(.3, .1, .09, '#d6452f', 0, .22, .055, 0, .35); k.box(.3, .1, .09, '#d6452f', 0, .22, -.055, 0, -.35); for (const x of [-.09, 0, .09]) k.geo(new THREE.CylinderGeometry(.022, .022, .24, 8), '#cfd8dd', x, .2, 0, Math.PI / 2); k.cyl(.08, .08, .05, '#2b3036', 0, .31, 0, 14); k.geo(new THREE.CylinderGeometry(.075, .075, .03, 16), '#3b4650', .17, .14, 0, 0, 0, Math.PI / 2); k.box(.36, .05, .18, '#8a5a30', 0, 0, 0); return k.build(); })(),
+  karosse: (() => { const k = kit(); k.box(.48, .1, .24, '#c3ccd1', 0, .07, 0); k.box(.26, .1, .21, '#d9e1e5', -.02, .17, 0); for (const z of [-.107, .107]) k.box(.21, .065, .01, '#8fdcec', -.02, .185, z); k.box(.01, .065, .17, '#8fdcec', .113, .185, 0); for (const x of [-.15, .15]) for (const z of [-.11, .11]) k.geo(new THREE.CylinderGeometry(.055, .055, .03, 12), '#59656f', x, .075, z, Math.PI / 2); for (const x of [-.18, .18]) k.box(.05, .07, .22, '#8a5a30', x, 0, 0); return k.build(); })(),
+  auto: (() => { const k = kit(); k.box(.5, .11, .25, '#e0533a', 0, .06, 0); k.box(.27, .1, .21, '#fff6e6', -.03, .17, 0); for (const z of [-.107, .107]) { k.box(.1, .065, .01, '#5fb8d6', -.095, .185, z); k.box(.1, .065, .01, '#5fb8d6', .03, .185, z); } k.box(.01, .07, .18, '#5fb8d6', .108, .18, 0); k.box(.01, .06, .17, '#5fb8d6', -.167, .185, 0); for (const x of [-.155, .155]) for (const z of [-.12, .12]) { k.geo(new THREE.CylinderGeometry(.062, .062, .045, 14), '#2b3036', x, .062, z, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.03, .03, .05, 10), '#cfd8dd', x, .062, z, Math.PI / 2); } for (const z of [-.08, .08]) { k.geo(new THREE.CylinderGeometry(.025, .025, .015, 10), '#fff2a8', .253, .12, z, 0, 0, Math.PI / 2); k.box(.012, .03, .04, '#a3211c', -.252, .11, z); } k.box(.02, .035, .24, '#cfd8dd', .255, .055, 0); return k.build(); })(),
   kabel: (() => { const k = kit(); for (const z of [-.13, .13]) k.geo(new THREE.CylinderGeometry(.19, .19, .035, 18), '#c98d4c', 0, .19, z, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.145, .145, .23, 18), '#e8743a', 0, .19, 0, Math.PI / 2); for (const z of [-.07, 0, .07]) k.geo(new THREE.TorusGeometry(.146, .014, 6, 20), '#b9511f', 0, .19, z); k.geo(new THREE.CylinderGeometry(.035, .035, .3, 8), '#6e4522', 0, .19, 0, Math.PI / 2); return k.build(); })(),
   lampe: (() => { const k = kit(); k.cyl(.1, .13, .04, '#3b4650', 0, 0, 0, 14); k.cyl(.02, .02, .22, '#e8743a', 0, .04, 0, 8); k.cyl(.09, .19, .17, '#ffd23f', 0, .24, 0, 18); k.cyl(.191, .191, .02, '#fff3c4', 0, .235, 0, 18); k.ball(.035, '#e8743a', 0, .42, 0); return k.build(); })(),
   radio: (() => { const k = kit(); k.box(.42, .26, .17, '#a8652f', 0, 0, 0); k.box(.37, .21, .02, '#f3e0b5', 0, .025, .085); k.geo(new THREE.CylinderGeometry(.075, .075, .02, 16), '#5a3216', -.09, .13, .1, Math.PI / 2); k.box(.13, .05, .02, '#8fdcec', .1, .16, .1); for (const x of [.06, .14]) k.geo(new THREE.CylinderGeometry(.022, .022, .03, 10), '#e8743a', x, .08, .105, Math.PI / 2); k.box(.012, .24, .012, '#c9d2d8', .17, .25, -.05, 0, 0, -.35); return k.build(); })(),
@@ -2184,7 +2204,9 @@ const GROW = {
   lager: { cut: .9, box: [1.7, 1.3, 0, -.17], wall: '#c23f2e', trim: '#fff3dc', n: 4 }, drohne: { cut: .62, box: [1.6, 1.6, 0, 0], wall: '#eef4f8', trim: '#2f95e0', n: 4 }, hafen: { cut: .8, box: [.95, 1.5, -.42, -.12], wall: '#e8eef2', trim: '#2f5f8f', n: 2 },
   bergwerk: { cut: 1.15, h: .24 },
   gummiwerk: { cut: .78, box: [1.15, 1.1, -.35, -.35], wall: '#3f7f6a', trim: '#f2b632', n: 3, keep: .3 }, spielwerk: { cut: .82, box: [1.6, 1.05, -.05, -.35], wall: '#ffd75e', trim: '#e0457b', n: 4 },
-  reifenwerk: { cut: .8, box: [1.55, 1.05, -.1, -.35], wall: '#59656f', trim: '#e8743a', n: 4 }, tvwerk: { cut: .88, box: [1.6, 1.05, -.05, -.36], wall: '#f3eee0', trim: '#2b4a7a', n: 4 }
+  reifenwerk: { cut: .8, box: [1.55, 1.05, -.1, -.35], wall: '#59656f', trim: '#e8743a', n: 4 }, tvwerk: { cut: .88, box: [1.6, 1.05, -.05, -.36], wall: '#f3eee0', trim: '#2b4a7a', n: 4 },
+  motorenwerk: { cut: .82, box: [1.55, 1.0, -.05, -.38], wall: '#7a8791', trim: '#d6452f', n: 4 }, karosserie: { cut: .84, box: [1.6, 1.0, -.05, -.38], wall: '#dfe5e8', trim: '#2f6f8f', n: 4 },
+  autowerk: { cut: 1.0, box: [2.7, 1.5, 0, -.6], wall: '#f3eee0', trim: '#d6452f', n: 7 }
 };
 const FLOOR = .3, tierOf = lv => Math.floor(((lv || 1) - 1) / 2), riseOf = b => GROW[b.type] ? tierOf(b.lv) * (GROW[b.type].h || FLOOR) : 0;
 function growUp(b, g) {
@@ -2543,6 +2565,39 @@ const MODELS = {
     k.box(1.2, .06, .4, '#8d969e', -.15, .24, .64); for (const x of [-.68, .38]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh());
     const sm = new THREE.MeshBasicMaterial({ color: '#5fc4dc' }), scr = new THREE.Mesh(new THREE.PlaneGeometry(.66, .4), sm); scr.position.set(-.36, 1.35, .008); g.add(scr); const row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.fernseher, solid); o.scale.setScalar(.9); g.add(o); return o; }), w = worker('#2b4a7a', '#ffc629'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w); const C = ['#5fc4dc', '#ffd75e', '#e0457b', '#6cc070', '#8a7fe0'].map(c => new THREE.Color(c));
     g.userData = { anim(t, on, p) { if (on) sm.color.copy(C[Math.floor(t * .8) % 5]).multiplyScalar(.92 + Math.sin(t * 20) * .05); else sm.color.set('#3b5560'); row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); w.position.y = .05 + (on ? Math.abs(Math.sin(t * 7)) * .03 : 0); } }; return g;
+  },
+  motorenwerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#a9a49a', 0, 0, 0);
+    k.box(1.55, .85, 1.0, '#7a8791', -.05, .05, -.38); k.box(1.6, .12, 1.05, '#4f5c69', -.05, .05, -.38); k.box(1.62, .09, 1.06, '#d6452f', -.05, .9, -.38); for (const x of [-.55, -.1, .35]) k.win(x, .38, .125, 0, .24, .26); for (const x of [-.6, -.3]) { k.cyl(.07, .09, .55, '#3b4650', x, .95, -.65, 12); k.cyl(.09, .09, .06, '#ffc629', x, 1.42, -.65, 12); }
+    // Zahnräder an der Fassade
+    k.box(.5, .5, .3, '#59656f', .55, .05, .42); for (const x of [-.7, .1]) k.box(.07, .3, .07, '#3b4650', x, .05, .62); k.box(1.0, .07, .4, '#8d969e', -.3, .32, .62); g.add(k.mesh());
+    const gear = (r, x, y, c) => { const q = kit(); q.geo(new THREE.CylinderGeometry(r, r, .07, 20), c, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; q.geo(new THREE.BoxGeometry(.07, .07, .07), c, Math.cos(a) * r, Math.sin(a) * r, 0, 0, 0, a); } q.geo(new THREE.CylinderGeometry(r * .35, r * .35, .09, 12), '#fff3dc', 0, 0, 0, Math.PI / 2); const o = q.mesh(false); o.position.set(x, y, .62); g.add(o); return o; }, a = gear(.2, .5, .33, '#ffc629'), b = gear(.13, .76, .56, '#e8743a');
+    const m = new THREE.Mesh(itemGeo.motor, solid); g.add(m); const w = worker('#2b4a7a', '#ffc629'); w.position.set(-.72, .05, .86); w.rotation.y = 2.6; g.add(w);
+    g.userData = { smoke: [-.6, 1.6, -.65], anim(t, on, p) { a.rotation.z = on ? t * 2 : 0; b.rotation.z = on ? -t * 3.1 : .2; m.position.set(-.65 + (on ? p : .5) * .7, .39, .62); m.rotation.y = on ? p * 3 : .4; w.position.y = .05 + (on ? Math.abs(Math.sin(t * 7)) * .03 : 0); } }; return g;
+  },
+  karosserie() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9b2a4', 0, 0, 0);
+    k.box(1.6, .87, 1.0, '#dfe5e8', -.05, .05, -.38); for (let i = 0; i < 9; i++) k.box(.03, .87, 1.02, '#cbd3d7', -.77 + i * .18, .05, -.38); k.box(1.66, .09, 1.06, '#2f6f8f', -.05, .92, -.38); k.box(.8, .56, .03, '#2b3036', -.3, .05, .125); for (const x of [.35, .62]) k.win(x, .4, .125, 0, .18, .26); k.box(.6, .16, .6, '#8d969e', .3, 1.01, -.4); k.cyl(.12, .12, .16, '#cfd8dd', -.45, 1.01, -.5, 14);
+    k.box(1.35, .09, .5, '#59656f', -.12, .05, .6); g.add(k.mesh());
+    // Schweißroboter mit zwei Gelenken
+    const arm = () => { const o = new THREE.Group(), q = kit(); q.cyl(.09, .11, .1, '#3b4650', 0, 0, 0, 12); q.box(.08, .42, .08, '#e8743a', 0, .08, 0); o.add(q.mesh(false)); const e = new THREE.Group(), r = kit(); r.box(.36, .07, .07, '#e8743a', .16, -.03, 0); r.box(.05, .15, .05, '#3b4650', .33, -.15, 0); e.add(r.mesh(false)); e.position.y = .5; o.add(e); o.userData = e; g.add(o); return o; }, l = arm(), r = arm(); l.position.set(-.72, .14, .42); r.position.set(.5, .14, .42);
+    const c = new THREE.Mesh(itemGeo.karosse, solid); c.scale.setScalar(1.35); c.position.set(-.12, .14, .62); g.add(c); const sp = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3a0' })); g.add(sp);
+    g.userData = { anim(t, on, p) { l.rotation.y = on ? -.35 + Math.sin(t * 1.7) * .3 : -.5; r.rotation.y = on ? Math.PI + .35 + Math.sin(t * 2.1) * .3 : Math.PI + .5; l.userData.rotation.z = on ? -.35 + Math.sin(t * 2.6) * .18 : .2; r.userData.rotation.z = on ? -.35 + Math.cos(t * 2.3) * .18 : .2; sp.visible = on && Math.sin(t * 23) > .2; sp.position.set(-.12 + Math.sin(t * 1.7) * .22, .5, .55); c.visible = !on || p > .15; } }; return g;
+  },
+  autowerk() {
+    const g = new THREE.Group(), k = kit(); k.box(2.9, .05, 2.9, '#b9b2a4', 0, 0, 0); k.box(2.8, .055, 1.15, '#4a525a', 0, 0, .82);
+    k.box(2.7, 1.05, 1.5, '#f3eee0', 0, .05, -.6); k.box(2.74, .16, 1.54, '#59656f', 0, .05, -.6); k.box(2.78, .1, 1.58, '#d6452f', 0, 1.1, -.6); for (let i = 0; i < 6; i++) k.win(-1.1 + i * .44, .62, .155, 0, .3, .24);
+    k.box(.75, .5, .03, '#2b3036', -.9, .05, .16); k.box(.75, .5, .03, '#2b3036', .9, .05, .16); for (const x of [-.9, .9]) for (let i = 0; i < 4; i++) k.box(.75, .02, .04, '#59656f', x, .14 + i * .1, .165);
+    // Sheddach und Schornsteine
+    for (const x of [-.95, -.3, .35]) { k.box(.6, .22, 1.3, '#dfe5e8', x, 1.2, -.6); k.box(.05, .2, 1.2, '#8fdcec', x + .305, 1.22, -.6); k.box(.66, .05, 1.36, '#2f6f8f', x, 1.42, -.6, 0, 0, .12); } for (const z of [-1.05, -.75]) { k.cyl(.09, .11, .85, '#c9583f', 1.05, 1.2, z, 12); k.cyl(.12, .12, .08, '#fff3dc', 1.05, 1.95, z, 12); }
+    // Schild mit Lenkrad
+    k.geo(new THREE.TorusGeometry(.24, .05, 8, 24), '#2b3036', 0, 1.42, .2); for (let i = 0; i < 3; i++) k.geo(new THREE.BoxGeometry(.24, .05, .04), '#2b3036', Math.cos(i * 2.094 + 1.57) * .12, 1.42 + Math.sin(i * 2.094 + 1.57) * .12, .2, 0, 0, i * 2.094 + 1.57); k.geo(new THREE.CylinderGeometry(.075, .075, .06, 16), '#d6452f', 0, 1.42, .21, Math.PI / 2);
+    // Fließband aus dem linken Tor über den Hof
+    k.box(2.3, .1, .42, '#6d7a83', 0, .055, .55); k.box(2.3, .02, .34, '#2b3036', 0, .155, .55); for (const x of [-.45, .45]) { k.box(.07, .8, .07, '#ffc629', x, .05, .28); k.box(.07, .8, .07, '#ffc629', x, .05, .82); k.box(.07, .07, .62, '#ffc629', x, .83, .55); } k.box(.98, .07, .07, '#ffc629', 0, .83, .55);
+    for (let i = 0; i < 4; i++) k.box(.02, .006, .5, '#fff', -1.2 + i * .62, .056, 1.14); g.add(k.mesh());
+    const C = ['#ffffff', '#8fd0ff', '#ffe08a', '#b6f0b0'].map(c => new THREE.MeshLambertMaterial({ vertexColors: true, color: c })), line = [0, 1, 2].map(i => { const a = new THREE.Mesh(itemGeo.karosse, solid), b = new THREE.Mesh(itemGeo.auto, C[i]); for (const o of [a, b]) { o.scale.setScalar(1.15); g.add(o); } return [a, b]; }); for (let i = 0; i < 3; i++) { const o = new THREE.Mesh(itemGeo.auto, C[(i + 1) % 4]); o.scale.setScalar(1.05); o.position.set(-.89 + i * .62, .06, 1.15); o.rotation.y = Math.PI / 2; g.add(o); }
+    const q = kit(); q.box(.02, .22, .02, '#59656f', 0, 0, 0); const hook = q.mesh(false), mo = new THREE.Mesh(itemGeo.motor, solid); mo.scale.setScalar(.7); g.add(hook, mo); const w = worker('#d6452f', '#ffc629'), v = worker('#2b4a7a', '#ffc629'); w.position.set(-.7, .05, .92); v.position.set(1.1, .05, 1.1); v.rotation.y = -2; g.add(w, v);
+    g.userData = { smoke: [1.05, 2.1, -.75], anim(t, on, p) { line.forEach(([a, b], i) => { const x = -.95 + (i + (on ? p : .5)) * .64; a.position.set(x, .17, .55); b.position.set(x, .17, .55); a.visible = x < 0; b.visible = !a.visible; }); const y = on ? .52 - Math.max(0, Math.sin(p * Math.PI)) * .2 : .55; hook.position.set(0, y + .18, .55); mo.position.set(0, y, .55); mo.visible = !on || p < .55; w.position.y = .05 + (on ? Math.abs(Math.sin(t * 7)) * .03 : 0); v.rotation.y = -2 + Math.sin(t) * .4; } }; return g;
   },
   radiowerk() {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#c4b69c', 0, 0, 0);
@@ -3342,6 +3397,7 @@ const GROUPS = [
   ['Textil', ['weide', 'spinnerei', 'schneiderei', 'polsterei']],
   ['Elektro', ['kupfermine', 'kabelwerk', 'lampenwerk', 'radiowerk']],
   ['Erdöl', ['bohrinsel', 'raffinerie', 'gummiwerk', 'spielwerk', 'reifenwerk', 'tvwerk']],
+  ['Auto', ['motorenwerk', 'karosserie', 'autowerk']],
   ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', '#bruecken', 'bahnhof', 'drohne', 'lager', 'hafen']],
   ['Garten', ['baum', 'beet']],
   ['Insel', ['#stat', '#isles', '#fors', '#erf']]
@@ -3622,11 +3678,12 @@ const about = s => `${coin(Math.round(s.money))} · ${s.buildings.length} Gebäu
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `kettenwerk-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`; };
 let incoming = null, packed = '';
 function openSave() {
-  stopPlace(); sel = selR = null; incoming = null; packed = ''; sheets('sav'); $('sva').hidden = false; $('svp').hidden = true; $('svx').value = ''; $('svs').innerHTML = about(S); let old = null; try { old = localStorage.getItem(OLD); } catch { /* egal */ } $('svb').hidden = !old;
+  stopPlace(); sel = selR = null; incoming = null; packed = ''; sheets('sav'); $('sva').hidden = false; $('svp').hidden = true; $('svx').value = ''; $('sve').hidden = $('svk').hidden = true; $('svs').innerHTML = about(S); let old = null; try { old = localStorage.getItem(OLD); } catch { /* egal */ } $('svb').hidden = !old;
   packText(save(S)).then(t => { packed = t; const f = new File([t], stamp(), { type: 'text/plain' }); $('svt').hidden = !(navigator.canShare && navigator.canShare({ files: [f] })); });   // vorab packen, damit Teilen und Kopieren direkt auf den Tipp folgen
 }
 async function offer(txt) {
-  let r; try { r = readSave(await unpackText(txt)); } catch { r = { err: 'Der Text ist unvollständig. Kopiere ihn bitte noch einmal ganz' }; } if (r.err) { hint(r.err, true, 3500); return; }
+  let r; try { r = readSave(await unpackText(txt)); } catch { r = { err: 'Der Text ist unvollständig. Kopiere ihn bitte noch einmal ganz' }; } $('sve').hidden = !r.err; if (r.err) { $('sve').textContent = r.err + '. Eingelesen: ' + fmt(txt.length) + ' Zeichen.'; hint(r.err, true, 3500); return; }
+  if (document.activeElement) document.activeElement.blur();   // Tastatur zu, damit die Knöpfe sichtbar sind
   incoming = r.s; $('sva').hidden = true; $('svp').hidden = false; $('svq').innerHTML = `<b>Neuer Stand</b><br>${about(r.s)}<br><br><b>Dein jetziger Stand hier</b><br>${about(S)}<br><br>Der jetzige Stand wird ersetzt. Er bleibt auf diesem Gerät aufgehoben, bis du wieder einen übernimmst.`;
 }
 // Anderen Stand einsetzen: alles Sichtbare neu aufbauen
@@ -3641,7 +3698,9 @@ $('svf').addEventListener('click', async () => { const t = packed || await packT
 $('svt').addEventListener('click', () => { navigator.share({ files: [new File([packed], stamp(), { type: 'text/plain' })], title: 'Kettenwerk Spielstand' }).catch(() => {}); });
 $('svc').addEventListener('click', async () => { const t = packed || await packText(save(S)); try { await navigator.clipboard.writeText(t); hint('Kopiert. Auf dem anderen Gerät einfügen', false, 2500); } catch { $('svx').value = t; $('svx').focus(); $('svx').select(); hint('Der Text ist markiert, bitte selbst kopieren', false, 3000); } });
 $('svl').addEventListener('click', () => $('svi').click()); $('svi').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 5e6) { hint('Diese Datei ist kein Spielstand', true, 2500); return; } offer(await f.text()); });
-$('svx').addEventListener('input', () => { const t = $('svx').value.trim(); if (t.length > 40 && t !== packed) offer(t); });
+$('svx').addEventListener('input', () => { const t = $('svx').value.trim(); $('svk').hidden = !t; if (t.length > 40) offer(t); });
+$('svu').addEventListener('click', () => offer($('svx').value.trim()));
+$('svz').addEventListener('click', async () => { let t = ''; try { t = (await navigator.clipboard.readText()).trim(); } catch { /* nicht erlaubt */ } if (t) offer(t); else { $('svx').focus(); $('sve').hidden = false; $('sve').textContent = 'Der Browser gibt die Zwischenablage nicht frei. Halte das Feld gedrückt und wähle „Einfügen“.'; } });
 $('svr').addEventListener('click', () => { let o = ''; try { o = localStorage.getItem(OLD) || ''; } catch { /* egal */ } if (o) offer(o); });
 $('mneu').addEventListener('click', () => { if ($('mneu').textContent === 'Neues Spiel') { $('mneu').textContent = 'Wirklich löschen?'; return; } S = newState(); sales.length = 0; t0 = 0; goalKey = dockKey = ''; for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); sheets(null); });
 
