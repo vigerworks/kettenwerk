@@ -47,6 +47,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Labor: Forschung mit Waren statt Münzen, etwa zweiter Zug, Elektro-LKWs, Recycling
 - Stadt: wächst in acht Stufen mit dem, was du verkaufst
 - Großprojekte: Leuchtturm, Riesenrad, Flughafen und Raketenbasis mit dauerhaftem Bonus
+- Bau und Hightech: Fertighäuser, Computer, Handys und Flugzeuge aus Beton, Chips und Aluminium
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
