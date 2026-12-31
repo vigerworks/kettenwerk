@@ -232,6 +232,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="mfu" class="sw" role="switch" aria-checked="true"><span>Füllstände zeigen<small>Röhrchen vor den Fabriken, rot heißt: es fehlt Ware</small></span><i></i></button>
   <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
   <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
+  <div class="row"><button class="btn" id="mfb">Förderbänder automatisch bauen</button></div>
   <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Umwege zu Straßen</button></div>
   <div class="row"><button class="btn alt" id="mta">Bänder auf Straßen umstellen</button><button class="btn alt" id="mdi">Straßennetz verdichten</button></div>
   <div class="row"><button class="btn alt" id="mts">Plätze tauschen</button><button class="btn alt" id="mth">Straßen ausdünnen</button></div>
@@ -247,7 +248,7 @@ import * as THREE from 'three';
 // CORE-START  Reine Spiellogik: kein DOM, kein Three.js. Wird von tests/core.test.js geprüft.
 const LO = -22, HI = 50, N = HI - LO, M0 = 14;   // Raster N x N Felder mit Koordinaten LO..HI-1, Feldmitte in der Welt: x - M0 + 0.5
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const CAP_OUT = 4, ITEM_GAP = 0.5, BELT_COST = 2, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
+const CAP_OUT = 4, ITEM_GAP = 0.5, BELT_COST = 2, HIGH_COST = 12, HIGH_H = 0.6, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
 const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 12;   // Holz je Baum, Sekunden bis zum Baum, Zielbestand je betreutem Holzfäller
 // Bandstufen: Tempo in Feldern je Sekunde, Waren je Sekunde, Aufpreis je Feld
 const BELTS = [{ v: 1.5, cap: 2.85, extra: 0 }, { v: 2.51, cap: 5, extra: 6 }, { v: 3.34, cap: 6.6, extra: 15 }];
@@ -850,6 +851,7 @@ function occupancy(s) {
   for (const c in s.road) o[c] = { road: 16 };           // Bit 4: Straße vorhanden, Bits 0 bis 3: gezeichnete Richtungen
   for (const r of s.routes) {
     if (r.tun) continue;
+    if (r.high) { const d = routeDirs(r); r.cells.forEach((c, k) => { if (!o[c] || o[c].tree) o[c] = {}; (o[c].high || (o[c].high = [])).push({ id: r.id, in: d[k], out: d[k + 1], over: !!r.over[k] }); }); continue; }   // Hochband: darunter bleibt die Straße frei
     const d = routeDirs(r);
     r.cells.forEach((c, k) => { const q = o[c] && !o[c].tree ? o[c] : (o[c] = {}); (q.routes || (q.routes = [])).push({ id: r.id, in: d[k], out: d[k + 1], over: !!r.over[k] }); });
   }
@@ -1071,6 +1073,21 @@ function planSwaps(s, max = 6) {
   }
   return pairs.length ? { s: c, cost: s.money - c.money, routes: [], lost: [], pairs, gain: gain / c0 } : { err: 'Die Fabriken stehen schon gut, ein Tausch bringt kaum etwas' };
 }
+// Förderbänder dort, wo Karren am meisten hin und her fahren: vom Hersteller direkt zur Fabrik. Ist am Boden kein Platz, läuft das Band
+// auf Stützen über der Straße. Die Karren dieser Strecke werden frei
+function planBelts(s, max = 24) {
+  const F = {}; for (const f of flows(s).l) { const A = byId(s, f.from), B = byId(s, f.to); if (!A || !B || TYPES[A.type].store || TYPES[A.type].rail || !TYPES[A.type].out || !(TYPES[B.type].in || {})[f.k] || TYPES[B.type].store) continue; const k = A.id + '>' + B.id, q = F[k] = F[k] || { a: A.id, b: B.id, t: 0, n: 0, way: 0 }; q.t++; q.n += f.n; q.way += f.way.length; }
+  const l = Object.values(F).filter(q => q.t >= 5).sort((a, b) => b.way - a.way); if (!l.length) return { err: flows(s).l.length ? 'Zwischen den Fabriken fahren nur wenige Karren, ein Band lohnt sich nicht' : 'Lass die Fabrik erst eine Minute laufen, dann lohnt sich die Suche' };
+  const c = load(save(s)), routes = []; let trips = 0, cells = 0, poor = false;
+  for (const q of l) {
+    if (routes.length >= max) break; const A = byId(c, q.a), B = byId(c, q.b); if (!canLink(c, A, B)) continue;
+    const low = findPath(c, A, B), up = findPath(c, A, B, -1, 0, true), lim = q.way / q.t * 1.3 + 3, len = p => p ? p.cells.length : 1e9, high = len(up) + 3 < (low && !low.into ? len(low) : 1e9); if (Math.min(len(up), low && !low.into ? len(low) : 1e9) > lim) continue;
+    const lv = 1 + BELTS.slice(0, 2).filter(b => q.n * 1.5 > b.cap * 60).length, p = high ? up : low, cost = p.cells.length * (high ? HIGH_COST : BELT_COST) + BELTS[lv - 1].extra * Math.max(1, p.cells.length); if (cost > c.money) { poor = true; continue; }
+    const r = link(c, A, B, 0, -1, false, high); if (!r) continue; if (lv > 1) setBelt(c, r, lv); routes.push(r); trips += q.t; cells += q.way;
+  }
+  if (!routes.length) return { err: poor ? 'Für ein Band fehlen noch Münzen' : 'Für weitere Bänder ist kein Weg frei' };
+  return { s: c, cost: s.money - c.money, routes, lost: [], count: routes.length, high: routes.filter(r => r.high).length, trips, cells };
+}
 // Straßenfelder, auf denen seit Minuten niemand fuhr, zurückbauen. Alle Gebäude bleiben angeschlossen
 const THIN = 40;
 function thinRoads(s) {
@@ -1083,7 +1100,7 @@ function thinRoads(s) {
 function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie festfährt
   const b = byId(s, id);
   if (!b || TYPES[b.type].fixed) return 0;
-  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r), r.spill]);
+  const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r), r.spill, r.high]);
   for (const r of s.routes.filter(r => r.from === id || r.to === id)) removeRoute(s, r.id);
   s.buildings.splice(s.buildings.indexOf(b), 1);
   if (TYPES[b.type].rail) { syncCome(b); for (const k in b.come) s.stock[k] += b.come[k]; b.stock = cargoSum(b.stock); }
@@ -1093,7 +1110,7 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
   touch(s); pairStations(s); joinLinks(s);
-  for (const [f, t, lv, spill] of pairs) { const n = connect(s, byId(s, f), byId(s, t)); if (n && spill) n.spill = true; if (n && !n.tun && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
+  for (const [f, t, lv, spill, high] of pairs) { const n = (high && link(s, byId(s, f), byId(s, t), 0, -1, false, true)) || connect(s, byId(s, f), byId(s, t)); if (n && spill) n.spill = true; if (n && !n.tun && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
   return s.money - before;
 }
 
@@ -1112,8 +1129,8 @@ function canLink(s, A, B) {
   if (!A || !B || A === B || (TYPES[A.type].store ? !(TYPES[B.type].sink || Object.keys(TYPES[B.type].in || {}).length) : !outOf(A) || !takes(B, outOf(A))) || (TYPES[A.type].store && TYPES[B.type].store)) return false;
   return !s.routes.some(r => r.from === A.id && r.to === B.id);
 }
-function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses Band einmünden, möglichst nah an goalCell
-  const o = occupancy(s), T = TYPES[A.type], INF = 1e9;
+function findPath(s, A, B, goalCell = -1, only = 0, high = false) {   // only: nur in dieses Band einmünden, möglichst nah an goalCell
+  const o = occupancy(s), T = TYPES[A.type], INF = 1e9, rail = high ? railCells(s) : null;
   const best = new Float64Array(N * N * 4).fill(INF), prev = new Int32Array(N * N * 4).fill(-1), from = new Int32Array(N * N * 4).fill(-1);
   const heap = [];
   const push = (c, n) => { let i = heap.length; heap.push([c, n]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -1121,7 +1138,7 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
   const inB = c => B && !only && o[c] && o[c].b === B.id;
   // Einmünden: quer auf ein gerades Stück eines Bandes mit demselben Ziel
   const joinCost = (c, d) => {
-    const q = B && o[c] && o[c].routes;
+    const q = !high && B && o[c] && o[c].routes;
     if (!q || q.length > 1 || o[c].road || q[0].in !== q[0].out || (q[0].in + d) % 2 !== 1) return INF;
     const t = s.routes.find(r => r.id === q[0].id);
     if (only ? t.id !== only : t.to !== B.id) return INF;
@@ -1139,7 +1156,10 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
   const enter = (x, y, d) => {
     if (terrain(x, y) !== 'wiese' || !mine(s, x, y)) return INF;
     const c = o[idx(x, y)];
+    if (high && rail.has(idx(x, y))) return INF;
     if (!c) return 1;
+    if (c.high) return high && !c.routes && c.high.length === 1 && c.high[0].in === c.high[0].out && (c.high[0].in + d) % 2 ? 2.5 : INF;   // Hochbänder kreuzen sich quer
+    if (high && c.road && !c.routes) return 1;
     if (c.tree) return 4;                                // Baum im Weg wird gerodet, Umweg bevorzugt
     if (c.road) return !c.routes && !c.gate && !(c.road & (d % 2 ? 10 : 5)) ? 3 : INF;   // als Brücke quer über eine Straße
     if (!c.routes || c.routes.length > 1) return INF;
@@ -1164,7 +1184,7 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
     if (cost >= zc) break;
     if (n < 0) { end = -n - 1; break; }                // Ziel: Knoten kodiert als -(Knoten*4+Richtung)-1
     if (cost > best[n]) continue;
-    const c = n >> 2, d = n & 3, x = colOf(c), y = rowOf(c), crossing = o[c] && (o[c].routes || o[c].road);
+    const c = n >> 2, d = n & 3, x = colOf(c), y = rowOf(c), crossing = o[c] && (o[c].routes || o[c].high || (!high && o[c].road));
     if (c === goalCell && !B && !crossing) { end = n * 4 + d; break; }
     for (let e = 0; e < 4; e++) {
       if (e === (d + 2) % 4 || (crossing && e !== d)) continue;
@@ -1186,7 +1206,7 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
   for (;;) { cells.unshift(n >> 2); if (prev[n] < 0) break; n = prev[n]; }
   const lc = last >> 2;
   return finish(from[n], idx(colOf(lc) + DIRS[dir][0], rowOf(lc) + DIRS[dir][1]), cells,
-    cells.map(c => o[c] && o[c].road ? 1 : o[c] && o[c].routes ? (o[c].routes[0].over ? 0 : 1) : 0));
+    cells.map(c => high ? (o[c] && o[c].high && !o[c].high[0].over ? 1 : 0) : o[c] && o[c].road ? 1 : o[c] && o[c].routes ? (o[c].routes[0].over ? 0 : 1) : 0));
 }
 // ---- Straßen ----
 // s.road: Feld -> Belag (1 bis 3). Benachbarte Felder hängen zusammen, jedes Gebäude am Rand ist angeschlossen. Wer wohin fährt, entscheiden die Karren.
@@ -1316,7 +1336,7 @@ function findRoad(s, A, B, soft = false, src = null, goal = null, reuse = 0.3) {
   const enter = (x, y, d) => {
     if (!inGrid(x, y) || !drivable(s, x, y)) return INF;
     const c = o[idx(x, y)], side = DIRS.reduce((n, [i, j]) => n + (inGrid(x + i, y + j) && o[idx(x + i, y + j)] && o[idx(x + i, y + j)].road ? 0.45 : 0), 0);   // nicht neben einer Straße herlaufen
-    if (!c) return 1 + side; if (c.tree) return 2.5 + side; if (c.b) return INF;
+    if (!c || (c.high && !c.road && !c.routes)) return 1 + side; if (c.tree) return 2.5 + side; if (c.b) return INF;
     if (c.routes) { const r = c.routes[0]; return c.routes.length === 1 && r.in === r.out && (r.in + d) % 2 === 1 ? c.road ? reuse : 2 : soft && !c.road ? 5 : INF; }   // unter einem Band hindurch
     return reuse;                                        // vorhandene Straße mitbenutzen
   };
@@ -1365,10 +1385,10 @@ function clearWay(s, from, to) {
 function settle(s) {
   touch(s);
   const o = occupancy(s);
-  for (const r of s.routes) r.cells.forEach((c, k) => { if (o[c].road) r.over[k] = 1; else if (r.over[k] && o[c].routes.length === 1) r.over[k] = 0; });
+  for (const r of s.routes) r.cells.forEach((c, k) => { if (r.high) { if (r.over[k] && o[c].high.length === 1) r.over[k] = 0; } else if (o[c].road) r.over[k] = 1; else if (r.over[k] && o[c].routes.length === 1) r.over[k] = 0; });
   for (let i = 0; i < 2; i++) for (const r of s.routes) if (r.into) { const t = s.routes.find(q => q.id === r.into); if (t) r.eh = routePoint(t, r.at)[2]; }
 }
-const pathCost = p => p.tun ? p.fresh * ROAD_COST : p.cells.length * BELT_COST;
+const pathCost = p => p.tun ? p.fresh * ROAD_COST : p.cells.length * (p.high ? HIGH_COST : BELT_COST);
 // Band legen; ist dafür kein Platz, als Straße
 const connect = (s, A, B) => canLink(s, A, B) ? link(s, A, B) || layPath(s, A, B) : null;
 // Straße von A nach B bauen. Ergebnis ist nur der Weg für die Vorschau, es entsteht keine feste Verbindung
@@ -1423,10 +1443,10 @@ function layPath(s, A, B) {
   const p = A && B && A !== B && findRoad(s, A, B), cost = p ? pathCost(p) : 0; if (!p || cost > s.money) return null;
   s.money -= cost; layCells(s, p.way); joinAt(s, B); joinAt(s, A); return { ...p, id: 0, from: A.id, to: B.id, paid: 0, items: [] };
 }
-function link(s, A, B, only = 0, near = -1, road = false) {
+function link(s, A, B, only = 0, near = -1, road = false, high = false) {
   if (road) return layPath(s, A, B);
   if (!canLink(s, A, B)) return null;
-  const p = findPath(s, A, B, near, only);
+  const p = findPath(s, A, B, near, only, high); if (p && high && p.cells.length) p.high = true;
   if (!p || pathCost(p) > s.money) return null;
   const r = { id: s.nextId++, from: A.id, to: B.id, ...p, paid: pathCost(p), items: [] };
   s.money -= r.paid;
@@ -1438,7 +1458,7 @@ function link(s, A, B, only = 0, near = -1, road = false) {
 function relay(c, lost, dig = false) {                 // dig: notfalls als Straße
   const routes = [];
   for (const r of lost) {
-    const A = byId(c, r.from), B = byId(c, r.to), n = (r.tun && link(c, A, B, 0, -1, true)) || (r.tun || dig ? connect(c, A, B) : link(c, A, B));
+    const A = byId(c, r.from), B = byId(c, r.to), n = (r.tun && link(c, A, B, 0, -1, true)) || (r.high && link(c, A, B, 0, -1, false, true)) || (r.tun || dig ? connect(c, A, B) : link(c, A, B));
     if (!n) return null;
     if (n.tun) { routes.push(n); for (const it of r.items) giveAll(c, B, it); continue; }
     if (beltLv(r) > 1) setBelt(c, n, beltLv(r));
@@ -1483,7 +1503,7 @@ function bury(s, id) {
   return best || err;
 }
 function pave(s, id, min, dir, every = false) {
-  const all = s.routes.filter(r => id ? r.id === id : fullLen(s, r) >= min), pick = id || every ? all : all.filter(r => !direct(s, r)), kept = all.length - pick.length;
+  const all = s.routes.filter(r => id ? r.id === id : !r.high && fullLen(s, r) >= min), pick = id || every ? all : all.filter(r => !direct(s, r)), kept = all.length - pick.length;
   if (!pick.length) return { err: id ? 'Dieses Band gibt es nicht mehr' : kept ? 'Alle Bänder sind schon auf direktem Weg und bleiben' : 'Es gibt keine solchen Bänder', kept };
   const c = load(save(s)), old = c.routes.slice(), ids = pick.map(r => r.id); c.money += 1e9;
   for (const q of ids) removeRoute(c, q);
@@ -1523,7 +1543,7 @@ function measure(rs) {
 }
 function optimize(s, id = 0, tries = 40) {
   const base = load(save(s)), old = base.routes.slice();
-  for (const r of old.filter(r => !r.tun && (!id || r.from === id || r.to === id))) removeRoute(base, r.id);
+  for (const r of old.filter(r => !r.tun && !r.high && (!id || r.from === id || r.to === id))) removeRoute(base, r.id);
   const lost = old.filter(r => !base.routes.includes(r)), n = lost.length;
   if (!n) return null;
   const before = measure(s.routes.filter(r => lost.some(q => q.id === r.id))), txt = save(base), len = r => { const a = center(byId(base, r.from)), b = center(byId(base, r.to)); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); };
@@ -1604,8 +1624,8 @@ function routePoint(r, d) {
   const n = routeNodes(r), dirs = r.dirs || (r.dirs = routeDirs(r)), L = routeLen(r);
   d = Math.max(0, Math.min(L, d));
   const w = c => [colOf(c) - M0 + 0.5, rowOf(c) - M0 + 0.5];
-  let h = 0;
-  for (let k = 0; k < r.cells.length; k++) if (r.over[k]) { const q = Math.max(0, Math.min(1, (1.3 - Math.abs(d - k - 1)) / 0.8)); h = Math.max(h, 0.42 * q * q * (3 - 2 * q)); }
+  let h = r.high ? HIGH_H : 0;
+  for (let k = 0; k < r.cells.length; k++) if (r.over[k]) { const q = Math.max(0, Math.min(1, (1.3 - Math.abs(d - k - 1)) / 0.8)); h = Math.max(h, (r.high ? HIGH_H : 0) + 0.42 * q * q * (3 - 2 * q)); }
   if (r.eh) { const q = Math.max(0, 1 - (L - d)); h = Math.max(h, r.eh * q * q * (3 - 2 * q)); }
   if (d <= 0.5) { const [x, z] = w(n[0]), D = DIRS[dirs[0]]; return [x + D[0] * d, z + D[1] * d, h, D[0], D[1]]; }
   if (d >= L - 0.5) { const [x, z] = w(n[n.length - 1]), D = DIRS[dirs[dirs.length - 1]], q = L - d; return [x - D[0] * q, z - D[1] * q, h, D[0], D[1]]; }
@@ -1787,7 +1807,7 @@ function railLift(s) {
 function findRail(s, A, B) {
   const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}; for (const l of s.rails || []) l.way.forEach((c, i) => { const a = stepDir(i ? l.way[i - 1] : l.a, c), b = stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); cross[c] = cross[c] === undefined && a === b ? a % 2 : -1; });
   const ports = s.buildings.filter(b => TYPES[b.type].shore), rigs = s.buildings.filter(b => b.rig).map(b => rigAt(b.x, b.y, b.rig)), memo = {};
-  const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; if (rigs.some(p => Math.max(Math.abs(p[0] + M0 - 0.5 - x), Math.abs(p[1] + M0 - 0.5 - y)) < 1.8)) w = 1e9; return memo[c] = w; };
+  const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.high ? 40 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; if (rigs.some(p => Math.max(Math.abs(p[0] + M0 - 0.5 - x), Math.abs(p[1] + M0 - 0.5 - y)) < 1.8)) w = 1e9; return memo[c] = w; };
   const push = (t, n) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, n]; };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
   const add = (n, w, p) => { if (w < (best[n] ?? 1e8)) { best[n] = w; prev[n] = p; push(w, n); return true; } return false; };
@@ -3339,7 +3359,12 @@ function beltGeo(r, ghostly = false) {
   const top = merge([strip([[-.27, .15], [.27, .15]])]);
   const rail = RAILS[beltLv(r) - 1], legs = kit();
   const sides = [strip([[-.34, .03], [-.34, .2], [-.27, .2], [-.27, .14]], rail, -1), strip([[.27, .14], [.27, .2], [.34, .2], [.34, .03]], rail, 1)];
-  for (let i = 2; i < m - 1; i += 4) { const s = SP[i]; if (s.h > .12 && !r.over.some((v, k) => v && Math.abs(s.d - k - 1) < .42)) for (const o of [-.3, .3]) legs.box(.07, s.h + .06, .07, '#7d858d', s.x + s.sx * o, 0, s.z + s.sz * o); }
+  if (r.high) {                                                        // Hochband: Portale mit einem Bein neben jeder Fahrbahn, Türme an beiden Enden
+    sides.push(strip([[-.3, .06], [.3, .06]], '#8c949c'));
+    const D = routeDirs(r), free = k => { const c = r.cells[k], b = S.road[c] ? (occupancy(S)[c].road & 15) : 0; return D[k] === D[k + 1] && !r.over[k] && !(b & (D[k] % 2 ? 5 : 10)); };
+    let last = -2; r.cells.forEach((c, k) => { if (k - last < 2 || !free(k)) return; last = k; const s = SP.reduce((a, q) => Math.abs(q.d - k - 1) < Math.abs(a.d - k - 1) ? q : a), ry = Math.atan2(s.sx, s.sz); legs.box(.08, .07, 1, '#7d858d', s.x, s.h, s.z, ry); for (const o of [-.46, .46]) legs.box(.08, s.h + .04, .08, '#7d858d', s.x + s.sx * o, 0, s.z + s.sz * o, ry); });
+    for (const s of [SP[0], SP[m]]) { const ry = Math.atan2(s.sx, s.sz); legs.box(.2, s.h + .1, .62, '#5d6b78', s.x, 0, s.z, ry); legs.box(.24, .06, .7, '#f5b72e', s.x, s.h + .46, s.z, ry); for (const o of [-.32, .32]) legs.box(.2, .36, .05, '#5d6b78', s.x + s.sx * o, s.h + .1, s.z + s.sz * o, ry); }
+  } else for (let i = 2; i < m - 1; i += 4) { const s = SP[i]; if (s.h > .12 && !r.over.some((v, k) => v && Math.abs(s.d - k - 1) < .42)) for (const o of [-.3, .3]) legs.box(.07, s.h + .06, .07, '#7d858d', s.x + s.sx * o, 0, s.z + s.sz * o); }
   const lg = legs.build();
   sides.push({ pos: [...lg.attributes.position.array], nor: [...lg.attributes.normal.array], col: [...lg.attributes.color.array], tex: new Array(lg.attributes.position.count * 2).fill(0) });
   return [top, merge(sides)];
@@ -3789,6 +3814,7 @@ $('ibu').addEventListener('click', () => { if (sel && sel.id) { const w = stubFo
 const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + (r.kept ? (r.kept === 1 ? ' Ein direktes Band bleibt.' : ' ' + r.kept + ' direkte Bänder bleiben.') : ''), 'Bauen', () => bury(S, all), done, all === -1 ? () => toRoads(-2, title, done) : null); };
 $('mtu').addEventListener('click', () => toRoads(0, 'Umwege zu Straßen', 'Die Straßen sind fertig'));
 $('mta').addEventListener('click', () => toRoads(-1, 'Bänder auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
+$('mfb').addEventListener('click', () => { sheets(null); openPlan('Förderbänder bauen', r => (r.count === 1 ? 'Ein Band' : r.count + ' Bänder') + ' direkt vom Hersteller zur Fabrik' + (r.high ? ', ' + (r.high === r.count ? 'alle' : r.high) + ' davon auf Stützen über den Straßen' : '') + '. Das nimmt rund ' + r.trips + ' Fahrten in der Minute von den Straßen.', 'Bauen', () => planBelts(S), 'Die Bänder laufen'); });
 $('mts').addEventListener('click', () => { sheets(null); openPlan('Plätze tauschen', r => 'Die Wege werden rund ' + Math.round(r.gain * 100) + ' % kürzer: ' + r.pairs.map(q => q.map(id => TYPES[byId(S, id).type].name).join(' und ')).join(', ') + '. Straßen bleiben, wie sie sind.', 'Tauschen', () => planSwaps(S), 'Die Fabriken stehen jetzt günstiger'); });
 $('mth').addEventListener('click', () => { sheets(null); openPlan('Straßen ausdünnen', r => 'Auf ' + r.n + ' Straßenfeldern fährt kaum jemand. Sie werden wieder Wiese, alle Gebäude bleiben angeschlossen.', 'Zurückbauen', () => thinRoads(S), 'Der Platz ist wieder frei'); });
 $('mdi').addEventListener('click', () => { sheets(null); openPlan('Straßennetz verdichten', r => (r.count === 1 ? 'Eine Abkürzung' : r.count + ' Abkürzungen') + ' zwischen Herstellern und Abnehmern. Karren sparen zusammen ' + r.saved + ' Felder Umweg.', 'Bauen', () => densify(S), 'Das Netz ist dichter'); });
@@ -3921,7 +3947,7 @@ function infoUi() {
   } else if (selR.piece) {
     const on = new Set(selR.piece), lv = Math.min(...selR.piece.map(c => S.road[c] || 1)), R = ROADS[lv - 1], n = S.carts.filter(c => (c.mode === 'voll' || c.mode === 'leer') && c.way.some(q => on.has(q))).length; t = R.name; im = 'strasse'; rm = 'Stück abreißen';
     x = 'Karren suchen sich Ziel und Weg selbst: dorthin, wo Ware fehlt, und auf der schnellsten Strecke. ' + (lv === 4 ? 'Eine Hauptstraße bleibt ab etwa ' + WIDE_OFF + ' Fahrten in der Minute, sonst wird sie von selbst zurückgebaut.' : busyRoad(S, selR.piece).length ? 'Hier ist viel los, eine Hauptstraße lohnt sich.' : 'Eine Hauptstraße lohnt sich ab etwa ' + WIDE_ON + ' Fahrten in der Minute.'); f = `<span class="chip pad">${selR.piece.length} ${selR.piece.length === 1 ? 'Feld' : 'Felder'}</span><span class="chip pad">${R.n} je Karren${lv > 1 ? ', ' + TRUCK.n[lv - 1] + ' je LKW' : ''}</span><span class="chip pad">${n} ${n === 1 ? 'Fahrzeug' : 'Fahrzeuge'} hier</span><span class="chip pad">${fmt(Math.round(Math.max(...selR.piece.map(c => trafficAt(S, c)))))} Fahrten/min</span><span class="chip pad">${fmt(S.back)} Waren als Rückfracht</span>`;
-  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband' + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
+  } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = (selR.high ? 'Hochband' : 'Förderband') + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
@@ -4054,11 +4080,15 @@ function up(e) {
   mode = null; start = null;
 }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+// Hochband unter dem Finger: auf Höhe des Bandes suchen, nicht am Boden
+const highPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HIGH_H - .15);
+function hitHigh(x, y, b) { if (!S.routes.some(r => r.high)) return null; ray.setFromCamera(v2.set(x / W * 2 - 1, 1 - y / H * 2), camera); const g = ray.ray.intersectPlane(highPlane, new THREE.Vector3()), c = g ? cellOf(g) : -1, l = c >= 0 && (occupancy(S)[c] || {}).high; if (!l) return null; if (b) { const T = TYPES[b.type], [cx, cz] = center(b); bx.min.set(cx - T.w / 2, 0, cz - T.h / 2); bx.max.set(cx + T.w / 2, T.deco ? .3 : 1.25 + riseOf(b), cz + T.h / 2); if (b.rig || (ray.ray.intersectBox(bx, v3) && v3.distanceTo(ray.ray.origin) < g.distanceTo(ray.ray.origin))) return null; }   // Gebäude steht davor
+  const q = l.find(r => r.over) || l[0]; return S.routes.find(r => r.id === q.id); }
 function tap(x, y) {
   const g = ground(x, y), c = cellOf(g);
   if (isPaint()) { paintAt(x, y, true); return; }
   if (placing) { const T = TYPES[placing.type]; moveGhost(Math.round(g.x + M0 - T.w / 2), Math.round(g.z + M0 - T.h / 2)); return; }
-  const b = hitBuilding(x, y); if (b) { openInfo(b, null); return; }
+  const b = hitBuilding(x, y), hb = hitHigh(x, y, b); if (hb) { openInfo(null, hb); return; } if (b) { openInfo(b, null); return; }
   // Schild oder Boden einer fremden Insel: Kauffenster
   if (tags.some((d, k) => { if (!d || d.hidden) return false; const p = toScreen(ISLES[k].x, .5, ISLES[k].z); return (Math.abs(p[0] - x) < 62 && Math.abs(p[1] - y) < 32) || Math.hypot(g.x - ISLES[k].x, g.z - ISLES[k].z) < ISLES[k].r; })) { openIsles(); return; }
   const o = c >= 0 ? occupancy(S)[c] : null;
