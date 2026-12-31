@@ -21,6 +21,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Hafen in fünf Stufen ausbaubar, ab Stufe 3 fährt ein zweites Schiff
 - Straßennetz verdichten: legt Abkürzungen an, wo Karren große Umwege fahren. Direkte Förderbänder bleiben beim Umstellen erhalten
 - Weideinsel mit Textil: Schafweide → Spinnerei → Schneiderei (Kleidung), Polsterei macht aus Stoff und Möbeln Sofas
+- Materialfluss: Fabriken mit Bedarf werden zuerst beliefert, Aufträge bekommen einen festen Anteil, ins Lager geht nur Überschuss. Das Eingangslager einer Fabrik wächst mit ihrer Stufe
+- Bis zu drei Häfen, jeder mit eigenen Schiffen
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

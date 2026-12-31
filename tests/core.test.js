@@ -158,7 +158,7 @@ const rich = () => { const s = C.newState(); s.money = 1e5; return s; };
   for (const q of s.routes.slice()) C.removeRoute(s, q.id); ok(s.money === v + r[0].cells.length * 2 + r[1].cells.length * 2 + o.cells.length * 2, 'Abriss erstattet Bänder samt Aufpreis');
 }
 { // Hafen
-  const s = rich(), P = spots(s, 'hafen'); ok(P.length >= 12 && P.every(p => C.pier(...p).len < 7), 'Plätze für den Hafen: ' + P.length); const p = P.sort((a, b) => Math.hypot(a[0] - 12, a[1] - 22) - Math.hypot(b[0] - 12, b[1] - 22))[0], h = C.build(s, 'hafen', ...p), f = C.build(s, 'forst', ...best(s, 'forst')); ok(h && C.link(s, f, h) && C.canPlace(s, 'hafen', ...P[P.length - 1]) === 'Es gibt schon einen Hafen', 'Hafen gebaut und angeschlossen, nur einer erlaubt');
+  const s = rich(), P = spots(s, 'hafen'); ok(P.length >= 12 && P.every(p => C.pier(...p).len < 7), 'Plätze für den Hafen: ' + P.length); const p = P.sort((a, b) => Math.hypot(a[0] - 12, a[1] - 22) - Math.hypot(b[0] - 12, b[1] - 22))[0], h = C.build(s, 'hafen', ...p), f = C.build(s, 'forst', ...best(s, 'forst')); ok(h && C.link(s, f, h) && C.canPlace(s, 'hafen', ...P.find(q => Math.abs(q[0] - p[0]) < 5 && Math.abs(q[1] - p[1]) < 5 && Math.max(Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])) > 2)) === 'Zu nah am nächsten Hafen', 'Hafen gebaut und angeschlossen, der nächste braucht Abstand');
   h.stock.stahl = 200; const c = s.money; run(s, 12); ok(h.ship.phase === 'fahrt' && s.sold.stahl === 120 && Math.abs(s.money - c - 120 * 16 * 1.1) < 900, 'Schiff fährt mit 120 Waren und 10 % Aufschlag'); run(s, 85); ok(s.sold.stahl === 200, 'Es kommt zurück und holt den Rest'); run(s, 60); const q = C.load(C.save(s)); run(q, 5); ok(q.buildings.some(b => b.ship), 'Hafen übersteht Speichern'); h.stock.brett = 7; const k = s.stock.brett; C.removeBuilding(s, h.id); ok(s.stock.brett === k + 7, 'Beim Abriss zieht das Lager zum Verkaufshof um');
 }
 { // Hafen aus altem Spielstand, der jetzt vor einer Nachbarinsel läge
@@ -329,6 +329,18 @@ const gone = s => s.carts.reduce((n, c) => n + (c.n || 0), 0), got = (s, k) => s
   s.stars = 0; s.done = 0; s.act = 1; s.orders = [0, 1, 2].map(i => ({ who: 'k' + i, text: '', items: { brett: 10 }, have: { brett: 0 }, stars: i + 1, reward: 100 })); s.stock.brett = 15; run(s, 40);
   ok(s.done === 1 && s.stars === 2 && s.orders[1].who !== 'k1' && s.orders[0].have.brett === 5, 'Der gewählte Auftrag wird zuerst bedient, der Rest zählt für andere');
   s.stars = 40; ok(C.rank(s).lvl === 5 && C.priceOf(s, 'brett') > 6, 'Ansehen steigt und hebt die Preise'); const q = C.load(C.save(s)); ok(JSON.stringify(q.orders) === JSON.stringify(s.orders), 'Aufträge überstehen Speichern');
+}
+{
+  // Mehrere Häfen
+  const s = rich(); s.money = 1e6; s.goal = C.GOALS.length; s.prio = false; const hs = []; for (const q of spots(s, 'hafen')) if (!C.canPlace(s, 'hafen', ...q)) { const h = C.build(s, 'hafen', ...q); if (h) hs.push(h); if (hs.length > 3) break; }
+  ok(hs.length === 3, 'Bis zu drei Häfen: ' + hs.length); for (const h of hs) h.stock.stahl = 100; run(s, 30); ok(hs.every(h => h.ship.phase === 'fahrt') && s.sold.stahl === 300, 'Jeder Hafen hat sein eigenes Schiff');
+  const q = C.load(C.save(s)); ok(q.buildings.filter(b => b.ship).length === 3, 'Alle Häfen überstehen das Speichern'); C.removeBuilding(q, hs[1].id); run(q, 5); ok(q.buildings.filter(b => b.ship).length === 2, 'Einer lässt sich abreißen');
+}
+{
+  // Fabriken zuerst: Holz geht ins Sägewerk, solange dort Platz ist, erst dann zum Hof
+  const go = want => { const s = rich(), m = s.buildings[0]; wood(s); s.goal = C.GOALS.length; s.prio = want; const f = C.build(s, 'forst', 8, 16), g = C.build(s, 'saege', 16, 20); line(s, 12, 14, 12, 20); C.layStub(s, f, C.idx(12, 17)); C.layStub(s, g); C.layStub(s, m);
+    if (want) { s.orders = [{ name: 'Test', items: { holz: 12 }, have: { holz: 0 }, reward: 1, xp: 1 }]; s.act = 0; } let early = 0; for (let i = 0; i < 90; i++) { run(s, 1); if (!want && (g.inb.holz || 0) < 1 && !g.busy && i > 40) early++; } return { hof: got(s, 'holz'), brett: got(s, 'brett'), early }; };
+  const a = go(false), b = go(true); ok(a.hof <= 2 && a.brett > 5 && b.hof > a.hof, 'Fabrik zuerst: ohne Auftrag ' + a.hof + ' Holz am Hof, mit Auftrag ' + b.hof + ' (Bretter ' + a.brett + ' und ' + b.brett + ')');
 }
 { // Gelände
   const s = rich(); let land = 0; for (let i = 0; i < C.N * C.N; i++) if (C.terrain(C.colOf(i), C.rowOf(i)) === 'wiese' && !C.isleOf(C.colOf(i), C.rowOf(i))) land++;

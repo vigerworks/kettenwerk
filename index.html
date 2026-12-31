@@ -267,7 +267,7 @@ const TYPES = {
   polsterei: { name: 'Polsterei',       w: 2, h: 2, cost: 12000, in: { stoff: 1, moebel: 1 }, out: 'sofa', t: 6, need: ['stoff', 15], text: 'Bezieht Möbel mit Stoff, so entstehen Sofas.' },
   lager:     { name: 'Lagerhaus',       w: 2, h: 2, cost: 200, in: {}, store: true, need: ['brett', 40], text: 'Puffert eine Warensorte zwischen Hersteller und Abnehmer.' },
   drohne:    { name: 'Drohnenhof',      w: 2, h: 2, cost: 1200, in: {}, drone: true, need: ['stahl', 20], text: 'Drohnen versorgen alle Gebäude im Umkreis, ganz ohne Bänder.' },
-  hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, single: true, need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
+  hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, max: 3, need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
   baum:      { name: 'Setzling',            w: 1, h: 1, cost: 5,   deco: true, text: 'Tippe oder ziehe über die Wiese. Wächst in gut einer Minute zum Baum.' },
   strasse:   { name: 'Straße',          w: 1, h: 1, cost: 4,   deco: true, text: 'Ziehe über die Wiese. Gebäude am Rand sind angeschlossen.' },
@@ -457,7 +457,7 @@ function advice(s) {
   const dry = work1.filter(b => st.get(b) === 'keinwald' || st.get(b) === 'wenigwald'); if (dry.length) out.push({ w: 6 + dry.length, icon: 'baum', go: dry[0].id, text: 'Der Wald wird knapp. Eine Försterei oder Setzlinge helfen.' });
   const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => TYPES[b.type].out === q)); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
   const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
-  const port = s.buildings.find(b => b.ship), full = port ? Math.round(sumOf(port.stock)) : 0; if (full > 400) out.push({ w: 6, icon: 'hafen', go: port.id, text: 'Im Hafen warten ' + full + ' Waren. ' + (upCost(port) ? 'Ein Ausbau macht die Schiffe größer.' : 'Mehr Fahrzeuge am Verkaufshof helfen.') });
+  const port = s.buildings.filter(b => b.ship).sort((a, b) => sumOf(b.stock) - sumOf(a.stock))[0], full = port ? Math.round(sumOf(port.stock)) : 0; if (full > 400) out.push({ w: 6, icon: 'hafen', go: port.id, text: 'Im Hafen warten ' + full + ' Waren. ' + (upCost(port) ? 'Ein Ausbau macht die Schiffe größer.' : 'Mehr Fahrzeuge am Verkaufshof helfen.') });
   return out.sort((a, b) => b.w - a.w);
 }
 
@@ -755,7 +755,8 @@ function canPlace(s, type, x, y) {   // null = geht, sonst Grund
     if (c && !(c.tree && type !== 'baum')) return c.tree ? 'Hier steht schon ein Baum' : 'Hier ist schon etwas';
   }
   if (T.only && isleOf(x, y) !== T.only) return 'Geht nur auf der ' + ISLES[T.only].name;
-  if (T.single && count(s, type)) return 'Es gibt schon einen Hafen';
+  if (T.max && count(s, type) >= T.max) return 'Mehr als ' + T.max + ' Häfen gehen nicht';
+  if (T.max && s.buildings.some(b => b.type === type && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 5)) return 'Zu nah am nächsten Hafen';
   if (T.shore && !pier(x, y)) return 'Muss am Ufer stehen';
   if (T.coast && !nearSea(x, y, T)) return 'Muss direkt am Strand stehen';
   if (T.rock && !nearRock(x, y, T)) return 'Muss direkt an den Felsen stehen';
@@ -891,7 +892,7 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
 // ---- Straßen ----
 // s.road: Feld -> Belag (1 bis 3). Benachbarte Felder hängen zusammen, jedes Gebäude am Rand ist angeschlossen. Wer wohin fährt, entscheiden die Karren.
 const ROAD_COST = 4, ROAD_X = [0, 6, 15];              // Aufpreis je Feld für Pflaster und Asphalt
-const ROADS = [{ name: 'Feldweg', v: 1.5, n: 1 }, { name: 'Pflasterstraße', v: 2.3, n: 2 }, { name: 'Asphaltstraße', v: 3.1, n: 3 }];   // Tempo und Waren je Karren
+const ROADS = [{ name: 'Feldweg', v: 1.5, n: 1 }, { name: 'Pflasterstraße', v: 2.3, n: 2 }, { name: 'Asphaltstraße', v: 3.1, n: 4 }];   // Tempo und Waren je Karren
 const NETS = new WeakMap(), touch = s => NETS.delete(s);
 // Netz mit Einfahrten und zusammenhängenden Teilen, bis zur nächsten Änderung gemerkt
 function net(s) {
@@ -1309,7 +1310,7 @@ function droneTask(s, st, d) {
       const linked = own && s.routes.some(r => r.from === A.id && r.to === B.id); if (own && !stuck && (linked || T.sink || T.store)) continue;
       let v, room = 99;
       if (T.sink) v = 2 + (want.includes(k) ? 5 : 0); else if (T.store) { room = storeCap(B) - B.out - way; v = 1; }
-      else { room = T.in[k] * 3 - (B.inb[k] || 0) - way; v = 6 + 4 * room / (T.in[k] * 3) + (want.length && helps(s, B, k, want) ? 3 : 0); }
+      else { room = inCap(B, k) - (B.inb[k] || 0) - way; v = 6 + 4 * room / inCap(B, k) + (want.length && helps(s, B, k, want) ? 3 : 0); }
       if (own && !stuck && (B.inb[k] || 0) + way >= T.in[k] * 1.5) continue;
       if (room < 1 || (T.sink && free < 2 && !A.idle)) continue;
       v -= (Math.hypot(a[0] - b[0], a[1] - b[1]) + Math.hypot(a[0] - d.x, a[1] - d.z)) * 0.12; if (own) v -= 1;
@@ -1337,8 +1338,10 @@ function droneStep(s, st, dt) {
   }
 }
 // ---- Karren: suchen sich Ziel und Weg selbst. mode: voll (liefert), leer (fährt zur nächsten Ladung), steht (wartet in einem Gebäude) ----
+// Eingangslager einer Fabrik: wächst mit der Stufe, damit schnelle Maschinen zwischen zwei Karren nicht leerlaufen
+const inCap = (B, k) => TYPES[B.type].in[k] * (2 + (B.lv || 1));
 const pile = (s, B) => B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
-const CARTS_MAX = 240, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
+const CARTS_MAX = 400, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
 // Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
 function waysFrom(s, n, id) {
   let w = n.ways.get(id); if (w) return w; w = { time: {}, prev: {}, a: {} }; const heap = [];
@@ -1353,21 +1356,22 @@ function gateOf(n, w, id) { let best = null; for (const g of n.gates.get(id) || 
 function tripTo(s, n, w, id) { const e = gateOf(n, w, id), way = []; for (let c = e.g.c; c >= 0; c = w.prev[c]) way.unshift(c); return { a: w.a[way[0]], b: e.g.a, way, tun: way.length + 1, d: 0, lv: Math.min(...way.map(c => s.road[c])) }; }
 // Bestes Ziel für Ware k ab Gebäude A: wo sie am meisten fehlt, Aufträge zuerst, Nähe zählt mit. Jede fünfte Ladung geht an die andere Sorte Abnehmer.
 function aimFor(s, n, A, k, belts = [], stuck = true) {
-  const w = waysFrom(s, n, A.id), want = wanted(s), also = asked(s), T = TYPES[A.type]; let shop = null, work1 = null;
+  const w = waysFrom(s, n, A.id), want = wanted(s), T = TYPES[A.type], hot = (n.gap[k] || 0) > 0, warm = (n.gap2[k] || 0) > 0; let shop = null, work1 = null, depot = null;
   for (const B of s.buildings) {
     if (B === A || !takes(B, k)) continue; const U = TYPES[B.type], e = gateOf(n, w, B.id); if (!e || (T.store && U.store)) continue;
-    const due = n.due[B.id + k] || 0, hot = want.includes(k), warm = also.includes(k); let room = 99, v;
+    const due = n.due[B.id + k] || 0; let room = 99, v, dry = false;
     if (belts.length && !stuck && (U.store || (U.sink && !hot && !warm) || belts.some(r => r.to === B.id))) continue;   // hat eigene Bänder: Karren nur dorthin, wo keines liegt
     if (U.sink) { if (T.store && !hot && !warm && A.out < storeCap(A) * 0.9) continue; if (!hot && !warm && (pile(s, B)[k] || 0) + due >= YARD) continue; v = 2 + (hot ? 28 : warm ? 9 : 0) - Math.min(4, stockIn(s, B) / 150); }   // liegt dort schon genug, bleibt die Ware für andere
     else if (U.store) { room = storeCap(B) - B.out - due; v = s.buildings.some(b => TYPES[b.type].in && TYPES[b.type].in[k]) ? 3 : -99; }   // puffern nur, was auch jemand verarbeitet
-    else { const need = U.in[k]; room = need * (3 + Math.ceil(e.t * work(s, B) / U.t)) - (B.inb[k] || 0) - due; v = 6 + 4 * Math.min(1, room / (need * 3)) + (want.some(q => leadsTo(U.out, q)) ? 12 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
-      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; if (!due && (B.inb[k] || 0) < need) v += Math.min(6, (s.time - got[k]) / 10); }   // wer lange nichts bekam, kommt nach vorn
-    if (room < 1) continue; v -= e.t * 0.25; const q = { to: B.id, v, room, t: e.t };
-    if (U.sink) { if (!shop || v > shop.v) shop = q; } else if (!work1 || v > work1.v) work1 = q;
+    else { const need = U.in[k]; room = inCap(B, k) + need * Math.ceil(e.t * work(s, B) / U.t) - (B.inb[k] || 0) - due; v = 6 + 12 * room / (inCap(B, k) + need * Math.ceil(e.t * work(s, B) / U.t)) + (want.some(q => leadsTo(U.out, q)) ? 10 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
+      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; dry = (B.inb[k] || 0) + due < need * (1 + e.t * work(s, B) / U.t); if (!due && (B.inb[k] || 0) < need) v += Math.min(14, (s.time - got[k]) / 5); }   // wer lange nichts bekam, kommt nach vorn
+    if (room < 1) continue; v -= e.t * (U.in ? 0.1 : 0.25); const q = { to: B.id, v, room, t: e.t, dry };   // gleichmäßig nach Füllstand, Entfernung zählt nur wenig
+    if (U.sink) { if (!shop || v > shop.v) shop = q; } else if (U.store) { if (!depot || v > depot.v) { q.half = B.out + due < storeCap(B) / 2; depot = q; } } else if (!work1 || v > work1.v) work1 = q;
   }
-  if (shop && work1 && work1.v < -50) return shop;
-  if (shop && work1) { const [p, q] = shop.v > work1.v ? [shop, work1] : [work1, shop]; return (A.mix || 0) === SHARE - 1 ? q : p; }
-  return shop || work1;
+  // Fabriken zuerst. Fehlt Ware für den gewählten Auftrag, bekommt er jede zweite Ladung (ist keine Fabrik knapp, alle), die übrigen Aufträge jede dritte
+  if (shop && work1) { const turn = A.mix || 0; return hot ? (work1.dry && turn % 2 ? work1 : shop) : warm ? (turn % (work1.dry ? 3 : 2) === 2 - (work1.dry ? 0 : 1) ? shop : work1) : work1; }
+  // Erst wenn keine Fabrik Platz hat: Lagerhaus bis zur Hälfte füllen, dann verkaufen, dann den Rest einlagern
+  return work1 || (shop && (hot || warm) ? shop : depot && depot.half && depot.v > -50 ? depot : shop || depot);
 }
 function roadStep(s, dt, hold) {
   const n = net(s); if (!n.gates.size && !s.carts.length) return;
@@ -1380,6 +1384,10 @@ function roadStep(s, dt, hold) {
     if (c.n) n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.n; else empty[c.to] = (empty[c.to] || 0) + 1;
     if (c.mode === 'steht') continue; const q = here(c), i = c.way.indexOf(q), k = q * 4 + stepDir(q, i + 1 < c.way.length ? c.way[i + 1] : c.b); c.lane = k; n.crowd[q] = (n.crowd[q] || 0) + 1; lane[k] = (lane[k] || 0) + 1;
   }
+  // Was Aufträgen und Ziel noch fehlt, abzüglich dessen, was schon am Hof liegt oder dorthin fährt
+  n.gap = {}; n.gap2 = {}; { const sinks = s.buildings.filter(b => TYPES[b.type].sink), have = {}; for (const b of sinks) for (const k in ITEMS) have[k] = (have[k] || 0) + (pile(s, b)[k] || 0) + (n.due[b.id + k] || 0);
+    const g = goalAt(s), miss = (o, m) => { for (const k of missing(o)) m[k] = (m[k] || 0) + o.items[k] - (o.have[k] || 0); }, act = {}, rest = {}; if (s.prio !== false) s.orders.forEach((o, i) => { if (o) miss(o, i === s.act ? act : rest); }); if (g && g.item && s.prio !== false) act[g.item] = Math.max(act[g.item] || 0, 20);
+    for (const k in ITEMS) { n.gap[k] = (act[k] || 0) - have[k]; n.gap2[k] = (act[k] || 0) + (rest[k] || 0) - have[k]; } }
   // Beladen
   for (const b of s.buildings) {
     const k = outOf(b); b.keep = b.keep || 0; if (!k || !n.gates.has(b.id)) { b.keep = 0; continue; }
@@ -1388,11 +1396,11 @@ function roadStep(s, dt, hold) {
     if (!b.aim || b.out < 1) { b.age = 0; continue; } b.age = (b.age || 0) + dt; if (wait || b.rest > 0) continue;
     const free = b.out - (hold[b.id] || 0); if (free < 1) continue;
     const idle = s.carts.find(c => c.mode === 'steht' && !c.n && c.to === b.id), full = b.out >= CAP_OUT - 1, a = aimFor(s, n, b, k, belts, stuck || !belts.length); if (!a) { b.aim = 0; continue; }
-    const trip = tripTo(s, n, waysFrom(s, n, b.id), a.to), cap = ROADS[trip.lv - 1].n; if (free < cap && b.age < 2.5 && !full) continue;
+    const trip = tripTo(s, n, waysFrom(s, n, b.id), a.to), cap = ROADS[trip.lv - 1].n; if (free < cap && b.age < (a.dry ? 1 : 2.5) && !full) continue;   // hungrige Fabrik: nicht auf volle Ladung warten
     if (!idle && !full && b.age < 4 && s.carts.some(c => c.mode === 'leer' && c.to === b.id && c.way.length - c.d < 4)) continue;   // gleich kommt ein leerer Karren
     if (!idle && s.carts.length >= CARTS_MAX) continue;
     const m = Math.min(cap + (idle ? 1 : 0), free, Math.ceil(a.room)), c = idle || { id: s.nextId++ }; if (!idle) s.carts.push(c); else { s.back += m; empty[b.id]--; }
-    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); b.out -= m; b.rest = 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % SHARE; n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
+    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); b.out -= m; b.rest = 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % 6; const D = byId(s, a.to); if (TYPES[D.type].sink) { n.gap[k] -= m; n.gap2[k] -= m; } n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
   }
   // Überfüllter Hafen: Karren bringen Ware zum Verkaufshof, solange dort Platz ist
   for (const b of s.buildings) {
@@ -1409,7 +1417,7 @@ function roadStep(s, dt, hold) {
     }
     c.t += dt;
     if (c.n) {                                           // abladen, soweit Platz ist
-      const T = TYPES[B.type]; if (T.store && !B.item) B.item = c.k; const m = !takes(B, c.k) ? 0 : Math.min(c.n, T.sink ? c.n : T.store ? storeCap(B) - B.out : T.in[c.k] * 3 - (B.inb[c.k] || 0));
+      const T = TYPES[B.type]; if (T.store && !B.item) B.item = c.k; const m = !takes(B, c.k) ? 0 : Math.min(c.n, T.sink ? c.n : T.store ? storeCap(B) - B.out : inCap(B, c.k) - (B.inb[c.k] || 0));
       if (m > 0) { giveAll(s, B, { k: c.k, n: m }); (B.got || (B.got = {}))[c.k] = s.time; c.n -= m; c.t = 0; }
       if (c.n && c.t > 2) { c.t = 1; const a = aimFor(s, n, B, c.k); if (a) { const { n: m2, k } = c; Object.assign(c, tripTo(s, n, waysFrom(s, n, B.id), a.to), { mode: 'voll', n: m2, k, to: a.to, t: 0 }); } }   // kein Platz: woanders hin
       if (c.n) continue;
@@ -1522,7 +1530,7 @@ function step(s, dt) {
     if (f && f.d >= routeLen(r) - 1e-6) {
       if (TYPES[B.type].sink) { give(s, B, f.k); r.items.shift(); r.flow += 1 / 15; }
       else if (TYPES[B.type].store) { if (B.out < storeCap(B)) { B.out++; r.items.shift(); r.flow += 1 / 15; } }
-      else if ((B.inb[f.k] || 0) < TYPES[B.type].in[f.k] * 3) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
+      else if ((B.inb[f.k] || 0) < inCap(B, f.k)) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
     }
   }
   pickup(s, dt); fleetStep(s, dt); statStep(s, dt);
@@ -2168,10 +2176,15 @@ function drawDrones(dt) {
   }
   for (; i < flock.length; i++) flock[i].visible = false;
 }
-const fleetSea = [];                                     // bis zu zwei Schiffe
+const seas = new Map();                                  // je Hafen bis zu zwei Schiffe
 const shipPath = b => new THREE.CatmullRomCurve3(shipRoute(b).pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 function drawShip(dt) {
-  const b = S.buildings.find(q => q.ship), list = b ? shipsOf(b) : [], key = b ? b.x + ',' + b.y : '', cap = b ? shipCap(S, b) : 1;
+  const ports = S.buildings.filter(q => q.ship);
+  for (const [id, l] of seas) if (!ports.some(b => b.id === id)) { for (const o of l) if (o) scene.remove(o.g); seas.delete(id); }
+  ports.forEach((b, n) => { if (!seas.has(b.id)) seas.set(b.id, []); drawPort(dt, b, seas.get(b.id), n); });
+}
+function drawPort(dt, b, fleetSea, n) {
+  const list = shipsOf(b), key = b.x + ',' + b.y, cap = shipCap(S, b);
   for (let i = 0; i < Math.max(list.length, fleetSea.length); i++) {
     let o = fleetSea[i]; const v = list[i]; if (!v) { o.g.visible = false; continue; }
     if (!o) { o = fleetSea[i] = { g: VEHICLES.schiff(), key: '', u: 0 }; scene.add(o.g); } const g = o.g; g.visible = true; g.scale.setScalar(1 + .06 * ((b.lv || 1) - 1));
@@ -2181,7 +2194,8 @@ function drawShip(dt) {
     if (f >= .5 && list.some(q => q !== v && q.phase === 'laden')) u = Math.max(u, wait); o.u = o.fresh || Math.abs(u - o.u) > .4 ? u : o.u + Math.max(-dt * .06, Math.min(dt * .06, u - o.u)); if (v.phase === 'fahrt' && f < .5) o.u = Math.max(u, o.u * (f < .1 ? 1 : 0));
     const p = o.path.getPointAt(o.u), q = o.path.getTangentAt(o.u), back = v.phase === 'warten' || (f >= .5 && o.u > .02) || (v.phase === 'laden' && o.u > .02), a = Math.atan2(q.x, q.z) + (back ? Math.PI : 0);
     let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += o.fresh ? e : e * Math.min(1, dt * .9); o.fresh = false;
-    g.position.set(p.x, -.8 + Math.sin(T * 1.4 + i * 2) * .035, p.z); g.rotation.z = Math.sin(T * 1.1 + i) * .02;
+    g.position.set(p.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2.2 * o.u * o.u, -.8 + Math.sin(T * 1.4 + i * 2 + n) * .035, p.z);   // vor der Stadt fahren die Schiffe der Häfen nebeneinander
+    g.rotation.z = Math.sin(T * 1.1 + i) * .02;
     g.userData.box.forEach((w, k) => { w.visible = k < Math.ceil(v.n / cap * 12); });
     if (v.phase === 'fahrt' && (o.sm = (o.sm || 0) + dt) > .5) { o.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
   }
