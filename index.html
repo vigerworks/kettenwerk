@@ -113,6 +113,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
 #flu{position:fixed;left:8px;right:8px;margin:0 auto;max-width:460px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 10px 9px}#flu p{margin:5px 2px 6px;font-size:14px;color:var(--soft)}#flu .fk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#flu .fk button{flex:none;min-width:50px;height:44px;border:3px solid transparent;border-radius:12px;background:#f3e0b8;color:var(--ink);font:600 15px Fredoka,sans-serif;padding:0 5px}#flu .fk button.on{border-color:var(--go);background:#f3f3cf}#flu .fk img{width:36px;height:31px;object-fit:contain;display:block}#flu .fl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}#flu .fl span{display:flex;align-items:center;gap:4px;white-space:nowrap}#flu .fl i,.dot{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block;margin-right:3px}#flu .btn{margin-left:auto;flex:none;min-height:42px;font-size:16px;padding:0 14px}
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
+#sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
 #leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
 #oev{display:block;min-height:44px;font-size:15px;text-decoration:underline;color:var(--soft);padding:0 2px}#oev[hidden]{display:none}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
@@ -196,6 +197,21 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="stt" role="tablist"><button role="tab" data-s="0">Waren</button><button role="tab" data-s="1">Betriebe</button><button role="tab" data-s="2">Einnahmen</button><button role="tab" data-s="3">Verkehr</button></div>
   <div id="stb"></div>
 </div>
+<div id="sav" class="sheet paper" hidden>
+  <div class="hd"><div style="flex:1"><h2>Spielstand</h2><p id="svs"></p></div><button class="x" id="svo" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="sva">
+    <h3>Sichern</h3>
+    <div class="row"><button class="btn" id="svf">Als Datei speichern</button><button class="btn alt" id="svt" hidden>Teilen</button></div>
+    <div class="row"><button class="btn alt" id="svc">Als Text kopieren</button></div>
+    <h3>Übernehmen</h3>
+    <p>Öffne Kettenwerk auf dem anderen Gerät und wähle dort die Datei oder füge den Text ein.</p>
+    <div class="row"><button class="btn alt" id="svl">Datei wählen</button></div>
+    <textarea id="svx" rows="2" placeholder="Oder den kopierten Text hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="row" id="svb" hidden><button class="btn alt" id="svr">Vorherigen Stand zurückholen</button></div>
+    <input type="file" id="svi" accept=".txt,.json,text/plain,application/json" hidden>
+  </div>
+  <div id="svp" hidden><p id="svq"></p><div class="row"><button class="btn alt" id="svn">Abbrechen</button><button class="btn" id="svy">Übernehmen</button></div></div>
+</div>
 <div id="flu" class="paper" hidden><div class="fk" id="fluk"></div><p id="fluh"></p><div class="fl"><span><i style="background:#1e8dff"></i>zur Fabrik</span><span><i style="background:#ffb514"></i>zum Verkauf</span><span><i style="background:#e0409a"></i>ins Lager</span><button class="btn" id="fluo">Fertig</button></div></div>
 <div id="leg" class="paper" hidden><span><i style="background:#58b947"></i>frei</span><span><i style="background:#f5b72e"></i>belebt</span><span><i style="background:#d6452f"></i>voll</span><button class="btn" id="lego">Fertig</button></div>
 <div id="men" class="sheet paper" hidden>
@@ -209,6 +225,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
   <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Umwege zu Straßen</button></div>
   <div class="row"><button class="btn alt" id="mta">Bänder auf Straßen umstellen</button><button class="btn alt" id="mdi">Straßennetz verdichten</button></div>
+  <div class="row"><button class="btn alt" id="msv">Spielstand sichern und übertragen</button></div>
   <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
 </div>
 <div id="toast" class="paper"></div>
@@ -1818,6 +1835,14 @@ function upgrade(s) {
   }
   return r;
 }
+// Fremder Text wird geprüft, bevor er den laufenden Stand ersetzt: bekannte Gebäude, brauchbare Zahlen, kein HTML in Namen
+function readSave(txt) {
+  let q; try { q = JSON.parse(txt, (k, v) => typeof v === 'string' ? v.replace(/[<>&"]/g, '') : v); } catch { return { err: 'Das ist kein Spielstand von Kettenwerk' }; }
+  if (!q || q.v !== 2 || !Array.isArray(q.buildings) || !Array.isArray(q.routes)) return { err: 'Das ist kein Spielstand von Kettenwerk' };
+  if ((q.gv || 0) > newState().gv) return { err: 'Dieser Stand kommt aus einer neueren Version. Lade die Seite hier einmal neu und versuche es noch einmal' };
+  if (!Number.isFinite(q.money) || !q.buildings.some(b => b.type === 'markt') || q.buildings.some(b => !b || !TYPES[b.type] || !Number.isInteger(b.x) || !Number.isInteger(b.y))) return { err: 'Der Spielstand ist beschädigt' };
+  const s = load(JSON.stringify(q)); return s ? { s } : { err: 'Der Spielstand ist beschädigt' };
+}
 function load(txt) {
   try { const s = JSON.parse(txt); return s && s.v === 2 && Array.isArray(s.buildings) && Array.isArray(s.routes) ? convertCables(upgrade(s)) : null; } catch { return null; }
 }
@@ -3102,7 +3127,7 @@ $('turn').addEventListener('click', () => { rot++; });
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
 let heatOn = false;
-function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu']) $(s).hidden = s !== which; $('leg').hidden = which !== 'karte'; heatOn = which === 'karte'; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
+function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu', 'sav']) $(s).hidden = s !== which; $('leg').hidden = which !== 'karte'; heatOn = which === 'karte'; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
@@ -3298,6 +3323,41 @@ $('mau').addEventListener('click', () => { S.auto = !S.auto; prioUi(); persist()
 for (const [id, k] of [['mfx', 'fx'], ['msee', 'sea']]) $(id).addEventListener('click', () => { snd[k] = !snd[k]; try { localStorage.setItem('kettenwerk-ton', JSON.stringify({ fx: snd.fx, sea: snd.sea })); } catch { /* egal */ } prioUi(); });
 $('mpr').addEventListener('click', () => { S.prio = S.prio === false; prioUi(); persist(); });
 $('mno').addEventListener('click', () => sheets(null));
+// ---- Spielstand sichern und übertragen: gepackt als Text, in einer Datei oder über die Zwischenablage ----
+const MARK = 'KETTENWERK', OLD = KEY + '-vorher';
+const zip = async (bytes, S0) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S0)).arrayBuffer());
+async function packText(txt) {
+  let b = new TextEncoder().encode(txt), v = 0; if (window.CompressionStream) { b = await zip(b, new CompressionStream('gzip')); v = 1; }
+  let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return MARK + v + ':' + btoa(s);
+}
+async function unpackText(txt) {
+  const t = txt.replace(/\s+/g, ''), m = t.match(/KETTENWERK([01]):([A-Za-z0-9+/=]+)/); if (!m) return txt.trim(); let b = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); if (m[1] === '1') b = await zip(b, new DecompressionStream('gzip')); return new TextDecoder().decode(b);
+}
+const about = s => `${coin(Math.round(s.money))} · ${s.buildings.length} Gebäude · ${s.isles.length} Nachbarinseln · Ansehen ${rank(s).lvl}`;
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `kettenwerk-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`; };
+let incoming = null, packed = '';
+function openSave() {
+  stopPlace(); sel = selR = null; incoming = null; packed = ''; sheets('sav'); $('sva').hidden = false; $('svp').hidden = true; $('svx').value = ''; $('svs').innerHTML = about(S); let old = null; try { old = localStorage.getItem(OLD); } catch { /* egal */ } $('svb').hidden = !old;
+  packText(save(S)).then(t => { packed = t; const f = new File([t], stamp(), { type: 'text/plain' }); $('svt').hidden = !(navigator.canShare && navigator.canShare({ files: [f] })); });   // vorab packen, damit Teilen und Kopieren direkt auf den Tipp folgen
+}
+async function offer(txt) {
+  let r; try { r = readSave(await unpackText(txt)); } catch { r = { err: 'Der Text ist unvollständig. Kopiere ihn bitte noch einmal ganz' }; } if (r.err) { hint(r.err, true, 3500); return; }
+  incoming = r.s; $('sva').hidden = true; $('svp').hidden = false; $('svq').innerHTML = `<b>Neuer Stand</b><br>${about(r.s)}<br><br><b>Dein jetziger Stand hier</b><br>${about(S)}<br><br>Der jetzige Stand wird ersetzt. Er bleibt auf diesem Gerät aufgehoben, bis du wieder einen übernimmst.`;
+}
+// Anderen Stand einsetzen: alles Sichtbare neu aufbauen
+function adopt(s) {
+  try { localStorage.setItem(OLD, save(S)); } catch { /* egal */ }
+  S = s; fixOrders(S); for (const b of S.buildings) joinAt(S, b); mendCorners(S); sales.length = 0; t0 = S.time; shown = -1; goalKey = dockKey = pillKey = boardKey = isleKey = ownKey = infoKey = ''; fresh.clear();
+  for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); for (const g of cars.values()) { scene.remove(g); if (g.userData.trailer) scene.remove(g.userData.trailer); } cars.clear();
+  sync(); persist(); sheets(null); look.set(0, 0, 0); hint('Spielstand übernommen', false, 2500); play('ziel');
+}
+$('msv').addEventListener('click', openSave); $('svo').addEventListener('click', () => sheets(null)); $('svn').addEventListener('click', openSave); $('svy').addEventListener('click', () => { if (incoming) adopt(incoming); });
+$('svf').addEventListener('click', async () => { const t = packed || await packText(save(S)), a = document.createElement('a'), u = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.href = u; a.download = stamp(); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); hint('Datei liegt in deinen Downloads', false, 2500); });
+$('svt').addEventListener('click', () => { navigator.share({ files: [new File([packed], stamp(), { type: 'text/plain' })], title: 'Kettenwerk Spielstand' }).catch(() => {}); });
+$('svc').addEventListener('click', async () => { const t = packed || await packText(save(S)); try { await navigator.clipboard.writeText(t); hint('Kopiert. Auf dem anderen Gerät einfügen', false, 2500); } catch { $('svx').value = t; $('svx').focus(); $('svx').select(); hint('Der Text ist markiert, bitte selbst kopieren', false, 3000); } });
+$('svl').addEventListener('click', () => $('svi').click()); $('svi').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 5e6) { hint('Diese Datei ist kein Spielstand', true, 2500); return; } offer(await f.text()); });
+$('svx').addEventListener('input', () => { const t = $('svx').value.trim(); if (t.length > 40 && t !== packed) offer(t); });
+$('svr').addEventListener('click', () => { let o = ''; try { o = localStorage.getItem(OLD) || ''; } catch { /* egal */ } if (o) offer(o); });
 $('mneu').addEventListener('click', () => { if ($('mneu').textContent === 'Neues Spiel') { $('mneu').textContent = 'Wirklich löschen?'; return; } S = newState(); sales.length = 0; t0 = 0; goalKey = dockKey = ''; for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); sheets(null); });
 
 // ================= Eingabe =================
