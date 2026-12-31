@@ -115,6 +115,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #flu{position:fixed;left:8px;right:8px;margin:0 auto;max-width:460px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 10px 9px}#flu p{margin:5px 2px 6px;font-size:14px;color:var(--soft)}#flu .fk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#flu .fk button{flex:none;min-width:50px;height:44px;border:3px solid transparent;border-radius:12px;background:#f3e0b8;color:var(--ink);font:600 15px Fredoka,sans-serif;padding:0 5px}#flu .fk button.on{border-color:var(--go);background:#f3f3cf}#flu .fk img{width:36px;height:31px;object-fit:contain;display:block}#flu .fl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}#flu .fl span{display:flex;align-items:center;gap:4px;white-space:nowrap}#flu .fl i,.dot{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block;margin-right:3px}#flu .btn{margin-left:auto;flex:none;min-height:42px;font-size:16px;padding:0 14px}
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
 #sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
+.gl{padding-left:12px}.gl .kauf{flex:none}
 .lag em{width:58px;text-align:center;font-style:normal;line-height:1.05;font-variant-numeric:tabular-nums}.lag em small{display:block;font-size:12px;font-weight:500;color:var(--soft)}.stp{flex:none;width:44px;height:44px;border-radius:12px;background:#e2b872;color:var(--ink);font:700 24px Fredoka,sans-serif}
 #leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
 #oev{display:block;min-height:44px;font-size:15px;text-decoration:underline;color:var(--soft);padding:0 2px}#oev[hidden]{display:none}
@@ -629,6 +630,8 @@ function advice(s) {
   const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => TYPES[b.type].out === q)); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
   const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
   const port = s.buildings.filter(b => b.ship).sort((a, b) => sumOf(b.stock) - sumOf(a.stock))[0], full = port ? Math.round(sumOf(port.stock)) : 0; if (full > 400) out.push({ w: 6, icon: 'hafen', go: port.id, text: 'Im Hafen warten ' + full + ' Waren. ' + (upCost(port) ? 'Ein Ausbau macht die Schiffe größer.' : 'Mehr Fahrzeuge am Verkaufshof helfen.') });
+  { let top = null; for (const l of s.rails || []) { const q = queueOf(s, l), i = q[0] > q[1] ? 0 : 1; if (q[i] > Math.max(60, railCap(s, l) * 0.8) && (!top || q[i] > top.n)) top = { n: q[i], l, i }; }
+    if (top) { const a = top.i ? top.l.to : top.l.from, b = top.i ? top.l.from : top.l.to, nm = i => { const B = byId(s, i), k = isleOf(B.x, B.y); return k ? ISLES[k].name : 'Hauptinsel'; }; out.push({ w: 8, icon: 'bahnhof', go: a, text: 'Zug ' + nm(a) + ' ➜ ' + nm(b) + ': ' + top.n + ' Waren warten. ' + (TRAIN_COST[trackOf(s, top.l).size || 0] ? 'Ein längerer Zug hilft.' : 'Eine zusätzliche Strecke hilft.') }); } }
   // Viel Rohstoff fährt über einen Damm: Verarbeitung auf der Insel spart Fahrten
   { const v = {}; for (const f of flows(s).l) { const A = byId(s, f.from), B = byId(s, f.to); if (!A || !B || !TYPES[B.type].in || !TYPES[B.type].in[f.k]) continue; const i = isleOf(A.x, A.y); if (!i || i === isleOf(B.x, B.y) || TYPES[B.type].only) continue; const q = i + '/' + f.k; (v[q] = v[q] || { i, k: f.k, n: 0, to: B.type, go: A.id }).n += f.n; }
     const q = Object.values(v).filter(q => !s.buildings.some(b => b.type === q.to && isleOf(b.x, b.y) === q.i)).sort((a, b) => b.n - a.n)[0]; if (q && q.n >= 30) out.push({ w: 5, icon: q.to, go: q.go, text: q.n + ' ' + ITEMS[q.k].plural + ' fuhren zuletzt in einer Minute über den Damm der Insel „' + ISLES[q.i].name + '“. Dort verarbeitet, sparst du Fahrten: ' + TYPES[q.to].name + '.' }); }
@@ -836,7 +839,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 11, know: {}, lab: null, city: { lvl: 0, base: {} }, isles: [], links: [], rails: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 11, know: {}, lab: null, city: { lvl: 0, base: {} }, isles: [], links: [], rails: [], tracks: {}, auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -1109,6 +1112,7 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
   groundDrones(s, b); if (b.have) for (const k in b.have) s.stock[k] += b.have[k]; if (b.type === 'labor') stopLab(s);
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
+  if (TYPES[b.type].rail) for (const k in s.tracks || {}) if (k.split('-').includes(String(id))) { s.money += s.tracks[k].paid || 0; const { [k]: _, ...rest } = s.tracks; s.tracks = rest; }   // Zuglänge und eigene Strecken werden erstattet
   touch(s); pairStations(s); joinLinks(s);
   for (const [f, t, lv, spill, high] of pairs) { const n = (high && link(s, byId(s, f), byId(s, t), 0, -1, false, true)) || connect(s, byId(s, f), byId(s, t)); if (n && spill) n.spill = true; if (n && !n.tun && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
   return s.money - before;
@@ -1773,7 +1777,26 @@ const TRAIN = { v: 6, cap: 60, load: 0.03 };           // Tempo, Waren auf Stufe
 const RAILMAP = new WeakMap(), RAILWAY = new WeakMap();
 function railCells(s) { const l = s.rails || []; let r = RAILMAP.get(l); if (!r) RAILMAP.set(l, r = new Set(l.flatMap(q => q.way))); return r; }
 const linesOf = (s, b) => (s.rails || []).filter(l => l.from === b.id || l.to === b.id), lineOf = (s, b) => linesOf(s, b)[0] || null;
-const railCap = (s, l) => loadCap(s, TRAIN.cap * Math.min(power(byId(s, l.from)), power(byId(s, l.to))));
+// Ausbau je Strecke, gemerkt am Bahnhofspaar: size = Zuglänge, on = selbst angelegt, off = stillgelegt, paid = Baukosten
+const TRAIN_LEN = [1, 1.6, 2.4, 3.5], TRAIN_COST = [120000, 350000, 900000], LINE_COST = 40000, LINE_X = 800;
+const lineKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b), trackOf = (s, l) => (s.tracks || {})[lineKey(l.from, l.to)] || {}, trainLen = (s, l) => TRAIN_LEN[trackOf(s, l).size || 0];
+function setTrack(s, a, b, o) { const k = lineKey(a, b); s.tracks = { ...s.tracks, [k]: { paid: 0, ...(s.tracks || {})[k], ...o } }; }
+function growTrain(s, l) { const q = trackOf(s, l), c = TRAIN_COST[q.size || 0]; if (!c || c > s.money) return false; s.money -= c; setTrack(s, l.from, l.to, { size: (q.size || 0) + 1, paid: (q.paid || 0) + c }); return true; }
+// Wie viel wartet an beiden Enden auf den Zug dieser Strecke?
+function queueOf(s, l) { const nx = timetable(s).next; return [[l.from, l.to], [l.to, l.from]].map(([a, b]) => { const S = byId(s, a).stock || {}; let n = 0; for (const q in S) if ((nx[a] || {})[cargo(q).dest] === b) n += S[q]; return Math.round(n); }); }
+// Eigene Strecke anlegen oder eine stilllegen, jeweils als Vorschlag auf einer Kopie
+function planLine(s, a, b) {
+  const c = load(save(s)), A = byId(c, a), B = byId(c, b); if (!A || !B || a === b || c.rails.some(l => lineKey(l.from, l.to) === lineKey(a, b))) return { err: 'Diese Strecke gibt es schon' };
+  setTrack(c, a, b, { on: true, off: false }); pairStations(c); const l = c.rails.find(l => lineKey(l.from, l.to) === lineKey(a, b)); if (!l) return { err: 'Zwischen diesen Bahnhöfen ist kein Weg für die Hochbahn frei' };
+  const cost = LINE_COST + LINE_X * l.way.length; if (cost > c.money) return { err: 'Dafür fehlen noch Münzen: Die Strecke kostet ' + cost.toLocaleString('de-DE') }; c.money -= cost; setTrack(c, a, b, { paid: (trackOf(c, l).paid || 0) + cost }); return { s: c, cost, routes: [{ ...l }], lost: [], len: l.way.length };
+}
+function dropLine(s, id) {
+  const c = load(save(s)), l = c.rails.find(q => q.id === id); if (!l) return { err: 'Diese Strecke gibt es nicht mehr' }; const pairs = z => Object.values(timetable(z).time).reduce((n, o) => n + Object.keys(o).length, 0), was = pairs(c), q = trackOf(c, l);
+  for (const v of [l, l.two]) if (v) { const S = byId(c, l.from); for (const k in v.load) S.stock[k] = (S.stock[k] || 0) + v.load[k]; }
+  c.money += q.paid || 0; const { [lineKey(l.from, l.to)]: _, ...rest } = c.tracks || {}; c.tracks = rest; setTrack(c, l.from, l.to, { off: true }); c.rails = c.rails.filter(r => r !== l);
+  if (pairs(c) < was) return { err: 'Ohne diese Strecke wäre ein Bahnhof vom Netz getrennt' }; pairStations(c); return { s: c, cost: s.money - c.money, routes: [], lost: [] };
+}
+const railCap = (s, l) => loadCap(s, trainLen(s, l) * TRAIN.cap * Math.min(power(byId(s, l.from)), power(byId(s, l.to))));
 const syncCome = b => { if (b.item) b.come[b.item] = b.out; };   // b.out zählt die Ware, die gerade ausgegeben wird
 function railPut(b, k, n) { if (b.item === k) b.out += n; else b.come[k] = (b.come[k] || 0) + n; }
 // In b.stock und l.load steht die Ware mit ihrem Zielbahnhof: "Ziel|Ware"
@@ -1828,7 +1851,8 @@ function pairStations(s) {
   const all = s.buildings.filter(b => TYPES[b.type].rail), old = s.rails || []; if (!all.length && !old.length) return;
   s.rails = old.filter(l => { if (l.key === railKey(s, l)) return true; for (const v of [l, l.two]) if (v) { const g = cargoSum(v.load); for (const k in g) s.stock[k] += g[k]; } return false; });
   const far = (A, B) => Math.hypot(A.x - B.x, A.y - B.y), tie = (A, B) => { const p = findRail(s, A, B); if (!p || !p.way.length) return false; const l = { id: s.nextId++, from: A.id, to: B.id, ...p, d: 0, mode: 'steht', end: 0, t: 0, n: 0, load: {} }; l.key = railKey(s, l); s.rails = [...s.rails, l]; const w = new Set(p.way); dropTrees(s, t => w.has(t)); return true; };
-  const pairs = all.flatMap((A, i) => all.slice(i + 1).map(B => [A, B])).sort((p, q) => far(...p) - far(...q)), bad = new Set();
+  const every = all.flatMap((A, i) => all.slice(i + 1).map(B => [A, B])).sort((p, q) => far(...p) - far(...q)), mark = p => (s.tracks || {})[lineKey(p[0].id, p[1].id)] || {}, pairs = every.filter(p => !mark(p).off), bad = new Set();
+  for (const p of pairs) if (mark(p).on && !s.rails.some(l => lineKey(l.from, l.to) === lineKey(p[0].id, p[1].id))) tie(...p);
   for (let done = false; !done;) { done = true; for (const p of pairs) { if (bad.has(p) || (timetable(s).time[p[0].id] || {})[p[1].id] !== undefined) continue; if (tie(...p)) done = false; else bad.add(p); if (!done) break; } }
   for (const p of pairs) { const t = (timetable(s).time[p[0].id] || {})[p[1].id]; if (bad.has(p) || t === undefined || linesOf(s, p[0]).length > 2 || linesOf(s, p[1]).length > 2 || t < 1.7 * (7 + far(...p) * 1.7 / TRAIN.v)) continue; tie(...p); }
 }
@@ -1842,15 +1866,15 @@ function trainsOf(s, l) { if (!know(s, 'zug2')) return [l]; if (!l.two) l.two = 
 function railStep(s, dt) {
   const { next } = timetable(s), goes = (from, to, k) => (next[from.id] || {})[cargo(k).dest] === to.id;
   for (const l of s.rails || []) {
-    const S0 = byId(s, l.from), S1 = byId(s, l.to), L = l.way.length + 1, all = trainsOf(s, l), cap = railCap(s, l); let ready = false;
+    const S0 = byId(s, l.from), S1 = byId(s, l.to), L = l.way.length + 1, all = trainsOf(s, l), cap = railCap(s, l), LOAD = TRAIN.load / trainLen(s, l); let ready = false;
     for (const v of all) {
       const at = v.end ? S1 : S0, far = v.end ? S0 : S1; v.t += dt;
       if (v.mode === 'lädt aus') {                       // angekommen: hier ausgeben oder umsteigen lassen
-        while (v.t >= TRAIN.load && v.n) { v.t -= TRAIN.load; const q = Object.keys(v.load).find(q => v.load[q] > 0); if (!q) { v.n = 0; break; } v.load[q]--; v.n--; const { dest, k } = cargo(q); if (dest === at.id || !(next[at.id] || {})[dest]) railPut(at, k, 1); else at.stock[q] = (at.stock[q] || 0) + 1; s.railed = (s.railed || 0) + 1; }
+        while (v.t >= LOAD && v.n) { v.t -= LOAD; const q = Object.keys(v.load).find(q => v.load[q] > 0); if (!q) { v.n = 0; break; } v.load[q]--; v.n--; const { dest, k } = cargo(q); if (dest === at.id || !(next[at.id] || {})[dest]) railPut(at, k, 1); else at.stock[q] = (at.stock[q] || 0) + 1; s.railed = (s.railed || 0) + 1; }
         if (!v.n) { v.mode = 'steht'; v.load = {}; v.t = 0; }
       } else if (v.mode === 'steht') {
         const mineK = () => Object.keys(at.stock).filter(q => at.stock[q] >= 1 && goes(at, far, q)); v.w = (v.w || 0) + dt;
-        while (v.w >= TRAIN.load) { v.w -= TRAIN.load; if (v.n >= cap) break; const q = mineK().sort((a, b) => (v.load[a] || 0) - (v.load[b] || 0) || at.stock[b] - at.stock[a])[0]; if (!q) { v.w = 0; break; } at.stock[q]--; v.load[q] = (v.load[q] || 0) + 1; v.n++; }
+        while (v.w >= LOAD) { v.w -= LOAD; if (v.n >= cap) break; const q = mineK().sort((a, b) => (v.load[a] || 0) - (v.load[b] || 0) || at.stock[b] - at.stock[a])[0]; if (!q) { v.w = 0; break; } at.stock[q]--; v.load[q] = (v.load[q] || 0) + 1; v.n++; }
         if (v.n >= cap || (v.n && v.t > 6 && !mineK().length) || (v.n && v.t > 14) || (!v.n && v.t > 3 && all.length < 2 && Object.keys(far.stock).some(q => far.stock[q] >= 1 && goes(far, at, q)))) ready = true;
       } else {                                           // anfahren und bremsen
         const w = TRAIN.v * (1 + 0.12 * tech(s, 'motor')) * Math.min(1, 0.25 + v.d * 0.35, 0.2 + (L - v.d) * 0.35); v.d += w * dt; if (v.d >= L) { v.d = 0; v.end = 1 - v.end; v.mode = v.n ? 'lädt aus' : 'steht'; v.t = 0; }
@@ -3316,7 +3340,7 @@ function laySync() {
 const wagonGeo = [(() => { const k = kit(); k.box(.86, .08, .34, '#3b4650', 0, .04, 0); k.box(.5, .2, .24, '#d6452f', .1, .12, 0); k.geo(new THREE.CylinderGeometry(.12, .12, .5, 14), '#d6452f', .1, .3, 0, 0, 0, Math.PI / 2); k.box(.24, .34, .32, '#2b4a7a', -.28, .12, 0); k.box(.3, .04, .38, '#fff3dc', -.28, .46, 0); for (const z of [-.162, .162]) k.box(.14, .12, .01, '#bfe9f5', -.28, .29, z); k.cyl(.045, .035, .17, '#3b4650', .26, .4, 0, 10); k.cyl(.035, .035, .08, '#ffc629', .06, .41, 0, 10); k.ball(.045, '#fff2a8', .37, .3, 0); k.box(.06, .08, .3, '#ffc629', .42, .04, 0); for (const x of [-.28, 0, .24]) for (const z of [-.15, .15]) k.geo(new THREE.CylinderGeometry(.07, .07, .04, 12), '#2b3036', x, .07, z, Math.PI / 2); return k.build(); })(), (() => { const k = kit(); k.box(.78, .05, .34, '#3b4650', 0, .06, 0); for (const z of [-.16, .16]) k.box(.78, .1, .025, '#2f8fb0', 0, .11, z); for (const x of [-.38, .38]) k.box(.025, .1, .34, '#2f8fb0', x, .11, 0); k.box(.12, .03, .05, '#59656f', .44, .07, 0); for (const x of [-.24, .24]) for (const z of [-.15, .15]) k.geo(new THREE.CylinderGeometry(.06, .06, .04, 12), '#2b3036', x, .06, z, Math.PI / 2); return k.build(); })()];
 function drawTrains(dt) {
   for (const l of S.rails) for (const v of trainsOf(S, l)) {
-    const A = byId(S, l.from), B = byId(S, l.to), tid = v === l ? l.id : -l.id; if (!A || !B) continue; const n = 3 + Math.min(4, Math.floor((Math.min(A.lv || 1, B.lv || 1)) / 2)); let t = trains.get(tid); if (!t) trains.set(tid, t = []);
+    const A = byId(S, l.from), B = byId(S, l.to), tid = v === l ? l.id : -l.id; if (!A || !B) continue; const n = 3 + Math.min(4, Math.floor((Math.min(A.lv || 1, B.lv || 1)) / 2)) + 2 * (trackOf(S, l).size || 0); let t = trains.get(tid); if (!t) trains.set(tid, t = []);
     while (t.length < n) { const o = new THREE.Mesh(wagonGeo[t.length ? 1 : 0], solid); o.castShadow = true; scene.add(o); t.push(o); }
     const run = v.mode === 'fährt', cap = railCap(S, l), goods = Object.entries(cargoSum(v.load)), sum = v.n || 1, W = .92, F = flowOf(), hide = F && !F.id && F.k === '';
     const head = railHead(l, v) - .1;                       // die Wagen folgen der Lok durch die Wendeschleife im Bahnhof
@@ -3891,6 +3915,12 @@ function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo); $('if').addEventListener('click', e => { if (e.target.closest('[data-openlab]')) { closeInfo(); forsKey = ''; sheets('fors'); forsUi(); const h = $('forb').querySelector('h3'); if (h) h.scrollIntoView(); } }); $('stao').addEventListener('click', () => sheets(null));
 $('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); });
 $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : selR.piece ? removeRoad(S, selR.piece) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
+$('if').addEventListener('click', e => {
+  const q = e.target.closest('[data-zug],[data-weg],[data-neu]'); if (!q || !sel) return; const id = sel.id, d = q.dataset, nm = i => { const b = byId(S, i), k = isleOf(b.x, b.y); return k ? ISLES[k].name : 'Hauptinsel'; };
+  if (d.zug) { const l = S.rails.find(l => l.id === +d.zug); if (l && growTrain(S, l)) { play('bau'); hint('Der Zug fasst jetzt ' + fmt(railCap(S, l)) + ' Waren'); lineUi = null; infoKey = ''; persist(); infoUi(); } }
+  else if (d.neu) openPlan('Neue Strecke', r => nm(id) + ' und ' + nm(+d.neu) + ' werden direkt verbunden, ' + r.len + ' Felder Hochbahn. Beim Stilllegen bekommst du alles zurück.', 'Bauen', () => planLine(S, id, +d.neu), 'Der erste Zug fährt');
+  else { const l = S.rails.find(l => l.id === +d.weg); if (l) openPlan('Strecke stilllegen', () => nm(l.from) + ' und ' + nm(l.to) + ' sind danach nur noch mit Umsteigen verbunden. Ausbau und Baukosten kommen zurück.', 'Stilllegen', () => dropLine(S, l.id), 'Die Strecke ist abgebaut'); }
+});
 $('if').addEventListener('click', e => { const m = e.target.closest('[data-min]'); if (m && sel) { setReserve(S, sel, m.dataset.min, +m.dataset.dir); storeUi = null; persist(); infoKey = ''; infoUi(); return; } const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
 const ST = { ok: 'Läuft.', stau: 'Der Abnehmer ist voll. Ein Überlauf oder ein weiterer Abnehmer hilft.', ohneband: 'Es fehlt ein Band oder eine Straße zu einem Abnehmer.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
@@ -3915,6 +3945,7 @@ function upBelt(all) {
 }
 $('ifd').addEventListener('click', () => { if (selR) upBelt(true); });
 let storeUi = null; const now1 = () => performance.now() / 1000;
+let lineUi = null;                                       // Zeilen der Strecken, nur einmal je Sekunde neu, damit die Knöpfe antippbar bleiben
 function infoUi() {
   if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
   if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
@@ -3934,7 +3965,11 @@ function infoUi() {
     if (T.rail) {
       const ls = linesOf(S, sel), nm = b => { const i = isleOf(b.x, b.y); return i ? ISLES[i].name : 'Hauptinsel'; }, to = [...new Set(ls.map(l => nm(byId(S, l.from === sel.id ? l.to : l.from))))], N = Object.keys(timetable(S).time).length, o = cargoSum(sel.stock); syncCome(sel);
       x = !ls.length ? S.buildings.filter(b => b.type === sel.type).length > 1 ? 'Von hier findet die Hochbahn keinen Weg. Versetze den Bahnhof ein Stück.' : 'Baue einen zweiten Bahnhof, dann entsteht die Strecke von selbst.' : 'Direkt verbunden mit: ' + to.join(', ') + '. Waren steigen im Netz von selbst um.';
-      f = Object.entries(o).map(([k, n]) => pic(k, n)).join('') + ls.map(l => `<span class="chip pad">${nm(byId(S, l.from === sel.id ? l.to : l.from))}: Zug ${l.mode === 'fährt' ? 'fährt mit ' + l.n : 'hält, ' + l.n + ' an Bord'} von ${railCap(S, l)}</span>`).join('') + (N ? `<span class="chip pad">${N} Bahnhöfe im Netz</span><span class="chip pad">${fmt(S.railed || 0)} Waren gefahren</span>` : '');
+      if (!lineUi || lineUi.id !== sel.id || now1() - lineUi.t > 1) lineUi = { id: sel.id, t: now1(), f: (() => {
+        const row = (name, small, btn, x) => `<div class="car lag gl"><span>${name}<small>${small}</small></span>${btn}${x}</div>`, other = l => l.from === sel.id ? l.to : l.from;
+        return '<div class="fleet">' + ls.map(l => { const q = queueOf(S, l), z = trackOf(S, l).size || 0, c = TRAIN_COST[z], mine1 = l.from === sel.id ? q[0] : q[1], back = l.from === sel.id ? q[1] : q[0], full = Math.max(...q) > railCap(S, l) * .8; return row(nm(byId(S, other(l))), `${mine1} warten hier, ${back} drüben. Zug fasst ${fmt(railCap(S, l))}${full ? ' <b style="color:#c4381f">überfüllt</b>' : ''}`, c ? `<button class="btn kauf" data-zug="${l.id}" ${S.money < c ? 'disabled' : ''}>Länger ${coin(c)}</button>` : '<em>voll ausgebaut</em>', ls.length > 1 ? `<button class="stp" data-weg="${l.id}" aria-label="Strecke stilllegen">×</button>` : ''); }).join('')
+          + S.buildings.filter(b => b !== sel && TYPES[b.type].rail && !ls.some(l => other(l) === b.id)).map(b => row(nm(b), 'nur mit Umsteigen', `<button class="btn kauf" data-neu="${b.id}">Direkt verbinden</button>`, '')).join('') + '</div>'; })() };
+      f = Object.entries(o).map(([k, n]) => pic(k, n)).join('') + lineUi.f + (N ? `<span class="chip pad">${N} Bahnhöfe im Netz</span><span class="chip pad">${fmt(S.railed || 0)} Waren gefahren</span>` : '');
     }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).filter(k => (sel.stock || S.stock)[k] || S.sold[k]).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
