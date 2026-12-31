@@ -23,6 +23,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Weideinsel mit Textil: Schafweide → Spinnerei → Schneiderei (Kleidung), Polsterei macht aus Stoff und Möbeln Sofas
 - Materialfluss: Fabriken mit Bedarf werden zuerst beliefert, Aufträge bekommen einen festen Anteil, ins Lager geht nur Überschuss. Das Eingangslager einer Fabrik wächst mit ihrer Stufe
 - Bis zu drei Häfen, jeder mit eigenen Schiffen
+- Kupferinsel (nach der Berginsel) mit Elektronik: Kupfermine, Kabelwerk, Lampenwerk (Kabel und Glas), Radiowerk (Kabel und Bretter)
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
