@@ -26,6 +26,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Kupferinsel (nach der Berginsel) mit Elektronik: Kupfermine, Kabelwerk, Lampenwerk (Kabel und Glas), Radiowerk (Kabel und Bretter)
 - LKWs auf Pflaster und Asphalt: laden 8 oder 12 Waren, fahren langsamer und übernehmen weite Wege. Karren überholen bei freier Gegenspur
 - Materialfluss sichtbar: Lieferwege eines angetippten Gebäudes mit Mengen pro Minute, Flusskarte der ganzen Insel mit Filter je Ware, Füllstände vor den Fabriken
+- Zehn Ausbaustufen, ab Stufe 6 abhängig vom Ansehen. Gebäude wachsen sichtbar: Stockwerke, höhere Schornsteine, Fördertürme, Silos und Ställe
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
