@@ -668,7 +668,6 @@ function joinLinks(s) {
   for (const k of s.links || []) for (const e of linkEnds(s, k)) {
     if (e.open || !e.src.every(c => s.road[c])) continue; const n = net(s), goal = new Set(Object.keys(s.road).map(Number).filter(c => isleOf(colOf(c), rowOf(c)) === e.isle && !n.o[c].routes && terrain(colOf(c), rowOf(c)) === 'wiese')); if (!goal.size) continue;
     const p = findRoad(s, s.buildings[0], null, false, e.src, goal); if (!p) continue; const f = p.way.filter(c => !s.road[c]); layCells(s, f); for (const c of f) s.road[c] = 3; touch(s);
-    const w = planWide(s, f, 2); if (w.all.length) { for (const c of w.all) s.road[c] = 4; s.wide = { ...s.wide, ...w.wide }; layCells(s, w.fresh); }   // gleich breit, wo Platz ist
   }
 }
 // Brücke kaufen: kommt als fertige Hauptstraße und wird an die Straßen beider Inseln angeschlossen
@@ -731,14 +730,16 @@ function routeDirs(r) { const n = routeNodes(r), d = []; for (let k = 0; k + 1 <
 const byId = (s, id) => s.buildings.find(b => b.id === id);
 function center(b) { const T = TYPES[b.type]; return [b.x + T.w / 2 - M0, b.y + T.h / 2 - M0]; }
 
-function forestAt(s, type, x, y) {   // 0..1: wie gut der Wald um den Platz ist
+// Umkreis von Holzfäller, Försterei und Drohnenhof, wächst mit jeder Stufe
+const reachOf = b => { const T = TYPES[b.type], l = (b.lv || 1) - 1; return T.forest ? FOREST_R + 0.3 * l : T.plant ? PLANT_R + 0.3 * l : T.drone ? DRONE_R + 0.5 * l : 0; };
+function forestAt(s, type, x, y, lv = 1) {   // 0..1: wie gut der Wald um den Platz ist
   const T = TYPES[type], cx = x + T.w / 2 - 0.5, cy = y + T.h / 2 - 0.5;
-  let n = 0;
+  let n = 0; const R = reachOf({ type, lv });
   for (const t of s.trees) {
     if (s.young[t] !== undefined) continue;                                 // Setzlinge zählen noch nicht
     const tx = colOf(t), ty = rowOf(t);
     if (tx >= x && ty >= y && tx < x + T.w && ty < y + T.h) continue;      // wird beim Bau gerodet
-    if (Math.hypot(tx - cx, ty - cy) <= FOREST_R) n++;
+    if (Math.hypot(tx - cx, ty - cy) <= R) n++;
   }
   return Math.min(1, n / FOREST_FULL);
 }
@@ -750,25 +751,25 @@ function near(b, c) { const T = TYPES[b.type]; return Math.hypot(colOf(c) - (b.x
 // Nächster ausgewachsener Baum; ein angesägter wird zuerst fertig gefällt
 function nextTree(s, b) {
   let best = -1, bd = 1e9;
-  for (const t of s.trees) { if (s.young[t] !== undefined) continue; const d = near(b, t); if (d <= FOREST_R && d - (s.used[t] ? 2 : 0) < bd) { bd = d - (s.used[t] ? 2 : 0); best = t; } }
+  for (const t of s.trees) { if (s.young[t] !== undefined) continue; const d = near(b, t); if (d <= reachOf(b) && d - (s.used[t] ? 2 : 0) < bd) { bd = d - (s.used[t] ? 2 : 0); best = t; } }
   return best;
 }
 // Försterei: betreut alle Holzfäller, deren Kreis ihren eigenen berührt (b braucht nur type, x, y)
 function served(s, b) {
   const c = center(b);
-  return s.buildings.filter(f => { if (!TYPES[f.type].forest) return false; const q = center(f); return Math.hypot(c[0] - q[0], c[1] - q[1]) <= PLANT_R + FOREST_R; });
+  return s.buildings.filter(f => { if (!TYPES[f.type].forest) return false; const q = center(f); return Math.hypot(c[0] - q[0], c[1] - q[1]) <= reachOf(b) + reachOf(f); });
 }
 // Platz für den nächsten Setzling: beim Holzfäller mit den wenigsten Bäumen, gern in Überschneidungen und mit Abstand zu Bändern
 function plantSpot(s, b) {
   const o = occupancy(s); for (const c of railCells(s)) o[c] = o[c] || {};
-  const need = served(s, b).map(f => ({ f, n: s.trees.filter(t => near(f, t) <= FOREST_R).length })).filter(q => q.n < PLANT_MAX + 2 * Math.max(0, (q.f.lv || 1) - 5)).sort((p, q) => p.n - q.n);
+  const need = served(s, b).map(f => ({ f, n: s.trees.filter(t => near(f, t) <= reachOf(f)).length })).filter(q => q.n < PLANT_MAX + 2 * Math.max(0, (q.f.lv || 1) - 5)).sort((p, q) => p.n - q.n);
   for (const { f } of need) {
-    let best = -1, bs = 1e9;
+    let best = -1, bs = 1e9; const R = reachOf(f);
     for (let c = 0; c < N * N; c++) {
-      if (near(f, c) > FOREST_R || o[c]) continue;
+      if (near(f, c) > R || o[c]) continue;
       const x = colOf(c), y = rowOf(c);
       if (terrain(x, y) !== 'wiese' || !mine(s, x, y)) continue;
-      let v = hash(c, 31) - 1.5 * need.filter(q => q.f !== f && near(q.f, c) <= FOREST_R).length;
+      let v = hash(c, 31) - 1.5 * need.filter(q => q.f !== f && near(q.f, c) <= reachOf(q.f)).length;
       for (const [dx, dy] of DIRS) { const q = inGrid(x + dx, y + dy) && o[idx(x + dx, y + dy)]; if (q && !q.tree) v += 2; }
       if (v < bs) { bs = v; best = c; }
     }
@@ -830,7 +831,7 @@ function shipRoute(b) {
 const sailTime = b => Math.round(Math.max(30, Math.min(75, shipRoute(b).len * 2 / 2.7 + 5)));
 function nearRock(x, y, T) { for (let j = -1; j <= T.h; j++) for (let i = -1; i <= T.w; i++) if (terrain(x + i, y + j) === 'fels') return true; return false; }
 const nearSea = (x, y, T) => { for (let j = -1; j <= T.h; j++) for (let i = -1; i <= T.w; i++) if (['wasser', 'bruecke'].includes(terrain(x + i, y + j))) return true; return false; };
-function canPlace(s, type, x, y) {   // null = geht, sonst Grund
+function canPlace(s, type, x, y, lv = 1) {   // null = geht, sonst Grund
   const T = TYPES[type], o = occupancy(s);
   if (type === 'strasse') {
     if (terrain(x, y) !== 'wiese' && !drivable(s, x, y)) return 'Hier geht keine Straße'; if (!drivable(s, x, y)) return 'Diese Insel gehört dir noch nicht'; const c = o[idx(x, y)];
@@ -852,7 +853,7 @@ function canPlace(s, type, x, y) {   // null = geht, sonst Grund
   if (T.shore && !pier(x, y)) return 'Muss am Ufer stehen';
   if (T.coast && !nearSea(x, y, T)) return 'Muss direkt am Strand stehen';
   if (T.rock && !nearRock(x, y, T)) return 'Muss direkt an den Felsen stehen';
-  if (T.forest && forestAt(s, type, x, y) === 0) return 'Zu weit weg vom Wald';
+  if (T.forest && forestAt(s, type, x, y, lv) === 0) return 'Zu weit weg vom Wald';
   if (s.money < price(s, type)) return 'Zu wenig Münzen';
   return null;
 }
@@ -1028,7 +1029,7 @@ function mendCorners(s) { for (let i = 0; i < 3; i++) { const n = net(s), l = op
 function planWide(s, cells, least = 4) {
   const n = net(s), set = new Set(cells.filter(c => s.road[c] && !n.o[c].routes)), wide = {}, fresh = [], at = (c, d) => { const x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return inGrid(x, y) ? idx(x, y) : -1; };
   const put = (c, d) => { wide[c] = wide[c] !== undefined && wide[c] !== d ? 4 : d; if (!s.road[c] && !fresh.includes(c)) fresh.push(c); };
-  const free = p => p >= 0 && (s.road[p] ? !n.o[p].routes : drivable(s, colOf(p), rowOf(p)) && (!n.o[p] || n.o[p].tree));
+  const free = p => p >= 0 && (s.road[p] ? !n.o[p].routes : drivable(s, colOf(p), rowOf(p)) && (!n.o[p] || (least < 4 && n.o[p].tree)));   // Bäume fallen nur, wenn von Hand gezogen wird
   for (const ax of [0, 1]) {                             // erst waagerecht, dann senkrecht
     const fit = (run, sd) => [at(run[0], ax + 2), at(run[run.length - 1], ax)].some(c => c >= 0 && n.wide[c] !== undefined && n.wide[at(c, sd)] !== undefined) ? 1000 : 0;   // schließt an eine vorhandene Hauptstraße an
     const done = new Set(), ready = c => wide[c] === ax || wide[c] === ax + 2 || (n.wide[c] !== undefined && (n.wide[c] % 2 === ax || n.wide[c] === 4)), on = c => set.has(c) && !ready(c) && n.o[c].link & (5 << ax);
@@ -1050,7 +1051,7 @@ function applyWide(s, p) {
 function trimWide(s) { let back = 0; for (let i = 0; i < 2; i++) { const w = net(s).wide, bad = Object.keys(s.road).filter(c => s.road[c] === 4 && w[c] === undefined); for (const c of bad) { s.road[c] = 3; back += ROAD_X[3] - ROAD_X[2]; } if (!bad.length) break; touch(s); } s.money += back; return back; }
 // ---- Verkehr messen, Hauptstraßen nur bei Bedarf ----
 // Beladene Fahrten je Minute und Feld. Die Messung klingt langsam ab, eine kurze Pause zählt nicht als leere Straße
-const WIDE_ON = 160, WIDE_OFF = 110, WATCH = 240, LOADS = new WeakMap();
+const WIDE_ON = 300, WIDE_OFF = 220, WATCH = 240, LOADS = new WeakMap();
 const loadsOf = s => { let L = LOADS.get(s); if (!L) LOADS.set(s, L = { t0: s.time, next: s.time + 10, check: s.time + WATCH, q: {}, since: {} }); return L; };
 const mateOf = (W, c) => { const d = W[c]; if (d === undefined || d > 3) return -1; return idx(colOf(c) + DIRS[(d + 3) % 4][0], rowOf(c) + DIRS[(d + 3) % 4][1]); };
 // Verkehr an einer Stelle, auf der Hauptstraße beide Fahrbahnen zusammen
@@ -1338,7 +1339,7 @@ function tryMove(s, id, x, y) {
   for (const r of old.filter(r => r.from === id || r.to === id)) removeRoute(c, r.id);
   const lost = old.filter(r => !c.routes.includes(r));  // samt Zubringern
   c.buildings.splice(at, 1);
-  const err = canPlace(c, b.type, x, y);
+  const err = canPlace(c, b.type, x, y, b.lv || 1);
   if (err) return { err };
   b.x = x; b.y = y; c.buildings.splice(at, 0, b);
   for (const v of shipsOf(b)) v.sail = sailTime(b);
@@ -1485,7 +1486,7 @@ function fleetStep(s, dt) {
 }
 // ---- Drohnen: holen Ware bei Herstellern ohne Band oder im Stau und bringen sie dorthin, wo sie fehlt ----
 const DRONE_R = 9.5, DRONE_V = 5, DRONE_N = [3, 4, 6, 8, 11, 13, 15, 17, 19, 22], DRONE_LOAD = 3;
-const inReach = (st, b) => { const a = center(st), c = center(b); return Math.hypot(a[0] - c[0], a[1] - c[1]) <= DRONE_R; };
+const inReach = (st, b) => { const a = center(st), c = center(b); return Math.hypot(a[0] - c[0], a[1] - c[1]) <= reachOf(st); };
 const reached = (s, st) => s.buildings.filter(b => b !== st && !TYPES[b.type].deco && !TYPES[b.type].drone && !TYPES[b.type].plant && inReach(st, b));
 // Wird die Ware eines Herstellers ohne Band von einer Station abgeholt?
 const flown = (s, b) => outOf(b) && s.buildings.some(st => TYPES[st.type].drone && inReach(st, b) && reached(s, st).some(q => q !== b && takes(q, outOf(b)) && !TYPES[q.type].store));
@@ -1548,6 +1549,23 @@ function timetable(s) {
   RAILWAY.set(l, r = { time, next }); return r;
 }
 // Strecke suchen: über Land, Straßen und Wasser, quer über andere Gleise. Nicht über Gebäude, Felsen, Hochbrücken und die Stadt
+// Zweigleisig: hin rechts, zurück rechts, in den Bahnhöfen je eine Wendeschleife. u ist die Strecke auf dem ganzen Umlauf
+const RAIL_R = 0.2, RAIL_E = 0, railHalf = l => routeLen(l) - 2 * RAIL_E + RAIL_R * Math.PI;
+function railPoint(l, u) {
+  const H = railHalf(l), S = H - RAIL_R * Math.PI, L = routeLen(l); u = ((u % (2 * H)) + 2 * H) % (2 * H); const back = u >= H, v = back ? u - H : u, d = Math.min(v, S), q = routePoint(l, back ? L - RAIL_E - d : RAIL_E + d), m = Math.hypot(q[3], q[4]) || 1, g = back ? -1 : 1, tx = q[3] / m * g, tz = q[4] / m * g, a = Math.max(0, v - S) / RAIL_R, c = Math.cos(a), s = Math.sin(a);
+  return [q[0] - tz * RAIL_R * c + tx * RAIL_R * s, q[1] + tx * RAIL_R * c + tz * RAIL_R * s, 0, tx * c + tz * s, tz * c - tx * s, back ? L - RAIL_E - d : RAIL_E + d];
+}
+// Spitze der Lok auf dem Umlauf: hält hinter der Schleife und fährt immer vorwärts
+const railHead = l => (l.end ? railHalf(l) : 0) + (l.mode === 'fährt' ? l.d / (l.way.length + 1) * railHalf(l) : 0);
+// Höhe der Gleise über dem Bahnsteig je Feld: über kreuzende Strecken und hohe Bänder hinweg, mit sanften Rampen
+function railLift(s) {
+  const r = {}, at = {}, belts = new Set(s.routes.flatMap(q => (q.cells || []).filter((c, i) => q.over && q.over[i])));
+  for (const l of s.rails || []) {
+    const n = l.way.length, want = l.way.map(c => Math.max(at[c] === undefined ? 0 : at[c] + 0.64, belts.has(c) ? 0.22 : 0)), h = want.map((w, i) => Math.min(Math.max(0, ...want.map((v, j) => v - 0.28 * Math.max(0, Math.abs(i - j) - 0.5))), 0.4 * Math.min(i + 0.5, n - i - 0.5)));
+    r[l.id] = h; l.way.forEach((c, i) => { at[c] = Math.max(at[c] || 0, h[i]); });
+  }
+  return r;
+}
 function findRail(s, A, B) {
   const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}; for (const l of s.rails || []) l.way.forEach((c, i) => { const a = stepDir(i ? l.way[i - 1] : l.a, c), b = stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); cross[c] = cross[c] === undefined && a === b ? a % 2 : -1; });
   const ports = s.buildings.filter(b => TYPES[b.type].shore), memo = {};
@@ -1796,7 +1814,7 @@ function step(s, dt) {
     const out = outOf(b);
     if (!out) continue;
     if (T.store) b.busy = false;
-    const speed = T.forest ? forestAt(s, b.type, b.x, b.y) : 1;
+    const speed = T.forest ? forestAt(s, b.type, b.x, b.y, b.lv || 1) : 1;
     b.speed = speed;
     if (T.out) useStep(b, b.busy ? speed : 0, dt);
     if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.over = b.p - 1; b.p = 0; b.busy = false; b.out++; note(s, 'made', out, 1); if (T.forest) chop(s, b); } }
@@ -2448,10 +2466,10 @@ const MODELS = {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9b2a4', 0, 0, 0);
     // Halle unten mit Rampen, Bahnsteig auf Höhe der Hochbahn, Dach auf Säulen
     k.box(1.5, .8, 1.5, '#c9583f', 0, .05, 0); k.box(1.54, .1, 1.54, '#8f8577', 0, .05, 0); for (const [x, z, r] of [[0, .755, 0], [0, -.755, 0], [.755, 0, Math.PI / 2], [-.755, 0, Math.PI / 2]]) { k.box(.8, .5, .03, '#fff3dc', x, .08, z, r); k.box(.7, .44, .04, '#5d6b7a', x, .1, z, r); for (let i = 0; i < 3; i++) k.box(.7, .02, .05, '#8d969e', x, .18 + i * .11, z, r); }
-    k.box(1.86, .1, 1.86, '#e6e0d2', 0, .85, 0); for (const x of [-.8, .8]) for (const z of [-.8, .8]) { k.box(.1, .8, .1, '#8a5a30', x, .05, z); k.box(.09, .85, .09, '#fff3dc', x, .95, z); }
+    k.box(1.86, .1, 1.86, '#e6e0d2', 0, .85, 0); for (const x of [-.8, .8]) for (const z of [-.8, .8]) { k.box(.1, .8, .1, '#8a5a30', x, .05, z); k.box(.05, .85, .05, '#fff3dc', x * 1.131, .95, z * 1.131); }
     k.roof(1.9, .34, 1.9, '#d6452f', 0, 1.8, 0); k.tiles(1.92, .36, 1.94, '#2f8fb0', '#25789a', 0, 1.8, 0); g.add(k.mesh());
     const c = kit(); c.cyl(.2, .2, .05, '#fff8ea', 0, 0, 0, 20, Math.PI / 2); c.cyl(.23, .23, .035, '#3b4650', 0, .005, -.01, 20, Math.PI / 2); const clock = c.mesh(false); clock.position.set(0, 1.92, .98); g.add(clock); const h = kit().box(.025, .15, .02, '#3b4650', 0, 0, 0).mesh(false); h.position.set(0, 1.945, 1.02); g.add(h);
-    const heap = [0, 1, 2, 3, 4, 5].map(i => { const o = new THREE.Mesh(itemGeo.brett, solid); o.scale.setScalar(.72); o.position.set(i % 2 ? .62 : -.62, .95, -.55 + (i >> 1) * .5); g.add(o); return o; });
+    const heap = [0, 1, 2, 3, 4, 5].map(i => { const o = new THREE.Mesh(itemGeo.brett, solid); o.scale.setScalar(.72); o.position.set(i % 2 ? .06 : -.06, .95 + (i >> 1) * .17, 0); g.add(o); return o; });
     g.userData = { anim(t, on, p, b) { h.rotation.z = -t * .4; const l = b ? [...Object.entries(cargoSum(b.stock || {})), ...(b.item && b.out ? [[b.item, b.out]] : [])].filter(q => q[1] >= 1).sort((x, y) => y[1] - x[1]) : [['brett', 3]]; heap.forEach((o, i) => { const q = l[i % Math.max(1, l.length)]; o.visible = !!q && (l.length > i || q[1] > 12 * i); if (o.visible) o.geometry = itemGeo[q[0]]; }); } }; return g;
   },
   hafen(b) {
@@ -2666,8 +2684,9 @@ function drawDrones(dt) {
   for (const b of S.buildings) if (b.drones) for (const [j, d] of b.drones.entries()) {
     let g = flock[i]; if (!g) { g = flock[i] = makeDrone(); g.userData.y = 1; scene.add(g); } i++; g.visible = true; const u = g.userData, [hx, hz] = center(b), home = d.mode === 'ruht' && Math.hypot(d.x - hx, d.z - hz) < .1;
     // im Stand auf dem Dach der Station, unterwegs in Flughöhe
-    const px = home ? hx - .45 + (j % 3) * .45 : d.x, pz = home ? hz - .45 + (Math.floor(j / 3) % 3) * .45 : d.z, y = home ? .98 + riseOf(b) : 3.1 + Math.sin(T * 3 + j) * .06, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
+    const w = j * 2.4 + b.id, rr = .22 + .17 * Math.sqrt(j), px = home ? hx - .5 + (j % 3) * .5 : d.x + Math.cos(w) * rr, pz = home ? hz - .5 + (Math.floor(j / 3) % 3) * .5 : d.z + Math.sin(w) * rr, y = home ? .98 + riseOf(b) : 3.3 + (j + b.id) % 4 * .4 + Math.sin(T * 3 + j) * .05, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
     if (Math.hypot(dx, dz) > 6) g.position.set(px, y, pz); g.position.x += dx * Math.min(1, dt * 12); g.position.z += dz * Math.min(1, dt * 12); u.y += (y - u.y) * k; g.position.y = u.y; if (Math.hypot(dx, dz) > .05) { const e = Math.atan2(-dz, dx) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(e), Math.cos(e)) * k; }
+    if (home && j > 8 && Math.abs(u.y - y) < .1) g.visible = false;   // auf dem Dach ist Platz für neun
     if (!home) for (const o of u.rot) o.rotation.y += dt * 40; u.item.visible = d.mode === 'bringt'; if (u.item.visible) u.item.geometry = itemGeo[d.k];
   }
   for (; i < flock.length; i++) flock[i].visible = false;
@@ -2810,31 +2829,37 @@ function drawCarts(dt) {
   carts.forEach((c, l) => { c.count = n[l]; c.instanceMatrix.needsUpdate = true; }); trucks.forEach((c, l) => { c.count = m[l]; c.instanceMatrix.needsUpdate = true; });
 }
 // ---- Hochbahn: Fahrbalken auf Stelzen und ein Güterzug mit sichtbarer Ladung ----
+let lifts = {};
+const liftAt = (l, d) => { const h = lifts[l.id] || [], v = i => i < 1 || i > h.length ? 0 : h[i - 1], i = Math.floor(d), f = d - i, k = f * f * (3 - 2 * f); return v(i) * (1 - k) + v(i + 1) * k; };
 const RAIL_Y = .92, tracks = new Map(), trains = new Map();
 function trackGeo(l) {
-  const k = kit(), L = routeLen(l), n = Math.ceil(L * 6), P = []; for (let i = 0; i <= n; i++) P.push(routePoint(l, i / n * L));
-  for (let i = 0; i < n; i++) { const [x, z] = P[i], [u, v] = P[i + 1], d = Math.hypot(u - x, v - z), a = Math.atan2(-(v - z), u - x), mx = (x + u) / 2, mz = (z + v) / 2; k.box(d + .02, .1, .42, '#d9d3c6', mx, RAIL_Y - .14, mz, a); for (const s of [-.11, .11]) k.box(d + .02, .045, .035, '#6d7a83', mx - Math.sin(a) * -s, RAIL_Y - .04, mz - Math.cos(a) * -s, a); if (i % 2) k.box(.07, .025, .36, '#8a5a30', mx, RAIL_Y - .04, mz, a); }
+  const k = kit(), T = 2 * railHalf(l), n = Math.ceil(T * 6), P = []; for (let i = 0; i <= n; i++) P.push(railPoint(l, i / n * T));
+  for (let i = 0; i < n; i++) {
+    const [x, z] = P[i], [u, v] = P[i + 1], d = Math.hypot(u - x, v - z), a = Math.atan2(-(v - z), u - x), mx = (x + u) / 2, mz = (z + v) / 2, y0 = liftAt(l, P[i][5]), y1 = liftAt(l, P[i + 1][5]), y = RAIL_Y + (y0 + y1) / 2, e = Math.atan2(y1 - y0, d), len = Math.hypot(d, y1 - y0) + .03;
+    const bar = (w, h, b, c, s, up) => k.geo(new THREE.BoxGeometry(w, h, b), c, mx + Math.sin(a) * s, y + up, mz + Math.cos(a) * s, 0, a, e);
+    bar(len, .1, .4, '#d9d3c6', 0, -.09 - (i * 2 < n ? 0 : .002)); for (const s of [-.11, .11]) bar(len, .045, .035, '#6d7a83', s, -.018); if (i % 2) bar(.07, .025, .32, '#8a5a30', 0, -.028);
+  }
   l.way.forEach((c, i) => {                              // Stelzen; über Straßen stehen sie neben der Fahrbahn
-    if (i % 2) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14, road = S.road[c], w = road ? .47 : .1; for (const s of [-1, 1]) { const wet = terrain(colOf(c), rowOf(c)) === 'wasser'; k.box(wet ? .13 : .09, h + (wet ? .95 : 0), wet ? .13 : .09, '#a99878', q[0] - q[4] * w * s, wet ? -.95 : 0, q[1] + q[3] * w * s); } k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
+    if (i % 2 || S.rails.some(r => r !== l && r.way.includes(c))) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14 + liftAt(l, i + 1), road = S.road[c] || S.routes.some(r => (r.cells || []).includes(c)), w = road ? .47 : .28; for (const s of [-1, 1]) { const wet = terrain(colOf(c), rowOf(c)) === 'wasser'; k.box(wet ? .13 : .09, h + (wet ? .95 : 0), wet ? .13 : .09, '#a99878', q[0] - q[4] * w * s, wet ? -.95 : 0, q[1] + q[3] * w * s); } k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
   return k.build();
 }
 function laySync() {
-  const live = new Set(S.rails.map(l => l.id)); for (const [id, m] of tracks) { const l = S.rails.find(l => l.id === id), key = l && l.key + l.way.map(c => S.road[c] ? 1 : 0).join(''); if (!live.has(id) || m.userData.key !== key) { scene.remove(m); m.geometry.dispose(); tracks.delete(id); } }
+  lifts = railLift(S); const sign = l => l.key + l.way.map((c, i) => (S.road[c] ? 1 : 0) + lifts[l.id][i].toFixed(2)).join();
+  const live = new Set(S.rails.map(l => l.id)); for (const [id, m] of tracks) { const l = S.rails.find(l => l.id === id), key = l && sign(l); if (!live.has(id) || m.userData.key !== key) { scene.remove(m); m.geometry.dispose(); tracks.delete(id); } }
   for (const [id, t] of trains) if (!live.has(id)) { t.forEach(o => scene.remove(o)); trains.delete(id); }
-  for (const l of S.rails) if (!tracks.has(l.id)) { const m = new THREE.Mesh(trackGeo(l), solid); m.castShadow = m.receiveShadow = true; m.userData.key = l.key + l.way.map(c => S.road[c] ? 1 : 0).join(''); scene.add(m); tracks.set(l.id, m); }
+  for (const l of S.rails) if (!tracks.has(l.id)) { const m = new THREE.Mesh(trackGeo(l), solid); m.castShadow = m.receiveShadow = true; m.userData.key = sign(l); scene.add(m); tracks.set(l.id, m); }
 }
 const wagonGeo = [(() => { const k = kit(); k.box(.86, .08, .34, '#3b4650', 0, .04, 0); k.box(.5, .2, .24, '#d6452f', .1, .12, 0); k.geo(new THREE.CylinderGeometry(.12, .12, .5, 14), '#d6452f', .1, .3, 0, 0, 0, Math.PI / 2); k.box(.24, .34, .32, '#2b4a7a', -.28, .12, 0); k.box(.3, .04, .38, '#fff3dc', -.28, .46, 0); for (const z of [-.162, .162]) k.box(.14, .12, .01, '#bfe9f5', -.28, .29, z); k.cyl(.045, .035, .17, '#3b4650', .26, .4, 0, 10); k.cyl(.035, .035, .08, '#ffc629', .06, .41, 0, 10); k.ball(.045, '#fff2a8', .37, .3, 0); k.box(.06, .08, .3, '#ffc629', .42, .04, 0); for (const x of [-.28, 0, .24]) for (const z of [-.15, .15]) k.geo(new THREE.CylinderGeometry(.07, .07, .04, 12), '#2b3036', x, .07, z, Math.PI / 2); return k.build(); })(), (() => { const k = kit(); k.box(.78, .05, .34, '#3b4650', 0, .06, 0); for (const z of [-.16, .16]) k.box(.78, .1, .025, '#2f8fb0', 0, .11, z); for (const x of [-.38, .38]) k.box(.025, .1, .34, '#2f8fb0', x, .11, 0); k.box(.12, .03, .05, '#59656f', .44, .07, 0); for (const x of [-.24, .24]) for (const z of [-.15, .15]) k.geo(new THREE.CylinderGeometry(.06, .06, .04, 12), '#2b3036', x, .06, z, Math.PI / 2); return k.build(); })()];
 function drawTrains(dt) {
   for (const l of S.rails) {
     const A = byId(S, l.from), B = byId(S, l.to); if (!A || !B) continue; const n = 3 + Math.min(4, Math.floor((Math.min(A.lv || 1, B.lv || 1)) / 2)); let t = trains.get(l.id); if (!t) trains.set(l.id, t = []);
     while (t.length < n) { const o = new THREE.Mesh(wagonGeo[t.length ? 1 : 0], solid); o.castShadow = true; scene.add(o); t.push(o); }
-    const L = routeLen(l), run = l.mode === 'fährt', go = run ? l.d / (l.way.length + 1) * L : 0, cap = railCap(S, l), goods = Object.entries(cargoSum(l.load)), sum = l.n || 1, W = .92, len = n * W, F = flowOf(), hide = F && !F.id && F.k === '';
-    // Die Lok steht immer am Ende B; auf dem Rückweg schiebt sie. Im Bahnhof ragt der Zug auf die Strecke
-    const head = l.end ? L - .35 - go * (L - len - .1) / L : len - .25 + go * (L - len - .1) / L;
+    const run = l.mode === 'fährt', cap = railCap(S, l), goods = Object.entries(cargoSum(l.load)), sum = l.n || 1, W = .92, F = flowOf(), hide = F && !F.id && F.k === '';
+    const head = railHead(l) - .1;                       // die Wagen folgen der Lok durch die Wendeschleife im Bahnhof
     t.forEach((o, i) => {
-      const d = Math.max(.05, Math.min(L - .05, head - i * W)), q = routePoint(l, d), ry = Math.atan2(-q[4], q[3]); o.position.set(q[0], RAIL_Y, q[1]); o.rotation.y = ry;
-      if (!i) { o.steam = (o.steam || 0) + dt; if (run && o.steam > .3) { o.steam = 0; if (puffs.length < 140) puffs.push({ x: q[0] + q[3] * .26, y: RAIL_Y + .65, z: q[1] + q[4] * .26, t: 0, s: .75, w: Math.random() }); } return; }
-      if (hide) return; const fill = Math.max(0, Math.min(6, Math.ceil((l.n / cap * (n - 1) - (i - 1)) * 6))); for (let j = 0; j < fill && goods.length; j++) { let r = ((i - 1) * 6 + j + .5) / Math.max(1, l.n / cap * (n - 1) * 6) * sum, k = goods[goods.length - 1][0]; for (const [w, m] of goods) if ((r -= m) <= 0) { k = w; break; } if (F && F.k && F.k !== k) continue; const a = -.24 + (j % 3) * .24; putItem(k, q[0] + q[3] * a, RAIL_Y + .12 + (j > 2 ? .15 : 0), q[1] + q[4] * a, ry, .72); }
+      const q = railPoint(l, head - i * W), ry = Math.atan2(-q[4], q[3]), Y = RAIL_Y + liftAt(l, q[5]), f = railPoint(l, head - i * W + .2), g = railPoint(l, head - i * W - .2); o.position.set(q[0], Y, q[1]); o.rotation.set(0, ry, Math.atan2(liftAt(l, f[5]) - liftAt(l, g[5]), .4));
+      if (!i) { o.steam = (o.steam || 0) + dt; if (run && o.steam > .3) { o.steam = 0; if (puffs.length < 140) puffs.push({ x: q[0] + q[3] * .26, y: Y + .65, z: q[1] + q[4] * .26, t: 0, s: .75, w: Math.random() }); } return; }
+      if (hide) return; const fill = Math.max(0, Math.min(6, Math.ceil((l.n / cap * (n - 1) - (i - 1)) * 6))); for (let j = 0; j < fill && goods.length; j++) { let r = ((i - 1) * 6 + j + .5) / Math.max(1, l.n / cap * (n - 1) * 6) * sum, k = goods[goods.length - 1][0]; for (const [w, m] of goods) if ((r -= m) <= 0) { k = w; break; } if (F && F.k && F.k !== k) continue; const a = -.24 + (j % 3) * .24; putItem(k, q[0] + q[3] * a, Y + .12 + (j > 2 ? .15 : 0), q[1] + q[4] * a, ry, .72); }
     });
   }
 }
@@ -3243,7 +3268,7 @@ function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
-  placing = { type, x: 0, y: 0, move: move && move.id, hide: new Set(), off: false };
+  placing = { type, lv: move ? move.lv || 1 : 1, x: 0, y: 0, move: move && move.id, hide: new Set(), off: false };
   ghost = MODELS[type](); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; } }); scene.add(ghost);
   gridLines.visible = true; pad.visible = true; forestRing.visible = !!(TYPES[type].forest || TYPES[type].plant || TYPES[type].drone); const paint = isPaint(); ghost.visible = pad.visible = !paint; $('pok').hidden = paint && type !== 'strasse'; $('pok').disabled = false; if (type === 'strasse') roadRings();
   $('pi').src = thumbs[type]; $('pn').textContent = TYPES[type].name; $('pno').textContent = paint ? 'Fertig' : 'Abbrechen'; sheets('place');
@@ -3260,8 +3285,8 @@ function startPlace(type, move = null) {
 }
 // Kreise der Holzfäller; betreute leuchten gelb
 const rings = [], hotRing = flat('#ffd93b', .95);
-const ringSize = t => TYPES[t].plant ? PLANT_R / FOREST_R : TYPES[t].drone ? DRONE_R / FOREST_R : TYPES[t].forest ? 1 : .33;
-function setRings(list) { rings.splice(0).forEach(r => scene.remove(r)); for (const [b, hot, size] of list) { const r = new THREE.Mesh(forestRing.geometry, hot ? hotRing : forestRing.material), [x, z] = center(b); r.scale.setScalar(size || ringSize(b.type)); r.position.set(x, hot ? .055 : .045, z); scene.add(r); rings.push(r); } }
+const ringSize = b => (reachOf(b) || .33 * FOREST_R) / FOREST_R;
+function setRings(list) { rings.splice(0).forEach(r => scene.remove(r)); for (const [b, hot, size] of list) { const r = new THREE.Mesh(forestRing.geometry, hot ? hotRing : forestRing.material), [x, z] = center(b); r.scale.setScalar(size || ringSize(b)); r.position.set(x, hot ? .055 : .045, z); scene.add(r); rings.push(r); } }
 const foresters = () => S.buildings.filter(b => TYPES[b.type].forest);
 // Setzlinge und Beete: jedes überstrichene Feld wird bepflanzt
 // Beim Straßenbau: angeschlossene Gebäude leuchten gelb, die übrigen weiß
@@ -3283,7 +3308,7 @@ function paintAt(x, y, say) {
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(LO, Math.min(HI - T.w, x)); placing.y = Math.max(LO, Math.min(HI - T.h, y));
   const cx = placing.x + T.w / 2 - M0, cz = placing.y + T.h / 2 - M0; if (T.shore) { scene.remove(ghost); ghost = MODELS[placing.type](placing); ghost.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(ghost); }
-  ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing.type)); if (placing.move) planMove();
+  ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing)); if (placing.move) planMove();
   if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
   if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
   if (T.drone) setRings(reached(S, { ...placing, id: placing.move }).filter(b => b.id !== placing.move).map(b => [b, true, .33]));
@@ -3324,7 +3349,7 @@ function startOpt(id) {
 }
 $('ono').addEventListener('click', () => sheets(null));
 $('ook').addEventListener('click', () => { if (!opt) return; const o = opt; if (o.make) { const r = o.make(); sheets(null); if (r.err) { hint(r.err, true, 2600); return; } const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint(o.done, false, 2400); play('bau'); return; } const over = opt.spill, r = over ? planSpill(S, opt.id) : optimize(S, opt.id); sheets(null); if (!r || r.err) return; const { ev, ...rest } = r.s; Object.assign(S, rest); sync(); persist(); hint(over ? 'Überlauf gebaut' : 'Bänder neu verlegt', false, 2000); play('band'); });
-$('iup').addEventListener('click', () => { if (selR) { upBelt(false); return; } if (!sel) return; const id = sel.id; if (!improve(S, id)) return; sync(); persist(); pops.push({ id, t: 0 }); infoKey = ''; infoUi(); hint(TYPES[sel.type].drone ? 'Jetzt fliegen ' + DRONE_N[sel.lv - 1] + ' Drohnen' : TYPES[sel.type].rail ? 'Der Zug kann mehr laden, sobald beide Bahnhöfe so weit sind' : TYPES[sel.type].store ? 'Das Lagerhaus fasst jetzt ' + storeCap(sel) + ' Waren' : TYPES[sel.type].name + ' arbeitet jetzt ' + String(LEVELS[sel.lv - 1]).replace('.', ',') + '-mal so schnell', false, 2600); });
+$('iup').addEventListener('click', () => { if (selR) { upBelt(false); return; } if (!sel) return; const id = sel.id; if (!improve(S, id)) return; sync(); persist(); pops.push({ id, t: 0 }); infoKey = ''; infoUi(); showReach(sel); hint(TYPES[sel.type].drone ? 'Jetzt fliegen ' + DRONE_N[sel.lv - 1] + ' Drohnen, der Umkreis ist gewachsen' : TYPES[sel.type].plant ? 'Pflanzt schneller, der Umkreis ist gewachsen' : TYPES[sel.type].forest ? 'Arbeitet schneller, der Umkreis ist gewachsen' : TYPES[sel.type].rail ? 'Der Zug kann mehr laden, sobald beide Bahnhöfe so weit sind' : TYPES[sel.type].store ? 'Das Lagerhaus fasst jetzt ' + storeCap(sel) + ' Waren' : TYPES[sel.type].name + ' arbeitet jetzt ' + String(LEVELS[sel.lv - 1]).replace('.', ',') + '-mal so schnell', false, 2600); });
 $('iop').addEventListener('click', () => { if (sel) startOpt(sel.id); });
 $('mop').addEventListener('click', () => { sheets(null); startOpt(0); });
 const moveBelts = [];
@@ -3344,7 +3369,7 @@ function widenTrail() {
 function widenRoads(cells) { const p = planWide(S, cells); if (!applyWide(S, p)) return; sync(); persist(); infoKey = ''; closeInfo(); play('ziel'); hint(p.len + ' Felder sind jetzt Hauptstraße', false, 2500); }
 const moveMat = flat('#5dff4a', .75);
 function placeUi() {
-  if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
+  if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y, placing.lv) * 100) : 0;
   if (isPaint()) {
     $('pok').disabled = false;
     const road = t === 'strasse', off = road && placing.off, n = road ? [...net(S).gates.keys()].length : 0, x = off ? 'Ziehe über Straßen, um sie abzureißen.' : placing.wide ? 'Ziehe ein gerades Stück. Lässt du los, wird es zwei Felder breit. Fährt dort nach einigen Minuten zu wenig, wird sie zurückgebaut.' : road && n ? T.text.replace('Gebäude am Rand sind angeschlossen.', n + (n === 1 ? ' Gebäude ist angeschlossen.' : ' Gebäude sind angeschlossen.')) : T.text;
@@ -3370,7 +3395,8 @@ $('pok').addEventListener('click', () => {
 
 // ---- Info ----
 let infoKey = '';
-function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi();
+function openInfo(b, r) { stopPlace(); sel = b; selR = r; infoKey = ''; sheets('info'); infoUi(); showReach(b); }
+function showReach(b) {
   if (b && b.tree === undefined) { const q = TYPES[b.type]; if (q.forest) setRings([[b, false]]); if (q.drone) setRings([[b, false], ...reached(S, b).map(f => [f, true, .33])]); if (q.plant) setRings([[b, false], ...served(S, b).map(f => [f, true])]); } }
 function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo);

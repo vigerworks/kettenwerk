@@ -35,6 +35,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bahnhöfe bilden ein gemeinsames Hochbahnnetz, Waren steigen unterwegs um
 - Lagerhaus für mehrere Waren mit einstellbarem Vorrat, Kunden holen Auftragsware direkt dort ab
 - Hauptstraßen nur bei viel Verkehr: wenig befahrene bauen sich von selbst zu Asphalt zurück
+- Umkreis von Holzfäller, Försterei und Drohnenhof wächst mit jeder Stufe
+- Hochbahn ist zweigleisig mit Wendeschleifen in den Bahnhöfen, kreuzende Strecken führen übereinander
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
