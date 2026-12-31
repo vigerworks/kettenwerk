@@ -1,5 +1,5 @@
 // Kettenwerk: Offline-Betrieb als App
-const CACHE_NAME = 'kettenwerk-v31';
+const CACHE_NAME = 'kettenwerk-v32';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {

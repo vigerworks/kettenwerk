@@ -629,7 +629,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 6, isles: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 6, isles: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -917,28 +917,54 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
 }
 // ---- Straßen ----
 // s.road: Feld -> Belag (1 bis 3). Benachbarte Felder hängen zusammen, jedes Gebäude am Rand ist angeschlossen. Wer wohin fährt, entscheiden die Karren.
-const ROAD_COST = 4, ROAD_X = [0, 6, 15];              // Aufpreis je Feld für Pflaster und Asphalt
-const ROADS = [{ name: 'Feldweg', v: 1.5, n: 1 }, { name: 'Pflasterstraße', v: 2.3, n: 2 }, { name: 'Asphaltstraße', v: 3.1, n: 4 }];   // Tempo und Waren je Karren
+const ROAD_COST = 4, ROAD_X = [0, 6, 15, 60];              // Aufpreis je Feld für Pflaster und Asphalt
+const ROADS = [{ name: 'Feldweg', v: 1.5, n: 1 }, { name: 'Pflasterstraße', v: 2.3, n: 2 }, { name: 'Asphaltstraße', v: 3.1, n: 4 }, { name: 'Hauptstraße', v: 3.6, n: 4 }];   // Tempo und Waren je Karren
 // LKWs auf der Straße: nur auf Pflaster und Asphalt, für weite Wege und schnelle Hersteller. Größer, aber langsamer als Karren
-const TRUCK = { n: [0, 8, 12], slow: 0.7, far: 16, fill: 7 };
+const TRUCK = { n: [0, 8, 12, 16], slow: 0.7, far: 16, fill: 7 };
 const NETS = new WeakMap(), touch = s => NETS.delete(s);
 // Netz mit Einfahrten und zusammenhängenden Teilen, bis zur nächsten Änderung gemerkt
 function net(s) {
   let n = NETS.get(s); if (n) return n;
   const o = occupancy(s), part = {}; let k = 0;
   for (const q in s.road) { if (part[q]) continue; k++; const open = [+q]; part[q] = k; while (open.length) { const c = open.pop(); for (let d = 0; d < 4; d++) if (o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]); if (!part[e]) { part[e] = k; open.push(e); } } } }
-  NETS.set(s, n = { o, gates: o.gates, part, ok: {}, ways: new Map() }); return n;
+  // Hauptstraße: zwei Felder nebeneinander, jedes für eine Fahrtrichtung (0 bis 3, Gegenspur links davon), 4 = Kreuzung. Nur gültig, solange die Gegenspur da ist
+  const wide = {}, raw = s.wide || {}; for (const c in raw) { if (s.road[c] !== 4) continue; const d = raw[c]; if (d === 4) { wide[c] = 4; continue; } const e = idx(colOf(c) + DIRS[(d + 3) % 4][0], rowOf(c) + DIRS[(d + 3) % 4][1]); if (s.road[e] === 4 && (raw[e] === (d + 2) % 4 || raw[e] === 4)) wide[c] = d; }
+  NETS.set(s, n = { o, gates: o.gates, part, ok: {}, ways: new Map(), wide }); return n;
 }
+// Straßen verbreitern: für jedes gerade Stück ab least Feldern die Seite suchen, auf der am meisten Platz ist
+function planWide(s, cells, least = 4) {
+  const n = net(s), set = new Set(cells.filter(c => s.road[c] && !n.o[c].routes)), wide = {}, fresh = [], at = (c, d) => { const x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return inGrid(x, y) ? idx(x, y) : -1; };
+  const put = (c, d) => { wide[c] = wide[c] !== undefined && wide[c] !== d ? 4 : d; if (!s.road[c] && !fresh.includes(c)) fresh.push(c); };
+  const free = p => p >= 0 && (s.road[p] ? !n.o[p].routes : terrain(colOf(p), rowOf(p)) === 'wiese' && mine(s, colOf(p), rowOf(p)) && (!n.o[p] || n.o[p].tree));
+  for (const ax of [0, 1]) {                             // erst waagerecht, dann senkrecht
+    const done = new Set(), ready = c => wide[c] === ax || wide[c] === ax + 2 || (n.wide[c] !== undefined && (n.wide[c] % 2 === ax || n.wide[c] === 4)), on = c => set.has(c) && !ready(c) && n.o[c].link & (5 << ax);
+    for (const c0 of [...set].sort((a, b) => a - b)) {
+      if (done.has(c0) || !on(c0)) continue; const run = [c0]; done.add(c0);
+      for (let c = c0; n.o[c].link >> ax & 1;) { c = at(c, ax); if (!on(c) || done.has(c)) break; run.push(c); done.add(c); } if (run.length < least) continue;
+      let best = null; for (const sd of [ax + 1, (ax + 3) % 4]) { let i0 = 0; for (let i = 0; i <= run.length; i++) if (i === run.length || !free(at(run[i], sd))) { if (i - i0 >= Math.max(3, least - 1) && (!best || i - i0 > best.m)) best = { m: i - i0, i0, sd }; i0 = i + 1; } }
+      if (!best) continue; const d = (best.sd + 1) % 4;  // die Gegenspur liegt links der Fahrtrichtung
+      for (let i = best.i0; i < best.i0 + best.m; i++) { put(run[i], d); const p = at(run[i], best.sd); put(p, (d + 2) % 4); done.add(p); }
+    }
+  }
+  const all = Object.keys(wide).map(Number); return { wide, fresh, all, len: Math.round(all.length / 2), cost: all.reduce((m, c) => m + (s.road[c] ? ROAD_X[3] - ROAD_X[s.road[c] - 1] : ROAD_COST + ROAD_X[3]), 0) };
+}
+function applyWide(s, p) {
+  if (!p.all.length || p.cost > s.money) return false; s.money -= p.cost; for (const c of p.all) s.road[c] = 4; s.wide = { ...s.wide, ...p.wide }; layCells(s, p.fresh); return true;
+}
+// Fehlt die Gegenspur, wird der Rest wieder eine Asphaltstraße
+function trimWide(s) { let back = 0; for (let i = 0; i < 2; i++) { const w = net(s).wide, bad = Object.keys(s.road).filter(c => s.road[c] === 4 && w[c] === undefined); for (const c of bad) { s.road[c] = 3; back += ROAD_X[3] - ROAD_X[2]; } if (!bad.length) break; touch(s); } s.money += back; return back; }
 // Hängt der Hersteller an einer Straße, die zu einem Abnehmer führt?
 function onRoad(s, b) {
   const n = net(s), g = n.gates.get(b.id), k = outOf(b); if (!g || !k) return false; const m = n.ok[b.id]; if (m && m.k === k && s.time - m.t < 2 && s.time >= m.t) return m.v;
   const parts = new Set(g.map(q => n.part[q.c])), v = s.buildings.some(B => B !== b && takes(B, k) && !(TYPES[b.type].store && TYPES[B.type].store) && (n.gates.get(B.id) || []).some(q => parts.has(n.part[q.c]))); n.ok[b.id] = { k, v, t: s.time }; return v;
 }
 function layCells(s, cells) { for (const c of cells) if (!s.road[c]) s.road[c] = 1; dropTrees(s, t => cells.includes(t)); s.stumps = s.stumps.filter(q => !cells.includes(q.c)); settle(s); }
-function removeRoad(s, cells) { let back = 0; for (const c of cells) if (s.road[c]) { back += ROAD_COST + ROAD_X[s.road[c] - 1]; delete s.road[c]; } s.money += back; settle(s); return back; }
+function removeRoad(s, cells) { let back = 0; for (const c of cells) if (s.road[c]) { back += ROAD_COST + ROAD_X[s.road[c] - 1]; delete s.road[c]; } s.money += back; settle(s); return back + trimWide(s); }
 // Stück zwischen zwei Kreuzungen rund um ein Feld
 function roadPiece(s, c) {
-  const o = net(s).o, deg = q => [0, 1, 2, 3].filter(d => o[q].link >> d & 1), out = [c], open = [c]; if (deg(c).length > 2) return out;
+  const o = net(s).o, deg = q => [0, 1, 2, 3].filter(d => o[q].link >> d & 1), out = [c], open = [c], W = net(s).wide;
+  if (W[c] !== undefined && W[c] < 4) { while (open.length) { const q = open.pop(); for (const d of deg(q)) { const e = idx(colOf(q) + DIRS[d][0], rowOf(q) + DIRS[d][1]); if (!out.includes(e) && W[e] !== undefined && W[e] % 2 === W[c] % 2 && W[e] < 4) { out.push(e); open.push(e); } } } return out; }
+  if (deg(c).length > 2) return out;
   while (open.length) { const q = open.pop(); for (const d of deg(q)) { const e = idx(colOf(q) + DIRS[d][0], rowOf(q) + DIRS[d][1]); if (!out.includes(e) && deg(e).length < 3) { out.push(e); open.push(e); } } }
   return out;
 }
@@ -1375,9 +1401,10 @@ function waysFrom(s, n, id) {
   let w = n.ways.get(id); if (w) return w; w = { time: {}, prev: {}, a: {} }; const heap = [];
   const push = (t, c) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, c]; };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
-  const cost = c => 1 / ROADS[s.road[c] - 1].v + Math.max(0, (n.crowd[c] || 0) - 1) * 0.25;
+  const cost = c => 1 / ROADS[s.road[c] - 1].v + Math.max(0, (n.crowd[c] || 0) - (n.wide[c] === undefined ? 1 : 3)) * (n.wide[c] === undefined ? 0.25 : 0.12);
+  const against = (c, d) => n.wide[c] === (d + 2) % 4 ? 2.5 : 0;   // auf der Hauptstraße rechts fahren
   for (const g of n.gates.get(id) || []) { const t = cost(g.c) + g.d * 0.05; if (!(w.time[g.c] <= t)) { w.time[g.c] = t; w.a[g.c] = g.a; w.prev[g.c] = -1; push(t, g.c); } }
-  while (heap.length) { const [t, c] = pop(); if (t > w.time[c]) continue; for (let d = 0; d < 4; d++) if (n.o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]), u = t + cost(e); if (!(w.time[e] <= u)) { w.time[e] = u; w.prev[e] = c; push(u, e); } } }
+  while (heap.length) { const [t, c] = pop(); if (t > w.time[c]) continue; for (let d = 0; d < 4; d++) if (n.o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]), u = t + cost(e) + against(c, d) + against(e, d); if (!(w.time[e] <= u)) { w.time[e] = u; w.prev[e] = c; push(u, e); } } }
   n.ways.set(id, w); return w;
 }
 function gateOf(n, w, id) { let best = null; for (const g of n.gates.get(id) || []) { const t = w.time[g.c]; if (t !== undefined && (!best || t + g.d * 0.05 < best.t)) best = { t: t + g.d * 0.05, g }; } return best; }
@@ -1479,13 +1506,13 @@ function roadStep(s, dt, hold) {
     const B = byId(s, c.to);
     if (c.mode === 'laedt') continue;
     if (c.mode !== 'steht') {
-      const L = c.way.length + 1, busy = lane[c.lane] || 1, R = ROADS[s.road[here(c)] - 1].v; let pace = c.big ? TRUCK.slow : 1;
+      const L = c.way.length + 1, busy = (lane[c.lane] || 1) / (n.wide[here(c)] === undefined ? 1 : 2), R = ROADS[s.road[here(c)] - 1].v; let pace = c.big ? TRUCK.slow : 1;
       // Karren hinter einem LKW: überholen, wenn die Gegenspur frei ist, sonst dahinter bleiben
       if (!c.big) {
         const W = c.way, i = c.i, dir = j => stepDir(W[j], j + 1 < W.length ? W[j + 1] : c.b); let gap = 9;
         for (let j = Math.max(0, i - 1); j <= i + 1 && j < W.length; j++) for (const f of slow[W[j] * 4 + dir(j)] || []) { const g = j - i + f - (c.d - i); if (g > (c.ov ? -0.9 : 0) && g < Math.abs(gap)) gap = g; }
         if (gap > 1.15) c.ov = 0;
-        else if (!c.ov) { let free = i + 3 < W.length; for (let j = i; free && j <= i + 3; j++) { if (j > i && dir(j) !== dir(i)) free = false; else if (j > 0 && lane[W[j] * 4 + stepDir(W[j], W[j - 1])]) free = false; } if (free) { c.ov = 1; s.passed = (s.passed || 0) + 1; } else pace = TRUCK.slow * (gap < 0.8 ? 0.85 : 1); }
+        else if (!c.ov) { let free = i + 3 < W.length; for (let j = i; free && j <= i + 3; j++) { if (j > i && dir(j) !== dir(i)) free = false; else if (j > 0 && lane[W[j] * 4 + stepDir(W[j], W[j - 1])]) free = false; } if (n.wide[W[i]] !== undefined) free = true; if (free) { c.ov = 1; s.passed = (s.passed || 0) + 1; } else pace = TRUCK.slow * (gap < 0.8 ? 0.85 : 1); }
       }
       c.d += R * pace * (busy > 2 ? Math.max(0.4, 2 / busy) : 1) * dt; if (c.d < L) continue; c.d = L; c.t = 0; c.ov = 0; if (c.mode === 'leer') { c.mode = 'steht'; continue; } c.mode = 'steht';
     }
@@ -2433,15 +2460,20 @@ function roadGeo(list) {                                  // list: [x, z, Richtu
   const pos = [], nor = [], col = [], C = new THREE.Color();
   const tri = (y, c, ...p) => { C.set(c); let [a, b, d] = p; if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0) [b, d] = [d, b]; for (const q of [a, b, d]) { pos.push(q[0], y, q[1]); nor.push(0, 1, 0); col.push(C.r, C.g, C.b); } };
   const quad = (y, c, a, b, d, e) => { tri(y, c, a, b, d); tri(y, c, a, d, e); };
-  for (const [x, z, mask, id, lv = 1, fill = 0] of list) {
+  for (const [x, z, mask, id, lv = 1, fill = 0, lane] of list) {
+    if (lane !== undefined) {                            // Hauptstraße: ein Feld ist eine Fahrbahn mit zwei Spuren, links liegt die Gegenrichtung
+      const m = [0, 1, 2, 3].map(d => mask >> d & 1 ? .5 : .42), box = (y, c, a, b, e, f) => quad(y, c, [x + a, z + b], [x + e, z + b], [x + e, z + f], [x + a, z + f]); box(.024, '#e6e0d2', -.5, -.5, .5, .5); box(.036, '#4b535c', -m[2], -m[3], m[0], m[1]);
+      if (lane < 4) { const D = DIRS[lane], R = DIRS[(lane + 1) % 4], line = (c, u0, u1, v0, v1) => { const P = (u, v) => [x + D[0] * u + R[0] * v, z + D[1] * u + R[1] * v]; quad(.043, c, P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)); }; line('#ffd24a', -.5, .5, -.475, -.44); for (const u of [-.42, .08]) line('#f4f1e6', u, u + .3, .0, .035); }
+      continue;
+    }
     const on = [0, 1, 2, 3].filter(d => mask >> d & 1), bend = on.length === 2 && (on[1] - on[0]) % 2 === 1;
     const [A, B] = on.map(d => DIRS[d]), h = on.some(d => d % 2 === 0);
     // Punkt auf geradem Stück oder Kurve: t längs 0..1, v quer
     const at = (t, v) => { if (!bend) return h ? [x + t - .5, z + v] : [x + v, z + t - .5]; const a = t * Math.PI / 2, r = .5 + v; return [x + (A[0] + B[0]) / 2 - (B[0] * Math.cos(a) + A[0] * Math.sin(a)) * r, z + (A[1] + B[1]) / 2 - (B[1] * Math.cos(a) + A[1] * Math.sin(a)) * r]; };
     const strip = (y, c, u, v, a = 0, b = 1) => { const n = bend ? Math.max(1, Math.round((b - a) * 8)) : 1; for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; quad(y, c, at(p, u), at(p, v), at(q, v), at(q, u)); } };
     const run = bend || on.length === 2, layer = (y, c, w) => { if (run) return strip(y, c, -w, w); quad(y, c, [x - w, z - w], [x + w, z - w], [x + w, z + w], [x - w, z + w]); for (const d of on) { const D = DIRS[d], P = (s, t) => [x + D[0] * s - D[1] * t, z + D[1] * s + D[0] * t]; quad(y, c, P(w, -w), P(.5, -w), P(.5, w), P(w, w)); } };
-    if (fill) for (let d = 0; d < 4; d++) if (fill >> d & 1) { const e = (d + 1) % 4, X = DIRS[d][0] + DIRS[e][0], Z = DIRS[d][1] + DIRS[e][1]; quad(.036, ['#dfbf86', '#9a968d', '#5a626b'][lv - 1], [x + X * .39, z + Z * .39], [x + X * .5, z + Z * .39], [x + X * .5, z + Z * .5], [x + X * .39, z + Z * .5]); }
-    layer(.024, ['#a98350', '#7d7a74', '#d8d2c4'][lv - 1], .46); layer(.036, ['#dfbf86', '#9a968d', '#5a626b'][lv - 1], .39);
+    if (fill) for (let d = 0; d < 4; d++) if (fill >> d & 1) { const e = (d + 1) % 4, X = DIRS[d][0] + DIRS[e][0], Z = DIRS[d][1] + DIRS[e][1]; quad(.036, ['#dfbf86', '#9a968d', '#5a626b', '#4b535c'][lv - 1], [x + X * .39, z + Z * .39], [x + X * .5, z + Z * .39], [x + X * .5, z + Z * .5], [x + X * .39, z + Z * .5]); }
+    layer(.024, ['#a98350', '#7d7a74', '#d8d2c4', '#e6e0d2'][lv - 1], .46); layer(.036, ['#dfbf86', '#9a968d', '#5a626b', '#4b535c'][lv - 1], .39);
     if (lv === 1) {
       if (run) for (const l of [-LANE, LANE]) for (const t of [-.075, .075]) strip(.042, '#c9a468', l + t - .022, l + t + .022);
       for (let i = 0; i < 5; i++) { const a = hash(id, 61 + i), b = hash(id, 71 + i), px = x + a - .5, pz = z + b - .5, q = .018 + .02 * hash(id, 81 + i); if (Math.abs(a - .5) > .36 || Math.abs(b - .5) > .36) continue; quad(.045, i % 2 ? '#cfae74' : '#ecd2a0', [px - q, pz], [px, pz - q], [px + q, pz], [px, pz + q]); }
@@ -2458,7 +2490,7 @@ let roadMesh = null, roadKey = '';
 // Ecken, an denen vier Felder einen Platz bilden, werden mit Belag gefüllt
 const plaza = (o, c) => [0, 1, 2, 3].reduce((n, d) => { const e = (d + 1) % 4, q = o[c], x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return q.link >> d & 1 && q.link >> e & 1 && o[idx(x, y)].link >> e & 1 && o[idx(colOf(c) + DIRS[e][0], rowOf(c) + DIRS[e][1])].link >> d & 1 ? n | 1 << d : n; }, 0);
 function laySurface() {
-  const o = occupancy(S), list = []; for (let c = 0; c < N * N; c++) if (o[c] && o[c].road) list.push([wx(c), wz(c), o[c].road & 15, c, S.road[c], plaza(o, c)]);
+  const o = occupancy(S), wideNow = net(S).wide, list = []; for (let c = 0; c < N * N; c++) if (o[c] && o[c].road) list.push([wx(c), wz(c), o[c].road & 15, c, S.road[c], plaza(o, c), wideNow[c]]);
   const key = list.map(q => q.slice(2).join(':')).join(); if (key === roadKey) return; roadKey = key;
   if (roadMesh) { scene.remove(roadMesh); roadMesh.geometry.dispose(); roadMesh = null; } if (!list.length) return;
   roadMesh = new THREE.Mesh(roadGeo(list), roadMat); roadMesh.receiveShadow = true; scene.add(roadMesh);
@@ -2470,21 +2502,23 @@ const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 80
 const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
 const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
 const slack = new WeakMap(), sway = new WeakMap();
+// Abstand zur Feldmitte: rechts fahren, zum Überholen auf die Gegenspur, auf der Hauptstraße auf die linke Spur der eigenen Fahrbahn
+function laneOf(c, W) { const me = c.me, w = me.way && W[me.way[Math.max(0, Math.min(me.way.length - 1, Math.round(c.d) - 1))]]; if (w === undefined || w === null) return LANE * (me.ov ? -1.1 : 1); return !c.big && (me.ov || me.id % 2) ? -.2 : .24; }
 function drawCarts(dt) {
   // In der Flussansicht fahren nur die Karren mit, um die es geht; auf der Karte der ganzen Insel gar keine
   const F = flowOf(), show = c => !F || (F.id ? c.n && (c.to === F.id || c.from === F.id || c.at === F.id) : F.k && c.n && c.k === F.k);
   const all = []; for (const c of S.carts) if (c.mode !== 'steht' && show(c)) all.push({ r: c, L: routeLen(c), d: c.mode === 'laedt' ? .4 : c.d, me: c, big: !!c.big, park: c.mode === 'laedt', k: c.n ? c.k : null, n: c.n || 1, s: 1 });
-  for (const c of all) { const q = routePoint(c.r, c.s > 0 ? c.d : c.L - c.d); c.x = q[0]; c.z = q[1]; c.tx = q[3] * c.s; c.tz = q[4] * c.s; c.back = 0; }
+  for (const c of all) { const q = routePoint(c.r, c.s > 0 ? c.d : c.L - c.d); c.x = q[0]; c.z = q[1]; c.tx = q[3] * c.s; c.tz = q[4] * c.s; c.back = 0; c.left = laneOf(c, net(S).wide) < 0; }
   // Treffen sich Karren verschiedener Verbindungen, fällt der hintere etwas zurück
-  for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.me.ov || b.me.ov) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); }
-  const n = [0, 0, 0], m = [0, 0];
+  for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); }
+  const n = [0, 0, 0], m = [0, 0], WD = net(S).wide;
   for (const c of all) {
-    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d), tx = q[3] * c.s, tz = q[4] * c.s, ov = (sway.get(c.me) || 0) + ((c.me.ov ? 1 : 0) - (sway.get(c.me) || 0)) * Math.min(1, dt * 5), side = LANE * (1 - 2.1 * ov), x = q[0] - tz * side, z = q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, ov);   // beim Überholen auf die Gegenspur
+    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d), tx = q[3] * c.s, tz = q[4] * c.s, aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), x = q[0] - tz * side, z = q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
     if (c.big) {
       const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), y = .04 + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006); dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
       if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
     }
-    const l = c.r.lv - 1; if (n[l] >= 800) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), y = .04 + (T * 9 + c.d * 7) % 1 * .006; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
+    const l = Math.min(2, c.r.lv - 1); if (n[l] >= 800) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), y = .04 + (T * 9 + c.d * 7) % 1 * .006; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
     if (c.k && c.n < 2) putItem(c.k, x - tx * .07 * s, y + .14 * s, z - tz * .07 * s, ry, .74 * s);
     else if (c.k) for (let i = 0; i < Math.min(4, c.n); i++) { const a = c.n === 3 && i === 2 ? -.07 : i % 2 ? .02 : -.16; putItem(c.k, x + tx * a * s, y + (.14 + (i >> 1) * .12) * s, z + tz * a * s, ry, .52 * s); }   // bis zu vier Waren, zwei Lagen
   }
@@ -2580,6 +2614,7 @@ const thumbs = {};
   for (const t in MODELS) thumbs[t] = shot(MODELS[t]());
   for (const t in VEHICLES) { const g = VEHICLES[t](); if (g.userData.trailer) { g.position.z = .8; g.userData.trailer.position.z = -.4; const q = new THREE.Group(); q.add(g, g.userData.trailer); thumbs[t] = shot(q); } else thumbs[t] = shot(g); }
   thumbs.kran = shot(makeCrane());
+  { const o = new THREE.Group(), k = kit(); k.box(3.1, .1, 2.3, '#8fce58', 0, -.1, 0); o.add(k.mesh(), new THREE.Mesh(roadGeo([-1, 0, 1].flatMap(x => [[x, .5, x < 0 ? 9 : x ? 12 : 13, 1, 4, 0, 0], [x, -.5, x < 0 ? 3 : x ? 6 : 7, 1, 4, 0, 2]])), roadMat)); for (const [x, z, a, big] of [[-.3, .74, 0, 1], [.6, .3, 0, 0], [.2, -.74, Math.PI, 1], [-.8, -.3, Math.PI, 0]]) { const m = new THREE.Mesh(big ? truckGeos[1] : cartGeo, solid); m.position.set(x, .04, z); m.rotation.y = a; o.add(m); } thumbs.haupt = shot(o); }
   { const o = new THREE.Group(), k = kit(); k.box(3.1, .1, 1.5, '#8fce58', 0, -.1, 0); const r = new THREE.Mesh(roadGeo([-1, 0, 1].map(x => [x, 0, x ? 5 : 7, x + 5])), roadMat); o.add(k.mesh(), r); for (const [x, z, t, a] of [[-.55, .19, 'brett', 0], [.35, .19, 'stahl', 0], [.2, -.19, '', Math.PI]]) { const g = new THREE.Group(); g.add(new THREE.Mesh(cartGeo, solid)); if (t) { const q = new THREE.Mesh(itemGeo[t], solid); q.scale.setScalar(.74); q.position.set(-.07, .14, 0); g.add(q); } g.position.set(x, .04, z); g.rotation.y = a; g.scale.setScalar(1.3); o.add(g); } thumbs.strasse = shot(o); }
   { const k = kit(); k.cyl(.3, .34, .14, '#7c4720', 0, 0, 0, 14); k.cyl(.07, .13, .25, '#f0a818', 0, .14, 0, 12); k.cyl(.36, .14, .45, '#ffc629', 0, .38, 0, 16); k.cyl(.39, .39, .06, '#ffe27a', 0, .81, 0, 16); for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.15, .035, 8, 14), '#f0a818', s * .36, .64, 0); thumbs.pokal = shot(k.mesh()); }
   { const k = kit(); k.cyl(1.25, 1.35, .22, '#f6dfa4', 0, -.25, 0, 20); k.cyl(1.0, 1.05, .2, '#8fce58', 0, -.08, 0, 20); const g = k.mesh(), a = new THREE.Mesh(treeGeo[0], solid), b = new THREE.Mesh(treeGeo[1], solid); a.position.set(-.35, .12, 0); b.position.set(.4, .12, -.2); g.add(a, b); thumbs.insel = shot(g); }
@@ -2827,20 +2862,20 @@ const GROUPS = [
   ['Glas', ['tongrube', 'toepferei', 'sandgrube', 'glashuette', 'fensterbau']],
   ['Textil', ['weide', 'spinnerei', 'schneiderei', 'polsterei']],
   ['Elektro', ['kupfermine', 'kabelwerk', 'lampenwerk', 'radiowerk']],
-  ['Transport', ['#fluss', '#fleet', 'strasse', 'drohne', 'lager', 'hafen']],
+  ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', 'drohne', 'lager', 'hafen']],
   ['Garten', ['baum', 'beet']],
   ['Insel', ['#stat', '#isles', '#fors', '#erf']]
 ];
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
   const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
   const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; const tp = $('tabs').scrollLeft; $('tabs').innerHTML = tabs; $('tabs').scrollLeft = tp; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); $('tabs').children[group].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -2918,10 +2953,10 @@ function roadRings() { const g = net(S).gates; setRings(S.buildings.filter(b => 
 function paintRoad(c, say) {
   const old = placing.last; placing.last = c; const list = []; let x = old >= 0 ? colOf(old) : colOf(c), y = old >= 0 ? rowOf(old) : rowOf(c); const X = colOf(c), Y = rowOf(c);
   if (old < 0) list.push(c); while (x !== X || y !== Y) { if (Math.abs(X - x) >= Math.abs(Y - y)) x += Math.sign(X - x); else y += Math.sign(Y - y); list.push(idx(x, y)); }   // übersprungene Felder ergänzen
-  let n = 0, back = 0, why = '';
+  if (placing.wide && !placing.off) list.forEach(q => placing.wide.add(q)); let n = 0, back = 0, why = '';
   if (placing.off) { const q = list.filter(c => S.road[c]); if (q.length) { back = removeRoad(S, q); n = q.length; } }
   else for (const q of list) { if (S.road[q]) continue; const no = canPlace(S, 'strasse', colOf(q), rowOf(q)); if (no) { why = no; continue; } build(S, 'strasse', colOf(q), rowOf(q)); n++; }
-  if (n) { sync(); roadRings(); play('band'); hint(back ? coin(back) + ' zurückerhalten' : '', false, 1200); placeUi(); } else if (why && (say || why.startsWith('Zu wenig'))) hint(why, true, 1500);
+  if (placing.wide) placing.wide.forEach(q => { if (!S.road[q]) placing.wide.delete(q); }); if (n) { sync(); roadRings(); play('band'); hint(back ? coin(back) + ' zurückerhalten' : '', false, 1200); placeUi(); } else if (why && (say || why.startsWith('Zu wenig'))) hint(why, true, 1500);
 }
 function paintAt(x, y, say) {
   const g = ground(x, y), c = cellOf(g); if (c < 0 || c === placing.last) return; if (placing.type === 'strasse') { paintRoad(c, say); return; } placing.last = c;
@@ -2948,7 +2983,7 @@ function openPlan(title, text, verb, make, done, more) {
   closeInfo(); sheets('opt'); opt = { r, make, done }; for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; } showBelts(r.routes); shadowDirty = 2;
   $('oh').textContent = title; $('op').textContent = text(r); $('ook').innerHTML = verb + (r.cost < 0 ? ' +' + coin(-r.cost) : ' ' + coin(r.cost));
 }
-$('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (!selR || selR.piece) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
+$('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (selR && selR.piece) { widenRoads(selR.piece); return; } if (!selR) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
 const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + (r.kept ? (r.kept === 1 ? ' Ein direktes Band bleibt.' : ' ' + r.kept + ' direkte Bänder bleiben.') : ''), 'Bauen', () => bury(S, all), done, all === -1 ? () => toRoads(-2, title, done) : null); };
 $('mtu').addEventListener('click', () => toRoads(0, 'Umwege zu Straßen', 'Die Straßen sind fertig'));
 $('mta').addEventListener('click', () => toRoads(-1, 'Bänder auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
@@ -2985,13 +3020,19 @@ function planMove() {
 function showBelts(list) {
   clearMoveBelts(); for (const q of list) { const o = new THREE.Mesh(beltGeo(q, true)[0], moveMat); o.position.y = .05; o.renderOrder = 4; scene.add(o); moveBelts.push(o); }
 }
+// Finger los: das gezogene Stück wird zur Hauptstraße
+function widenTrail() {
+  if (!placing || !placing.wide || placing.off || placing.wide.size < 3) return; const p = planWide(S, [...placing.wide], 3); placing.wide.clear(); if (!p.all.length) { hint('Daneben ist kein Platz für die zweite Fahrbahn', true, 2200); return; }
+  if (!applyWide(S, p)) { hint('Zum Verbreitern fehlen noch ' + coin(p.cost - S.money), true, 2500); return; } sync(); persist(); roadRings(); play('ziel'); hint('Hauptstraße fertig, ' + p.len + ' Felder lang', false, 2000);
+}
+function widenRoads(cells) { const p = planWide(S, cells); if (!applyWide(S, p)) return; sync(); persist(); infoKey = ''; closeInfo(); play('ziel'); hint(p.len + ' Felder sind jetzt Hauptstraße', false, 2500); }
 const moveMat = flat('#5dff4a', .75);
 function placeUi() {
   if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
   if (isPaint()) {
     $('pok').disabled = false;
-    const road = t === 'strasse', off = road && placing.off, n = road ? [...net(S).gates.keys()].length : 0, x = off ? 'Ziehe über Straßen, um sie abzureißen.' : road && n ? T.text.replace('Gebäude am Rand sind angeschlossen.', n + (n === 1 ? ' Gebäude ist angeschlossen.' : ' Gebäude sind angeschlossen.')) : T.text;
-    if ($('pt').textContent !== x) $('pt').textContent = x; const y = off ? 'Straße abreißen' : T.name + ' ' + coin(price(S, t)); if (placing.pn !== y) { placing.pn = y; $('pn').innerHTML = y; } if (road) { const z = off ? 'Bauen' : 'Abreißen'; if ($('pok').textContent !== z) $('pok').textContent = z; } return;
+    const road = t === 'strasse', off = road && placing.off, n = road ? [...net(S).gates.keys()].length : 0, x = off ? 'Ziehe über Straßen, um sie abzureißen.' : placing.wide ? 'Ziehe ein gerades Stück. Lässt du los, wird es zwei Felder breit. Auch über vorhandene Straßen und Dämme.' : road && n ? T.text.replace('Gebäude am Rand sind angeschlossen.', n + (n === 1 ? ' Gebäude ist angeschlossen.' : ' Gebäude sind angeschlossen.')) : T.text;
+    if ($('pt').textContent !== x) $('pt').textContent = x; const y = off ? 'Straße abreißen' : placing.wide ? 'Hauptstraße ' + coin(2 * (ROAD_COST + ROAD_X[3])) : T.name + ' ' + coin(price(S, t)); if (placing.pn !== y) { placing.pn = y; $('pn').innerHTML = y; } if (road) { const z = off ? 'Bauen' : 'Abreißen'; if ($('pok').textContent !== z) $('pok').textContent = z; } return;
   }
   pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no || !!home;
   const txt = no || (home ? 'Ziehe das Gebäude an seinen neuen Platz. Die Bänder kommen mit.' : T.forest ? 'Wald hier: ' + f + ' %' + (f < 100 ? ', mehr Bäume machen schneller' : ', bester Platz') : T.drone ? 'Erreicht ' + reached(S, { ...placing, id: 0 }).filter(b => b.id !== placing.move).length + ' Gebäude.' : T.plant ? serves(served(S, placing).length) : mv ? T.deco ? 'Hier passt es hin.' : 'Alle Bänder finden ihren Weg.' : T.text); if ($('pt').textContent !== txt) $('pt').textContent = txt;
@@ -3028,15 +3069,15 @@ function stubFor(b) { const n = net(S); if (stubOf !== b || stubNet !== n) { stu
 function upUi() {                                       // Knöpfe zum Aufwerten: Gebäude oder Band
   const set = (el, txt, c) => { el.hidden = !txt; el.disabled = S.money < c; if (txt) el.innerHTML = txt + ' ' + coin(c); };
   if (selR) {
-    if (selR.piece) { const one = roadUpgrade(S, selR.piece), all = roadUpgrade(S); set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length && 'Ganzes Netz auf Stufe ' + all.lv, all.cost); for (const q of ['ibu', 'isp', 'ispl']) $(q).hidden = true; return; }
+    if (selR.piece) { const one = roadUpgrade(S, selR.piece), all = roadUpgrade(S); set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length && 'Ganzes Netz auf Stufe ' + all.lv, all.cost); const w1 = planWide(S, selR.piece), w2 = planWide(S, Object.keys(S.road).map(Number)); set($('ibu'), w1.all.length && 'Verbreitern', w1.cost); set($('isp'), w2.len > w1.len && 'Alles verbreitern, wo Platz ist', w2.cost); $('ispl').hidden = true; return; }
     const one = beltUpgrade(S, selR, false), all = beltUpgrade(S, selR, true);
     $('ibu').hidden = $('ibu').disabled = false; $('ibu').textContent = 'Zur Straße machen'; $('ibu').dataset.x = ''; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
   }
-  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; $('ibu').hidden = !wc; $('ibu').disabled = S.money < wc; if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau');
+  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; $('ibu').hidden = !wc; $('ibu').disabled = S.money < wc; if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau'); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
 }
 $('ispl').addEventListener('click', () => { if (!selR) return; const r = S.routes.find(q => q.id === selR.id); r.spill = !r.spill; selR = r; sync(); persist(); infoKey = ''; infoUi(); });
-$('isp').addEventListener('click', () => { if (sel) startSpill(sel.id); });
+$('isp').addEventListener('click', () => { if (selR && selR.piece) widenRoads(Object.keys(S.road).map(Number)); else { if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; if (sel) startSpill(sel.id); } });
 function upBelt(all) {
   if (selR.piece) { if (!improveRoad(S, all ? undefined : selR.piece)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Karren fahren hier schneller und laden mehr', false, 2000); return; }
   const id = selR.id; if (!improveBelt(S, id, all)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Band läuft jetzt schneller', false, 2000);
@@ -3066,7 +3107,7 @@ function infoUi() {
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
-  const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upRank(S, sel) ? '=' : sel.type && upCost(sel) > S.money ? '-' : '+' : (selR.piece ? [roadUpgrade(S, selR.piece), roadUpgrade(S)] : [false, true].map(q => beltUpgrade(S, selR, q))).map(u => u.cost > S.money)); if (key === infoKey) return; infoKey = key;
+  const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upRank(S, sel) ? '=' : sel.type && upCost(sel) > S.money ? '-' : '+' : (selR.piece ? [roadUpgrade(S, selR.piece), roadUpgrade(S), planWide(S, selR.piece), planWide(S, Object.keys(S.road).map(Number))] : [false, true].map(q => beltUpgrade(S, selR, q))).map(u => u.cost > S.money)); if (key === infoKey) return; infoKey = key;
   $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
   $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
@@ -3153,6 +3194,7 @@ function up(e) {
   const canceled = e.type === 'pointercancel';
   if (drag) { const d = drag; endDrag(); if (!canceled && d.w) openPlan('Weg frei machen', r => (r.count === 1 ? 'Ein Band ist im Weg und fährt' : r.count + ' Bänder sind im Weg und fahren') + ' künftig mit auf der Straße.', 'Bauen', () => clearWay(S, ...d.w), 'Verbunden'); else if (!canceled && d.r) toRoad(...d.r); else if (!canceled && d.j) { const r = tryJoin(S, d.A, d.j.id, d.j.cell); if (!r.err) { const { ev, ...rest } = r.s; Object.assign(S, rest); play('band'); sync(); persist(); } } else if (!canceled && d.p) { const r = link(S, ...d.p); if (r) { play('band'); sync(); persist(); } } }
   else if (start && !start.moved && !canceled) tap(e.clientX, e.clientY);
+  if (mode === 'paint') widenTrail();
   mode = null; start = null;
 }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
