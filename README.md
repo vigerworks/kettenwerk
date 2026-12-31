@@ -43,6 +43,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Auto: Motorenwerk, Karosseriewerk und Autowerk, in dem viele Ketten zusammenlaufen
 - Kurze Wege: Rohstoffe zuerst von der eigenen Insel, Fabriken tauschen den Platz, kaum genutzte Straßen verschwinden
 - Stufe 11 bis 15: doppelte Leistung auf derselben Fläche
+- Industrieinsel: 377 Felder Bauland, Fabriken arbeiten dort 10 % schneller
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
