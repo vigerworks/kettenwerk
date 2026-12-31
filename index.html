@@ -114,6 +114,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #flu{position:fixed;left:8px;right:8px;margin:0 auto;max-width:460px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 10px 9px}#flu p{margin:5px 2px 6px;font-size:14px;color:var(--soft)}#flu .fk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#flu .fk button{flex:none;min-width:50px;height:44px;border:3px solid transparent;border-radius:12px;background:#f3e0b8;color:var(--ink);font:600 15px Fredoka,sans-serif;padding:0 5px}#flu .fk button.on{border-color:var(--go);background:#f3f3cf}#flu .fk img{width:36px;height:31px;object-fit:contain;display:block}#flu .fl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}#flu .fl span{display:flex;align-items:center;gap:4px;white-space:nowrap}#flu .fl i,.dot{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block;margin-right:3px}#flu .btn{margin-left:auto;flex:none;min-height:42px;font-size:16px;padding:0 14px}
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
 #sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
+.lag em{width:58px;text-align:center;font-style:normal;line-height:1.05;font-variant-numeric:tabular-nums}.lag em small{display:block;font-size:12px;font-weight:500;color:var(--soft)}.stp{flex:none;width:44px;height:44px;border-radius:12px;background:#e2b872;color:var(--ink);font:700 24px Fredoka,sans-serif}
 #leg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;font-size:15px;white-space:nowrap}#leg span{display:flex;align-items:center;gap:5px}#leg span i{width:16px;height:16px;border-radius:4px}#leg .btn{flex:none;min-height:42px;font-size:16px;padding:0 14px}
 #oev{display:block;min-height:44px;font-size:15px;text-decoration:underline;color:var(--soft);padding:0 2px}#oev[hidden]{display:none}
 #auf{max-height:calc(100dvh - 84px);overflow-y:auto;touch-action:pan-y}
@@ -294,9 +295,9 @@ const TYPES = {
   kabelwerk: { name: 'Kabelwerk',       w: 2, h: 2, cost: 22000, in: { kupfer: 2 }, out: 'kabel', t: 4, need: ['kupfer', 15], text: 'Zieht aus zwei Kupfer eine Rolle Kabel.' },
   lampenwerk:{ name: 'Lampenwerk',      w: 2, h: 2, cost: 30000, in: { kabel: 1, glas: 1 }, out: 'lampe', t: 5, need: ['kabel', 15], text: 'Baut aus Kabel und Glas eine Lampe.' },
   radiowerk: { name: 'Radiowerk',       w: 2, h: 2, cost: 40000, in: { kabel: 2, brett: 1 }, out: 'radio', t: 6, need: ['kabel', 15], text: 'Baut aus zwei Kabeln und einem Brett ein Radio.' },
-  lager:     { name: 'Lagerhaus',       w: 2, h: 2, cost: 200, in: {}, store: true, need: ['brett', 40], text: 'Puffert eine Warensorte zwischen Hersteller und Abnehmer.' },
+  lager:     { name: 'Lagerhaus',       w: 2, h: 2, cost: 200, in: {}, store: true, need: ['brett', 40], text: 'Lagert viele Waren, sammelt für Kundenaufträge und hilft aus, wenn einer Fabrik etwas fehlt.' },
   drohne:    { name: 'Drohnenhof',      w: 2, h: 2, cost: 1200, in: {}, drone: true, need: ['stahl', 20], text: 'Drohnen versorgen alle Gebäude im Umkreis, ganz ohne Bänder.' },
-  bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 6, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Zwei Bahnhöfe auf verschiedenen Inseln werden von selbst mit einer Hochbahn verbunden.' },
+  bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 8, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Alle Bahnhöfe verbinden sich von selbst zu einem Hochbahnnetz. Waren steigen unterwegs um.' },
   hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, max: 3, many: 'Häfen', need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
   baum:      { name: 'Setzling',            w: 1, h: 1, cost: 5,   deco: true, text: 'Tippe oder ziehe über die Wiese. Wächst in gut einer Minute zum Baum.' },
@@ -359,7 +360,7 @@ const GOALS = [
   { title: 'Verkaufe 50 Radios', tip: 'Das Radiowerk braucht Kabel und Bretter.', n: 50, of: s => s.sold.radio, reward: 30000, item: 'radio' },
   { title: 'Lass LKWs 500 Waren fahren', tip: 'Sie fahren nur auf Pflaster und Asphalt und übernehmen weite Wege. Werte das ganze Netz auf.', n: 500, of: s => s.hauled || 0, reward: 10000 },
   { title: 'Baue 3 Gebäude auf Stufe 6 aus', tip: 'Ab Stufe 6 zählt dein Ansehen. Kundenaufträge bringen Sterne dafür.', n: 3, of: s => s.buildings.filter(b => b.lv >= 6).length, reward: 15000 },
-  { title: 'Bring 300 Waren mit dem Zug', tip: 'Baue in der Gruppe „Transport“ zwei Bahnhöfe auf verschiedenen Inseln. Die Hochbahn entsteht von selbst.', n: 300, of: s => s.railed || 0, reward: 20000 }
+  { title: 'Bring 300 Waren mit dem Zug', tip: 'Baue in der Gruppe „Transport“ Bahnhöfe auf mehreren Inseln. Das Netz entsteht von selbst.', n: 300, of: s => s.railed || 0, reward: 20000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; if (TYPES[type].only) return s.isles.includes(TYPES[type].only); if (TYPES[type].isle) return s.isles.length > 0; return !q || s.sold[q[0]] >= q[1]; };
@@ -434,10 +435,10 @@ function creditOrders(s, load) {
 function pickup(s, dt) {
   if (!s.orders.length) return; s.pick = (s.pick || 0) + dt;
   while (s.pick >= 0.15) {
-    s.pick -= 0.15; const piles = [s.stock, ...s.buildings.filter(b => b.ship).map(b => b.stock)]; let hit = null;
+    s.pick -= 0.15; const piles = [s.stock, ...s.buildings.filter(b => b.ship).map(b => b.stock), ...s.buildings.filter(b => TYPES[b.type].store).map(goodsOf)]; let hit = null;
     for (const i of [s.act, 0, 1, 2]) { const o = s.orders[i]; if (o) for (const k of missing(o)) { const p = piles.find(p => p[k] >= 1); if (p) { hit = [k, p]; break; } } if (hit) break; }
     if (!hit) { s.pick = 0; return; }
-    const [k, p] = hit, m = Math.round(priceOf(s, k)); p[k]--; s.sold[k]++; s.money += m; s.earned += m; note(s, 'sold', k, 1); note(s, 'inc', k, m); creditOrders(s, { [k]: 1 });
+    const [k, p] = hit, m = Math.round(priceOf(s, k)); p[k]--; for (const b of s.buildings) if (b.come === p && b.item === k) b.out = p[k]; s.sold[k]++; s.money += m; s.earned += m; note(s, 'sold', k, 1); note(s, 'inc', k, m); creditOrders(s, { [k]: 1 });
   }
 }
 // ---- Maschinenstufen ----
@@ -479,7 +480,7 @@ const makerOf = k => Object.keys(TYPES).find(t => TYPES[t].out === k);
 function feeds(s, p, b, deep = 0) {
   const n = net(s), a = (n.gates.get(p.id) || []).map(q => n.part[q.c]), k = outOf(p); if ((n.gates.get(b.id) || []).some(q => a.includes(n.part[q.c]))) return true;
   if (s.routes.some(r => r.from === p.id && (r.to === b.id || (deep < 3 && TYPES[byId(s, r.to).type].store && feeds(s, byId(s, r.to), b, deep + 1))))) return true;
-  if (deep < 1 && s.buildings.some(q => q !== p && TYPES[q.type].store && q.item === k && a.some(x => (n.gates.get(q.id) || []).some(g => n.part[g.c] === x)) && feeds(s, q, b, 2))) return true;
+  if (deep < 1 && s.buildings.some(q => q !== p && TYPES[q.type].store && (goodsOf(q)[k] > 0 || reserveOf(s, q, k) > 0) && a.some(x => (n.gates.get(q.id) || []).some(g => n.part[g.c] === x)) && feeds(s, q, b, 2))) return true;
   return s.buildings.some(st => TYPES[st.type].drone && inReach(st, p) && inReach(st, b));
 }
 // Engpässe suchen: Hinweise mit Text und Gebäude zum Hinspringen, das Wichtigste zuerst
@@ -570,7 +571,7 @@ function jam(s, r) {
   }
   const B = byId(s, q.to), T = TYPES[B.type], f = q.items[0];
   if (T.sink || !f || f.d < routeLen(q) - 1e-6) return false;
-  if (T.store) return B.out >= storeCap(B);
+  if (T.store) return storeRoom(B) < 1;
   return n >= Math.min(time * T.in[f.k] * work(s, B) / T.t + 2, room * 0.8);
 }
 const outCap = b => TYPES[b.type].store ? storeCap(b) : CAP_OUT + 2 * Math.max(0, (b.lv || 1) - 5);   // hohe Stufen brauchen mehr Platz an der Rampe
@@ -653,14 +654,28 @@ const mine = (s, x, y) => { const k = isleOf(x, y); return !k || s.isles.include
 // Darf hier eine Straße liegen? Eigenes Land oder eine gekaufte Brücke
 const drivable = (s, x, y) => { const t = terrain(x, y); return t === 'wiese' ? mine(s, x, y) : t === 'bruecke' && (s.links || []).includes(LINK[idx(x, y)]); };
 const linkOpen = (s, k) => s.isles.includes(LINKS[k].a) && s.isles.includes(LINKS[k].b);
+// Beide Enden jeder Brücke: Auffahrtfelder, Insel und ob dort eine Straße weiterführt
+function linkEnds(s, k) {
+  const L = LINKS[k], inner = Math.abs(L.x0) < Math.abs(L.x1), set = new Set(L.cells);
+  return [[L.a, inner ? L.x0 : L.x1 - 1], [L.b, inner ? L.x1 - 1 : L.x0]].map(([isle, X]) => {
+    const src = L.cells.filter(c => colOf(c) - M0 === X), near = src.flatMap(c => DIRS.map(d => [colOf(c) + d[0], rowOf(c) + d[1]])).filter(([x, y]) => inGrid(x, y) && !set.has(idx(x, y))), n = net(s);
+    const open = src.some(c => [0, 1, 2, 3].some(d => n.o[c] && n.o[c].link >> d & 1 && !set.has(idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1])))), q = near.map(([x, y]) => n.o[idx(x, y)]).find(q => q && q.b);
+    return { isle, src, open, block: q ? q.b : 0 };
+  });
+}
+// Lose Brückenenden kostenlos an die Straßen der Insel anschließen, sobald Platz ist
+function joinLinks(s) {
+  for (const k of s.links || []) for (const e of linkEnds(s, k)) {
+    if (e.open || !e.src.every(c => s.road[c])) continue; const n = net(s), goal = new Set(Object.keys(s.road).map(Number).filter(c => isleOf(colOf(c), rowOf(c)) === e.isle && !n.o[c].routes && terrain(colOf(c), rowOf(c)) === 'wiese')); if (!goal.size) continue;
+    const p = findRoad(s, s.buildings[0], null, false, e.src, goal); if (!p) continue; const f = p.way.filter(c => !s.road[c]); layCells(s, f); for (const c of f) s.road[c] = 3; touch(s);
+    const w = planWide(s, f, 2); if (w.all.length) { for (const c of w.all) s.road[c] = 4; s.wide = { ...s.wide, ...w.wide }; layCells(s, w.fresh); }   // gleich breit, wo Platz ist
+  }
+}
 // Brücke kaufen: kommt als fertige Hauptstraße und wird an die Straßen beider Inseln angeschlossen
 function buyLink(s, k) {
   const L = LINKS[k]; if (!L || (s.links || []).includes(k) || s.money < L.cost || !linkOpen(s, k)) return false; s.money -= L.cost; s.links = [...(s.links || []), k]; const wide = {};
   for (const c of L.cells) { s.road[c] = 4; wide[c] = rowOf(c) - M0 === L.box[2] ? 2 : 0; } s.wide = { ...s.wide, ...wide }; layCells(s, L.cells);
-  for (const [i, X] of [[L.a, Math.abs(L.x0) < Math.abs(L.x1) ? L.x0 : L.x1 - 1], [L.b, Math.abs(L.x0) < Math.abs(L.x1) ? L.x1 - 1 : L.x0]]) {
-    const src = L.cells.filter(c => colOf(c) - M0 === X), n = net(s), goal = new Set(Object.keys(s.road).map(Number).filter(c => isleOf(colOf(c), rowOf(c)) === i && !n.o[c].routes && terrain(colOf(c), rowOf(c)) === 'wiese')); if (!goal.size) continue;
-    const p = findRoad(s, s.buildings[0], null, false, src, goal); if (p) { const f = p.way.filter(c => !s.road[c]); layCells(s, f); for (const c of f) s.road[c] = 3; }
-  }
+  joinLinks(s);
   touch(s); return true;
 }
 function buyIsle(s, k) { const I = ISLES[k]; if (!I || s.isles.includes(k) || s.money < I.cost || (I.after && !s.isles.includes(I.after))) return false; s.money -= I.cost; s.isles.push(k); return true; }
@@ -678,7 +693,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 7, isles: [], links: [], rails: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 8, isles: [], links: [], rails: [], auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -831,7 +846,7 @@ function canPlace(s, type, x, y) {   // null = geht, sonst Grund
   }
   if (T.only && isleOf(x, y) !== T.only) return 'Geht nur auf der ' + ISLES[T.only].name;
   if (T.max && count(s, type) >= T.max) return 'Mehr als ' + T.max + ' ' + T.many + ' gehen nicht';
-  if (T.rail && s.buildings.some(b => b.type === type && !lineOf(s, b) && isleOf(b.x, b.y) === isleOf(x, y))) return 'Der zweite Bahnhof gehört auf eine andere Insel';
+  if (T.rail && s.buildings.some(b => b.type === type && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 6)) return 'Zu nah am nächsten Bahnhof';
   { const R = railCells(s); if (R.size) for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) if (R.has(idx(x + i, y + j))) return 'Hier fährt die Hochbahn'; }
   if (T.shore && s.buildings.some(b => b.type === type && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 5)) return 'Zu nah am nächsten Hafen';
   if (T.shore && !pier(x, y)) return 'Muss am Ufer stehen';
@@ -853,7 +868,7 @@ function build(s, type, x, y) {
   const b = { id: s.nextId++, type, x, y, paid, inb: {}, out: 0, p: 0, busy: false, rr: 0 };
   if (T.shore) { b.stock = zero(); b.ship = { phase: 'laden', t: 0, n: 0, load: {}, l: 0, sail: sailTime(b) }; }
   if (T.rail) { b.stock = {}; b.come = {}; b.item = null; }
-  s.buildings.push(b); touch(s); if (s.buildings.some(q => TYPES[q.type].rail)) pairStations(s);
+  s.buildings.push(b); touch(s); if (s.buildings.some(q => TYPES[q.type].rail)) pairStations(s); if (T.rail) hookStation(s, b);
   return b;
 }
 function removeRoute(s, id) {
@@ -872,13 +887,13 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
   const before = s.money, pairs = s.routes.filter(r => r.from !== id && r.to !== id).map(r => [r.from, r.to, beltLv(r), r.spill]);
   for (const r of s.routes.filter(r => r.from === id || r.to === id)) removeRoute(s, r.id);
   s.buildings.splice(s.buildings.indexOf(b), 1);
+  if (TYPES[b.type].rail) { syncCome(b); for (const k in b.come) s.stock[k] += b.come[k]; b.stock = cargoSum(b.stock); }
   if (b.stock) for (const q of [b.stock, ...shipsOf(b).map(v => v.phase === 'laden' ? v.load : {})]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
-  if (TYPES[b.type].store && b.item) s.stock[b.item] += b.out;
-  if (TYPES[b.type].rail) { syncCome(b); for (const k in b.come) s.stock[k] += b.come[k]; }
+  if (TYPES[b.type].store) { const g = goodsOf(b); for (const k in g) s.stock[k] += g[k]; }
   groundDrones(s, b);
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
-  touch(s); pairStations(s);
+  touch(s); pairStations(s); joinLinks(s);
   for (const [f, t, lv, spill] of pairs) { const n = connect(s, byId(s, f), byId(s, t)); if (n && spill) n.spill = true; if (n && !n.tun && lv > 1 && beltExtra(n, lv) <= s.money) setBelt(s, n, lv); }
   return s.money - before;
 }
@@ -886,10 +901,16 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
 // ---- Bänder: kürzester Weg, wenige Ecken, Kreuzungen als Brücke ----
 // Ein Band endet am Zielgebäude oder mündet in ein Band, das dorthin führt (into = Band, at = Stelle darauf).
 const outOf = b => TYPES[b.type].store || TYPES[b.type].rail ? b.item || null : TYPES[b.type].out || null;
-const storeCap = b => Math.round(60 * power(b));
-function takes(b, item) { const T = TYPES[b.type]; if (T.store) return !b.item || b.item === item; return !!T.sink || !!(T.in && T.in[item]); }
+// Lagerhaus: viele Waren nebeneinander. b.come zählt den Bestand, b.item und b.out die Ware, die gerade herausgegeben wird
+const storeCap = b => Math.round(200 * power(b)), goodsOf = b => { if (!b.come) b.come = {}; if (b.item) b.come[b.item] = b.out; return b.come; }, storeSum = b => sumOf(goodsOf(b));
+const storeRoom = b => Math.max(0, storeCap(b) - storeSum(b));
+const STORE_STEPS = [0, 10, 20, 30, 50, 100, 200], STORE_MIN = 30;
+// Vorrat je Ware: eigene Einstellung, sonst 30 Stück von allem, was eine Fabrik verarbeitet, und 50 von fertiger Ware für die nächsten Aufträge
+function reserveOf(s, b, k) { return b.min && b.min[k] !== undefined ? b.min[k] : s.buildings.some(q => TYPES[q.type].in && TYPES[q.type].in[k]) ? STORE_MIN : 20; }
+function setReserve(s, b, k, dir) { const v = reserveOf(s, b, k), i = STORE_STEPS.findIndex(q => q >= v), j = Math.max(0, Math.min(STORE_STEPS.length - 1, (i < 0 ? STORE_STEPS.length - 1 : i) + dir)); b.min = { ...b.min, [k]: STORE_STEPS[j] }; return STORE_STEPS[j]; }
+function takes(b, item) { const T = TYPES[b.type]; if (T.store) return !!ITEMS[item]; return !!T.sink || !!(T.in && T.in[item]); }
 function canLink(s, A, B) {
-  if (!A || !B || A === B || !outOf(A) || !takes(B, outOf(A)) || (TYPES[A.type].store && TYPES[B.type].store)) return false;
+  if (!A || !B || A === B || (TYPES[A.type].store ? !(TYPES[B.type].sink || Object.keys(TYPES[B.type].in || {}).length) : !outOf(A) || !takes(B, outOf(A))) || (TYPES[A.type].store && TYPES[B.type].store)) return false;
   return !s.routes.some(r => r.from === A.id && r.to === B.id);
 }
 function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses Band einmünden, möglichst nah an goalCell
@@ -1009,11 +1030,12 @@ function planWide(s, cells, least = 4) {
   const put = (c, d) => { wide[c] = wide[c] !== undefined && wide[c] !== d ? 4 : d; if (!s.road[c] && !fresh.includes(c)) fresh.push(c); };
   const free = p => p >= 0 && (s.road[p] ? !n.o[p].routes : drivable(s, colOf(p), rowOf(p)) && (!n.o[p] || n.o[p].tree));
   for (const ax of [0, 1]) {                             // erst waagerecht, dann senkrecht
+    const fit = (run, sd) => [at(run[0], ax + 2), at(run[run.length - 1], ax)].some(c => c >= 0 && n.wide[c] !== undefined && n.wide[at(c, sd)] !== undefined) ? 1000 : 0;   // schließt an eine vorhandene Hauptstraße an
     const done = new Set(), ready = c => wide[c] === ax || wide[c] === ax + 2 || (n.wide[c] !== undefined && (n.wide[c] % 2 === ax || n.wide[c] === 4)), on = c => set.has(c) && !ready(c) && n.o[c].link & (5 << ax);
     for (const c0 of [...set].sort((a, b) => a - b)) {
       if (done.has(c0) || !on(c0)) continue; const run = [c0]; done.add(c0);
       for (let c = c0; n.o[c].link >> ax & 1;) { c = at(c, ax); if (!on(c) || done.has(c)) break; run.push(c); done.add(c); } if (run.length < least) continue;
-      let best = null; for (const sd of [ax + 1, (ax + 3) % 4]) { let i0 = 0; for (let i = 0; i <= run.length; i++) if (i === run.length || !free(at(run[i], sd))) { if (i - i0 >= Math.max(3, least - 1) && (!best || i - i0 > best.m)) best = { m: i - i0, i0, sd }; i0 = i + 1; } }
+      let best = null; for (const sd of [ax + 1, (ax + 3) % 4]) { let i0 = 0; for (let i = 0; i <= run.length; i++) if (i === run.length || !free(at(run[i], sd))) { if (i - i0 >= Math.max(Math.min(3, least), least - 1) && (!best || i - i0 + fit(run, sd) > best.v)) best = { m: i - i0, v: i - i0 + fit(run, sd), i0, sd }; i0 = i + 1; } }
       if (!best) continue; const d = (best.sd + 1) % 4;  // die Gegenspur liegt links der Fahrtrichtung
       for (let i = best.i0; i < best.i0 + best.m; i++) { put(run[i], d); const p = at(run[i], best.sd); put(p, (d + 2) % 4); done.add(p); }
     }
@@ -1026,10 +1048,53 @@ function applyWide(s, p) {
 }
 // Fehlt die Gegenspur, wird der Rest wieder eine Asphaltstraße
 function trimWide(s) { let back = 0; for (let i = 0; i < 2; i++) { const w = net(s).wide, bad = Object.keys(s.road).filter(c => s.road[c] === 4 && w[c] === undefined); for (const c of bad) { s.road[c] = 3; back += ROAD_X[3] - ROAD_X[2]; } if (!bad.length) break; touch(s); } s.money += back; return back; }
+// ---- Verkehr messen, Hauptstraßen nur bei Bedarf ----
+// Beladene Fahrten je Minute und Feld. Die Messung klingt langsam ab, eine kurze Pause zählt nicht als leere Straße
+const WIDE_ON = 160, WIDE_OFF = 110, WATCH = 240, LOADS = new WeakMap();
+const loadsOf = s => { let L = LOADS.get(s); if (!L) LOADS.set(s, L = { t0: s.time, next: s.time + 10, check: s.time + WATCH, q: {}, since: {} }); return L; };
+const mateOf = (W, c) => { const d = W[c]; if (d === undefined || d > 3) return -1; return idx(colOf(c) + DIRS[(d + 3) % 4][0], rowOf(c) + DIRS[(d + 3) % 4][1]); };
+// Verkehr an einer Stelle, auf der Hauptstraße beide Fahrbahnen zusammen
+function trafficAt(s, c) { const L = loadsOf(s), m = mateOf(net(s).wide, c); return (L.q[c] || 0) + (m < 0 ? 0 : L.q[m] || 0); }
+function trafficStep(s) {
+  const L = loadsOf(s); if (s.time < L.next) return; L.next = s.time + 10; const now = {};
+  for (const f of flows(s).l) for (const c of f.way) now[c] = (now[c] || 0) + 1;
+  for (const c in s.road) { const v = Math.max(now[c] || 0, (L.q[c] || 0) * 0.93); if (v > 0.5) L.q[c] = v; else delete L.q[c]; }
+  for (const c in L.q) if (!s.road[c]) delete L.q[c];
+  const W = net(s).wide; for (const c in W) if (L.since[c] === undefined) L.since[c] = s.time; for (const c in L.since) if (W[c] === undefined) delete L.since[c];
+  if (s.time >= L.check) { L.check = s.time + 60; const r = slimRoads(s); if (r.n) s.ev.push({ e: 'schmal', n: r.n, back: r.back }); }
+}
+// Volle Straßenfelder, die eine zweite Fahrbahn brauchen
+const busyRoad = (s, cells = Object.keys(s.road).map(Number)) => { const n = net(s); return cells.filter(c => n.wide[c] === undefined && trafficAt(s, c) >= WIDE_ON); };
+// Hauptstraßen mit wenig Verkehr zurückbauen: eine Fahrbahn verschwindet, die andere wird Asphalt. Brücken bleiben
+function slimRoads(s, low = WIDE_OFF, wait = WATCH) {
+  const n = net(s), W = n.wide, L = loadsOf(s), fix = new Set((s.links || []).flatMap(k => LINKS[k].cells)), at = (c, d) => { const x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return inGrid(x, y) ? idx(x, y) : -1; };
+  const cells = Object.keys(W).map(Number), keep = new Set(cells.filter(c => fix.has(c) || s.time - (L.since[c] === undefined ? s.time : L.since[c]) < wait || (W[c] < 4 && trafficAt(s, c) >= low)));
+  const runs = [], seen = new Set(); for (const c0 of cells) {   // gerade Stücke je Fahrbahn
+    if (W[c0] > 3 || seen.has(c0)) continue; let c = c0; for (let p = at(c, (W[c0] + 2) % 4); p >= 0 && W[p] === W[c0]; p = at(p, (W[c0] + 2) % 4)) c = p;
+    const run = []; for (; c >= 0 && W[c] === W[c0]; c = at(c, W[c0])) { run.push(c); seen.add(c); } runs.push(run);
+  }
+  for (const run of runs) for (const want of [false, true]) {   // kleine Lücken schließen, kurze Reste nicht stehen lassen
+    for (let i = 0; i < run.length;) { let j = i; const k = keep.has(run[i]); while (j < run.length && keep.has(run[j]) === k) j++; const ends = i > 0 && j < run.length; if (k === want && j - i < (want ? 4 : 6) && (want ? run.length >= 4 : ends) && !run.slice(i, j).some(c => fix.has(c))) for (const c of run.slice(i, j)) want ? keep.delete(c) : keep.add(c); i = j; }
+  }
+  for (const c of cells) { const m = mateOf(W, c); if (keep.has(c) && m >= 0) keep.add(m); }
+  for (let i = 0; i < 2; i++) for (const c of cells.filter(c => W[c] === 4 && !keep.has(c))) if ([0, 1, 2, 3].some(d => keep.has(at(c, d)))) keep.add(c);   // Ecken und Kreuzungen an vollen Stücken
+  const drop = cells.filter(c => !keep.has(c)); if (!drop.length) return { n: 0, back: 0 };
+  let back = 0; const wide = { ...s.wide }; for (const c of drop) { s.road[c] = 3; delete wide[c]; back += ROAD_X[3] - ROAD_X[2]; } s.wide = wide;
+  const has = new Set(Object.keys(s.road).map(Number)), on = new Set(drop), joined = (a, d) => n.o[a].link >> d & 1 && has.has(at(a, d)), free = c => !n.o[c].gate && !n.o[c].routes;
+  // Feld entbehrlich: die Nachbarn finden auch über die umliegenden Felder zueinander
+  const spare = c => {
+    if (!has.has(c) || !free(c)) return false; const nb = [0, 1, 2, 3].filter(d => joined(c, d)).map(d => at(c, d)); if (nb.length < 2) return false;
+    const go = new Set([nb[0]]), open = [nb[0]]; while (open.length) { const q = open.pop(); for (let d = 0; d < 4; d++) { if (!joined(q, d)) continue; const e = at(q, d); if (e === c || go.has(e) || Math.abs(colOf(e) - colOf(c)) > 1 || Math.abs(rowOf(e) - rowOf(c)) > 1) continue; go.add(e); open.push(e); } } return nb.every(q => go.has(q));
+  };
+  const weg = c => { has.delete(c); delete s.road[c]; back += ROAD_COST + ROAD_X[2]; }, side = l => l.reduce((v, c) => v + (n.o[c].gate ? 1 : 0) + [0, 1, 2, 3].filter(d => joined(c, d) && W[at(c, d)] === undefined).length, 0), done = new Set();
+  for (const run of runs) { const a = run.filter(c => on.has(c) && !done.has(c)); if (!a.length) continue; const b = a.map(c => mateOf(W, c)).filter(c => on.has(c)); for (const c of [...a, ...b]) done.add(c); for (const l of [side(a) <= side(b) ? a : b]) { for (const c of l) if (spare(c)) weg(c); for (const c of [...l].reverse()) if (spare(c)) weg(c); } }
+  for (const c of drop) if (spare(c)) weg(c);              // Reste an Ecken und Kreuzungen
+  s.money += back; settle(s); return { n: drop.length, back: back + trimWide(s) };
+}
 // Hängt der Hersteller an einer Straße, die zu einem Abnehmer führt?
 function onRoad(s, b) {
-  const n = net(s), g = n.gates.get(b.id), k = outOf(b); if (!g || !k) return false; const m = n.ok[b.id]; if (m && m.k === k && s.time - m.t < 2 && s.time >= m.t) return m.v;
-  const parts = new Set(g.map(q => n.part[q.c])), v = s.buildings.some(B => B !== b && takes(B, k) && !(TYPES[b.type].store && TYPES[B.type].store) && (n.gates.get(B.id) || []).some(q => parts.has(n.part[q.c]))); n.ok[b.id] = { k, v, t: s.time }; return v;
+  const n = net(s), g = n.gates.get(b.id), st = TYPES[b.type].store, k = st ? 'alles' : outOf(b); if (!g || !k) return false; const m = n.ok[b.id]; if (m && m.k === k && s.time - m.t < 2 && s.time >= m.t) return m.v;
+  const parts = new Set(g.map(q => n.part[q.c])), v = s.buildings.some(B => B !== b && (st ? !TYPES[B.type].store : takes(B, k)) && (n.gates.get(B.id) || []).some(q => parts.has(n.part[q.c]))); n.ok[b.id] = { k, v, t: s.time }; return v;
 }
 function layCells(s, cells) { for (const c of cells) if (!s.road[c]) s.road[c] = 1; dropTrees(s, t => cells.includes(t)); s.stumps = s.stumps.filter(q => !cells.includes(q.c)); settle(s); }
 function removeRoad(s, cells) { let back = 0; for (const c of cells) if (s.road[c]) { back += ROAD_COST + ROAD_X[s.road[c] - 1]; delete s.road[c]; } s.money += back; settle(s); return back + trimWide(s); }
@@ -1140,7 +1205,7 @@ function densify(s, max = 12) {
   return routes.length ? { s: c, cost: s.money - c.money, routes, lost: [], count: routes.length, saved } : { err: Object.keys(s.road).length ? 'Das Netz ist schon dicht, es gibt keine großen Umwege' : 'Es gibt noch keine Straßen' };
 }
 // Fehlt dem Gebäude der Anschluss, obwohl es Straßen gibt?
-function wantsRoad(s, b) { const T = TYPES[b.type]; if (T.deco || T.plant || T.drone || !Object.keys(s.road).length) return false; const n = net(s), g = n.gates.get(b.id); return !g || new Set(g.map(q => n.part[q.c])).size > 1 || (!!outOf(b) && !onRoad(s, b)); }
+function wantsRoad(s, b) { const T = TYPES[b.type]; if (T.deco || T.plant || T.drone || !Object.keys(s.road).length) return false; const n = net(s), g = n.gates.get(b.id); return !g || new Set(g.map(q => n.part[q.c])).size > 1 || (!!TYPES[b.type].out && !onRoad(s, b)); }
 function layPath(s, A, B) {
   const p = A && B && A !== B && findRoad(s, A, B), cost = p ? pathCost(p) : 0; if (!p || cost > s.money) return null;
   s.money -= cost; layCells(s, p.way); joinAt(s, B); joinAt(s, A); return { ...p, id: 0, from: A.id, to: B.id, paid: 0, items: [] };
@@ -1152,7 +1217,6 @@ function link(s, A, B, only = 0, near = -1, road = false) {
   if (!p || pathCost(p) > s.money) return null;
   const r = { id: s.nextId++, from: A.id, to: B.id, ...p, paid: pathCost(p), items: [] };
   s.money -= r.paid;
-  if (TYPES[B.type].store) B.item = outOf(A);
   s.routes.push(r);
   dropTrees(s, t => r.cells.includes(t)); s.stumps = s.stumps.filter(q => !r.cells.includes(q.c)); touch(s);
   return r;
@@ -1278,7 +1342,7 @@ function tryMove(s, id, x, y) {
   if (err) return { err };
   b.x = x; b.y = y; c.buildings.splice(at, 0, b);
   for (const v of shipsOf(b)) v.sail = sailTime(b);
-  groundDrones(c, b); touch(c); if (T.rail) { pairStations(c); if (lineOf(s, byId(s, id)) && !lineOf(c, b)) return { err: 'Von hier findet die Hochbahn keinen Weg' }; }
+  groundDrones(c, b); touch(c); if (c.rails && c.rails.length || T.rail) { pairStations(c); if (T.rail && lineOf(s, byId(s, id)) && !lineOf(c, b)) return { err: 'Von hier findet die Hochbahn keinen Weg' }; }
   const inside = t => colOf(t) >= x && colOf(t) < x + T.w && rowOf(t) >= y && rowOf(t) < y + T.h;
   dropTrees(c, inside); c.stumps = c.stumps.filter(q => !inside(q.c));
   const routes = relay(c, lost, true);
@@ -1288,6 +1352,7 @@ function tryMove(s, id, x, y) {
     for (const q of c.buildings.filter(q => q !== b && net(c).gates.has(q.id)).sort((x, y) => far(x) - far(y)).slice(0, 4)) if ((n = layPath(c, b, q))) break;
     if (!n) return { err: 'Hierher führt keine Straße' }; routes.push(n);
   }
+  if (T.rail) hookStation(c, b); joinLinks(c);
   c.money -= 1e9;
   if (c.money < 0) return { err: 'Zu wenig Münzen für die längeren Wege' };
   return { s: c, cost: s.money - c.money, routes, lost: lost.map(r => r.id) };
@@ -1309,7 +1374,7 @@ function improveBelt(s, id, all) {
 }
 const giveAll = (s, B, it) => { for (let i = 0; i < (it.n || 1); i++) give(s, B, it.k); };
 // Ware beim Abnehmer abgeben, ohne auf Platz zu achten
-function give(s, B, k) { if (TYPES[B.type].sink) (B.stock || s.stock)[k]++; else if (TYPES[B.type].store) B.out++; else B.inb[k] = (B.inb[k] || 0) + 1; }
+function give(s, B, k) { if (TYPES[B.type].sink) (B.stock || s.stock)[k]++; else if (TYPES[B.type].store) { goodsOf(B); railPut(B, k, 1); } else B.inb[k] = (B.inb[k] || 0) + 1; }
 const routeLen = r => r.tun || r.cells.length + 1;
 // Straßenweg wie ein Band behandeln, damit Kurven und Punkte gleich berechnet werden
 const WAYS = new WeakMap();
@@ -1423,7 +1488,7 @@ const DRONE_R = 9.5, DRONE_V = 5, DRONE_N = [3, 4, 6, 8, 11, 13, 15, 17, 19, 22]
 const inReach = (st, b) => { const a = center(st), c = center(b); return Math.hypot(a[0] - c[0], a[1] - c[1]) <= DRONE_R; };
 const reached = (s, st) => s.buildings.filter(b => b !== st && !TYPES[b.type].deco && !TYPES[b.type].drone && !TYPES[b.type].plant && inReach(st, b));
 // Wird die Ware eines Herstellers ohne Band von einer Station abgeholt?
-const flown = (s, b) => outOf(b) && s.buildings.some(st => TYPES[st.type].drone && inReach(st, b) && reached(s, st).some(q => q !== b && takes(q, outOf(b)) && !(TYPES[q.type].store && !q.item)));
+const flown = (s, b) => outOf(b) && s.buildings.some(st => TYPES[st.type].drone && inReach(st, b) && reached(s, st).some(q => q !== b && takes(q, outOf(b)) && !TYPES[q.type].store));
 function droneTask(s, st, d) {
   const all = s.buildings.filter(b => b.drones).flatMap(b => b.drones), near = reached(s, st), want = wanted(s); let best = null;
   for (const A of near) {
@@ -1432,11 +1497,11 @@ function droneTask(s, st, d) {
     const stuck = !store && free >= outCap(A), share = own && !store && !held && !(A.debt > 0) && (A.busy || A.out > 0);
     if (own ? !stuck && !share : free < 1) continue;     // hat er Bänder: bei Stau, oder als Anteil für Fabriken, die sonst nichts bekommen
     for (const B of near) {
-      if (B === A || !takes(B, k) || (TYPES[A.type].store && TYPES[B.type].store) || (TYPES[B.type].store && !B.item)) continue;
+      if (B === A || !takes(B, k) || (TYPES[A.type].store && TYPES[B.type].store)) continue;
       const T = TYPES[B.type], way = all.reduce((n, q) => n + (q.mode !== 'ruht' && q.to === B.id && q.k === k ? q.n : 0), 0), a = center(A), b = center(B);
       const linked = own && s.routes.some(r => r.from === A.id && r.to === B.id); if (own && !stuck && (linked || T.sink || T.store)) continue;
       let v, room = 99;
-      if (T.sink) v = 2 + (want.includes(k) ? 5 : 0); else if (T.store) { room = storeCap(B) - B.out - way; v = 1; }
+      if (T.sink) v = 2 + (want.includes(k) ? 5 : 0); else if (T.store) { room = Math.min(storeRoom(B), reserveOf(s, B, k) - (goodsOf(B)[k] || 0)) - way; v = 1; }
       else { room = inCap(B, k) - (B.inb[k] || 0) - way; v = 6 + 4 * room / inCap(B, k) + (want.length && helps(s, B, k, want) ? 3 : 0); }
       if (own && !stuck && (B.inb[k] || 0) + way >= T.in[k] * 1.5) continue;
       if (room < 1 || (T.sink && free < 2 && !A.idle)) continue;
@@ -1461,50 +1526,72 @@ function droneStep(s, st, dt) {
     d.x = c[0]; d.z = c[1];
     if (d.mode === 'hin' && A.out < d.n && outOf(A) === d.k && (d.t = (d.t || 0) + dt) < 10) continue;   // wartet über dem Hersteller, bis die Ladung voll ist
     if (d.mode === 'hin') { d.n = Math.min(d.n, A.out); if (d.n < 1 || outOf(A) !== d.k) { d.mode = 'ruht'; d.n = 0; } else { A.out -= d.n; d.mode = 'bringt'; } }
-    else if (d.mode === 'bringt') { if (TYPES[B.type].store && B.item !== d.k) s.stock[d.k] += d.n; else for (let i = 0; i < d.n; i++) give(s, B, d.k); st.moved = (st.moved || 0) + d.n; d.n = 0; d.mode = 'ruht'; d.w = 0; }
+    else if (d.mode === 'bringt') { for (let i = 0; i < d.n; i++) give(s, B, d.k); st.moved = (st.moved || 0) + d.n; d.n = 0; d.mode = 'ruht'; d.w = 0; }
   }
 }
-// ---- Hochbahn: zwei Bahnhöfe auf verschiedenen Inseln, dazwischen pendelt ein Zug auf Stelzen. Straßen und Bänder laufen darunter durch ----
+// ---- Hochbahn: Alle Bahnhöfe hängen an einem Netz. Je Strecke pendelt ein Zug auf Stelzen, Ware steigt unterwegs um. Straßen und Bänder laufen darunter durch ----
 const TRAIN = { v: 6, cap: 60, load: 0.03 };           // Tempo, Waren auf Stufe 1, Sekunden je Ware
-const RAILMAP = new WeakMap();
+const RAILMAP = new WeakMap(), RAILWAY = new WeakMap();
 function railCells(s) { const l = s.rails || []; let r = RAILMAP.get(l); if (!r) RAILMAP.set(l, r = new Set(l.flatMap(q => q.way))); return r; }
-const lineOf = (s, b) => (s.rails || []).find(l => l.from === b.id || l.to === b.id) || null;
+const linesOf = (s, b) => (s.rails || []).filter(l => l.from === b.id || l.to === b.id), lineOf = (s, b) => linesOf(s, b)[0] || null;
 const railCap = (s, l) => loadCap(s, TRAIN.cap * Math.min(power(byId(s, l.from)), power(byId(s, l.to))));
 const syncCome = b => { if (b.item) b.come[b.item] = b.out; };   // b.out zählt die Ware, die gerade ausgegeben wird
 function railPut(b, k, n) { if (b.item === k) b.out += n; else b.come[k] = (b.come[k] || 0) + n; }
-// Strecke über freies Land, Straßen und Dämme, nicht über Gebäude oder andere Strecken
+// In b.stock und l.load steht die Ware mit ihrem Zielbahnhof: "Ziel|Ware"
+const cargo = k => { const i = k.indexOf('|'); return i < 0 ? { dest: 0, k } : { dest: +k.slice(0, i), k: k.slice(i + 1) }; };
+function cargoSum(o) { const r = {}; for (const q in o) if (o[q] >= 1) { const { k } = cargo(q); r[k] = (r[k] || 0) + o[q]; } return r; }
+// Fahrplan: schnellste Verbindung zwischen allen Bahnhöfen und der jeweils nächste Halt
+function timetable(s) {
+  const l = s.rails || []; let r = RAILWAY.get(l); if (r) return r; const ids = [...new Set(l.flatMap(q => [q.from, q.to]))], time = {}, next = {};
+  for (const a of ids) { time[a] = { [a]: 0 }; next[a] = {}; } for (const q of l) { const t = 7 + (q.way.length + 1) * 1.3 / TRAIN.v; for (const [a, b] of [[q.from, q.to], [q.to, q.from]]) if (!(time[a][b] <= t)) { time[a][b] = t; next[a][b] = b; } }
+  for (const m of ids) for (const a of ids) for (const b of ids) if (time[a][m] !== undefined && time[m][b] !== undefined && a !== b && !(time[a][b] <= time[a][m] + time[m][b])) { time[a][b] = time[a][m] + time[m][b]; next[a][b] = next[a][m]; }
+  RAILWAY.set(l, r = { time, next }); return r;
+}
+// Strecke suchen: über Land, Straßen und Wasser, quer über andere Gleise. Nicht über Gebäude, Felsen, Hochbrücken und die Stadt
 function findRail(s, A, B) {
-  const o = occupancy(s), other = railCells(s), best = {}, prev = {}, from = {}, open = [], T = TYPES[A.type];
-  const cost = c => { const x = colOf(c), y = rowOf(c); if (terrain(x, y) !== 'wiese' || !mine(s, x, y) || other.has(c)) return 1e9; const q = o[c]; return !q ? 1 : q.b ? 1e9 : q.tree ? 1.1 : 1.35; };
-  const add = (n, w, p) => { if (w < (best[n] ?? 1e8)) { best[n] = w; prev[n] = p; open.push([w, n]); } };
-  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) for (let d = 0; d < 4; d++) { const x = A.x + i + DIRS[d][0], y = A.y + j + DIRS[d][1]; if (!inGrid(x, y)) continue; const c = idx(x, y); if (o[c] && o[c].b === A.id) continue; const w = cost(c); if (w < 1e8) { if (w < (best[c * 4 + d] ?? 1e8)) from[c * 4 + d] = idx(A.x + i, A.y + j); add(c * 4 + d, w, -1); } }
-  while (open.length) {
-    let m = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i; const [w, n] = open[m]; open[m] = open[open.length - 1]; open.pop(); if (w > best[n]) continue; const c = n >> 2, d = n & 3;
+  const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}; for (const l of s.rails || []) l.way.forEach((c, i) => { const a = stepDir(i ? l.way[i - 1] : l.a, c), b = stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); cross[c] = cross[c] === undefined && a === b ? a % 2 : -1; });
+  const ports = s.buildings.filter(b => TYPES[b.type].shore), memo = {};
+  const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; return memo[c] = w; };
+  const push = (t, n) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, n]; };
+  const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
+  const add = (n, w, p) => { if (w < (best[n] ?? 1e8)) { best[n] = w; prev[n] = p; push(w, n); return true; } return false; };
+  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) for (let d = 0; d < 4; d++) { const x = A.x + i + DIRS[d][0], y = A.y + j + DIRS[d][1]; if (!inGrid(x, y)) continue; const c = idx(x, y); if ((o[c] && o[c].b === A.id) || cross[c] !== undefined) continue; if (o[c] && o[c].b === B.id) return null; if (add(c * 4 + d, cost(c), -1)) from[c * 4 + d] = idx(A.x + i, A.y + j); }
+  while (heap.length) {
+    const [w, n] = pop(); if (w > best[n]) continue; const c = n >> 2, d = n & 3;
     for (let e = 0; e < 4; e++) {
-      if (e === (d + 2) % 4) continue; const x = colOf(c) + DIRS[e][0], y = rowOf(c) + DIRS[e][1]; if (!inGrid(x, y)) continue; const q = idx(x, y);
+      if (e === (d + 2) % 4 || (cross[c] !== undefined && e !== d)) continue; const x = colOf(c) + DIRS[e][0], y = rowOf(c) + DIRS[e][1]; if (!inGrid(x, y)) continue; const q = idx(x, y);   // über fremde Gleise nur geradeaus
       if (o[q] && o[q].b === B.id) { const way = []; let k = n; for (;;) { way.unshift(k >> 2); if (prev[k] < 0) break; k = prev[k]; } return { a: from[k], b: q, way, tun: way.length + 1 }; }
-      const u = cost(q); if (u < 1e8) add(q * 4 + e, w + u + (e === d ? 0 : 1.2), n);
+      if (cross[q] !== undefined && cross[q] !== (e + 1) % 2) continue; add(q * 4 + e, w + cost(q) + (e === d ? 0 : 1.2) + (cross[q] !== undefined ? 2 : 0), n);
     }
   }
   return null;
 }
 const railKey = (s, l) => [l.from, l.to].map(i => { const b = byId(s, i); return b ? b.x + ',' + b.y : ''; }).join('/');
-// Strecken prüfen und offene Bahnhöfe verbinden
+// Strecken prüfen und alle Bahnhöfe zu einem Netz verbinden, dazu Abkürzungen, wo der Umweg groß wäre
 function pairStations(s) {
-  const all = s.buildings.filter(b => TYPES[b.type].rail), old = s.rails || [], again = []; if (!all.length && !old.length) return;
-  s.rails = old.filter(l => { if (l.key === railKey(s, l)) return true; for (const k in l.load) s.stock[k] += l.load[k]; if (byId(s, l.from) && byId(s, l.to)) again.push([byId(s, l.from), byId(s, l.to)]); return false; });
-  const tie = (A, B) => { if (isleOf(A.x, A.y) === isleOf(B.x, B.y)) return false; const p = findRail(s, A, B); if (!p) return false; const l = { id: s.nextId++, from: A.id, to: B.id, ...p, d: 0, mode: 'steht', end: 0, t: 0, n: 0, load: {} }; l.key = railKey(s, l); s.rails = [...s.rails, l]; const w = new Set(p.way); dropTrees(s, t => w.has(t)); return true; };
-  for (const [A, B] of again) tie(A, B);
-  for (const A of all) if (!lineOf(s, A)) for (const B of all) if (B !== A && !lineOf(s, B) && tie(A, B)) break;
+  const all = s.buildings.filter(b => TYPES[b.type].rail), old = s.rails || []; if (!all.length && !old.length) return;
+  s.rails = old.filter(l => { if (l.key === railKey(s, l)) return true; const g = cargoSum(l.load); for (const k in g) s.stock[k] += g[k]; return false; });
+  const far = (A, B) => Math.hypot(A.x - B.x, A.y - B.y), tie = (A, B) => { const p = findRail(s, A, B); if (!p || !p.way.length) return false; const l = { id: s.nextId++, from: A.id, to: B.id, ...p, d: 0, mode: 'steht', end: 0, t: 0, n: 0, load: {} }; l.key = railKey(s, l); s.rails = [...s.rails, l]; const w = new Set(p.way); dropTrees(s, t => w.has(t)); return true; };
+  const pairs = all.flatMap((A, i) => all.slice(i + 1).map(B => [A, B])).sort((p, q) => far(...p) - far(...q)), bad = new Set();
+  for (let done = false; !done;) { done = true; for (const p of pairs) { if (bad.has(p) || (timetable(s).time[p[0].id] || {})[p[1].id] !== undefined) continue; if (tie(...p)) done = false; else bad.add(p); if (!done) break; } }
+  for (const p of pairs) { const t = (timetable(s).time[p[0].id] || {})[p[1].id]; if (bad.has(p) || t === undefined || linesOf(s, p[0]).length > 2 || linesOf(s, p[1]).length > 2 || t < 1.7 * (7 + far(...p) * 1.7 / TRAIN.v)) continue; tie(...p); }
+}
+// Bahnhof anschließen: an die nächste Straße, sonst mit einem eigenen Stück an Verkaufshof, Hafen oder das nächste Gebäude
+function hookStation(s, b) {
+  if (net(s).gates.has(b.id) || (Object.keys(s.road).length && layStub(s, b))) return; const far = q => Math.hypot(q.x - b.x, q.y - b.y) - (TYPES[q.type].sink ? 6 : 0);
+  for (const q of s.buildings.filter(q => q !== b && !TYPES[q.type].deco && !TYPES[q.type].plant && !TYPES[q.type].drone && !TYPES[q.type].rail && far(q) < 9).sort((p, q) => far(p) - far(q)).slice(0, 6)) if (layPath(s, b, q)) return;
 }
 function railStep(s, dt) {
+  const { next } = timetable(s), goes = (from, to, k) => (next[from.id] || {})[cargo(k).dest] === to.id;
   for (const l of s.rails || []) {
     const S0 = byId(s, l.from), S1 = byId(s, l.to), at = l.end ? S1 : S0, far = l.end ? S0 : S1, L = l.way.length + 1; l.t += dt;
-    if (l.mode === 'lädt aus') { while (l.t >= TRAIN.load && l.n) { l.t -= TRAIN.load; const k = Object.keys(l.load).find(k => l.load[k] > 0); l.load[k]--; l.n--; railPut(at, k, 1); s.railed = (s.railed || 0) + 1; } if (!l.n) { l.mode = 'steht'; l.load = {}; l.t = 0; } }
-    else if (l.mode === 'steht') {
-      const cap = railCap(s, l), there = sumOf(at.stock); l.w = (l.w || 0) + dt;
-      while (l.w >= TRAIN.load) { l.w -= TRAIN.load; if (l.n >= cap) break; const k = Object.keys(at.stock).filter(k => at.stock[k] >= 1).sort((a, b) => at.stock[b] - at.stock[a])[0]; if (!k) { l.w = 0; break; } at.stock[k]--; l.load[k] = (l.load[k] || 0) + 1; l.n++; }
-      if (l.n >= cap || (l.n && l.t > 6 && there < 1) || (l.n && l.t > 14) || (!l.n && l.t > 3 && sumOf(far.stock) >= 4)) { l.mode = 'fährt'; l.t = 0; l.d = 0; }
+    if (l.mode === 'lädt aus') {                         // angekommen: hier ausgeben oder umsteigen lassen
+      while (l.t >= TRAIN.load && l.n) { l.t -= TRAIN.load; const q = Object.keys(l.load).find(q => l.load[q] > 0); if (!q) { l.n = 0; break; } l.load[q]--; l.n--; const { dest, k } = cargo(q); if (dest === at.id || !(next[at.id] || {})[dest]) railPut(at, k, 1); else at.stock[q] = (at.stock[q] || 0) + 1; s.railed = (s.railed || 0) + 1; }
+      if (!l.n) { l.mode = 'steht'; l.load = {}; l.t = 0; }
+    } else if (l.mode === 'steht') {
+      const cap = railCap(s, l), mineK = () => Object.keys(at.stock).filter(q => at.stock[q] >= 1 && goes(at, far, q)); l.w = (l.w || 0) + dt;
+      while (l.w >= TRAIN.load) { l.w -= TRAIN.load; if (l.n >= cap) break; const q = mineK().sort((a, b) => at.stock[b] - at.stock[a])[0]; if (!q) { l.w = 0; break; } at.stock[q]--; l.load[q] = (l.load[q] || 0) + 1; l.n++; }
+      if (l.n >= cap || (l.n && l.t > 6 && !mineK().length) || (l.n && l.t > 14) || (!l.n && l.t > 3 && Object.keys(far.stock).some(q => far.stock[q] >= 1 && goes(far, at, q)))) { l.mode = 'fährt'; l.t = 0; l.d = 0; }
     } else {                                             // anfahren und bremsen
       const v = TRAIN.v * (1 + 0.12 * tech(s, 'motor')) * Math.min(1, 0.25 + l.d * 0.35, 0.2 + (L - l.d) * 0.35); l.d += v * dt; if (l.d >= L) { l.d = 0; l.end = 1 - l.end; l.mode = l.n ? 'lädt aus' : 'steht'; l.t = 0; }
     }
@@ -1513,7 +1600,7 @@ function railStep(s, dt) {
 // ---- Karren: suchen sich Ziel und Weg selbst. mode: voll (liefert), leer (fährt zur nächsten Ladung), steht (wartet in einem Gebäude) ----
 // Eingangslager einer Fabrik: wächst mit der Stufe, damit schnelle Maschinen zwischen zwei Karren nicht leerlaufen
 const inCap = (B, k) => TYPES[B.type].in[k] * (2 + (B.lv || 1));
-const pile = (s, B) => B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
+const pile = (s, B) => TYPES[B.type].store ? goodsOf(B) : B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
 const CARTS_MAX = 400, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
 // Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
 function waysFrom(s, n, id) {
@@ -1528,29 +1615,36 @@ function waysFrom(s, n, id) {
 }
 function gateOf(n, w, id) { let best = null; for (const g of n.gates.get(id) || []) { const t = w.time[g.c]; if (t !== undefined && (!best || t + g.d * 0.05 < best.t)) best = { t: t + g.d * 0.05, g }; } return best; }
 function tripTo(s, n, w, id) { const e = gateOf(n, w, id), way = []; for (let c = e.g.c; c >= 0; c = w.prev[c]) way.unshift(c); return { a: w.a[way[0]], b: e.g.a, way, tun: way.length + 1, d: 0, lv: Math.min(...way.map(c => s.road[c])) }; }
-// Ware im Zug und in den Bahnhöfen gehört allen Abnehmern der Insel zu gleichen Teilen
+// Ware im Zug und in den Bahnhöfen gehört allen Abnehmern rund um den Zielbahnhof zu gleichen Teilen
 function railShare(s, n, B, k) {
-  const i = isleOf(B.x, B.y), m = n.rail[i + k]; if (!m) return 0; const key = i + '#' + k; if (n.split[key] === undefined) n.split[key] = s.buildings.filter(b => takes(b, k) && !TYPES[b.type].store && isleOf(b.x, b.y) === i && n.gates.has(b.id)).length || 1; return m / n.split[key];
+  const h = n.homes[B.id]; if (!h) return 0; const key = h.p + '#' + k, m = n.rail[key]; if (!m) return 0;
+  if (n.split[key] === undefined) n.split[key] = s.buildings.filter(b => takes(b, k) && !TYPES[b.type].store && n.homes[b.id] && n.homes[b.id].p === h.p).length || 1; return m / n.split[key];
 }
 // Bestes Ziel für Ware k ab Gebäude A: wo sie am meisten fehlt, Aufträge zuerst, Nähe zählt mit. Jede fünfte Ladung geht an die andere Sorte Abnehmer.
 function aimFor(s, n, A, k, belts = [], stuck = true) {
   // Mit dem Zug fährt nur Nachschub: Wer schon knapp ist, wird weiter direkt beliefert
   const rail = TYPES[A.type].rail, home = isleOf(A.x, A.y), w = waysFrom(s, n, A.id), want = wanted(s), T = TYPES[A.type], hot = (n.gap[k] || 0) > 0, warm = (n.gap2[k] || 0) > 0; let shop = null, work1 = null, depot = null;
   for (const B of s.buildings) {
-    if (B === A || !takes(B, k)) continue; const U = TYPES[B.type], away = isleOf(B.x, B.y) !== home; if (rail && away && !(A.wait > 40)) continue; const S = away && !rail ? n.via[home + '>' + isleOf(B.x, B.y)] : null, R = S && S.room > 0 && (U.in ? (B.inb[k] || 0) + (n.due[B.id + k] || 0) >= U.in[k] * 1 * (1 + 4 * work(s, B) / U.t) : true) && (n.gates.get(B.id) || []).some(g => S.part.has(n.part[g.c])) ? gateOf(n, w, S.id) : null, e = R || gateOf(n, w, B.id); if (!e || (T.store && U.store)) continue;
-    const due = (n.due[B.id + k] || 0) + (rail ? 0 : railShare(s, n, B, k)); let room = 99, v, dry = false;
+    if (B === A || !takes(B, k)) continue; const U = TYPES[B.type], away = isleOf(B.x, B.y) !== home, H = n.homes[B.id]; if (rail && !(H && H.p === A.id) && !(A.wait > 40)) continue;
+    // Mit der Bahn, wenn das die Straße deutlich entlastet und niemand dringend wartet, oder wenn gar keine Straße hinführt
+    const dir = gateOf(n, w, B.id), N1 = rail ? null : n.homes[A.id], S = N1 && H && H.p !== N1.p && n.table.time[N1.p] && n.table.time[N1.p][H.p] !== undefined ? n.st[N1.p] : null;
+    const R = S && S.room > 0 && (!dir || (dir.t > 6 && N1.t + H.t < 0.6 * dir.t && (!U.in || (B.inb[k] || 0) + (n.due[B.id + k] || 0) >= U.in[k] * (1 + 4 * work(s, B) / U.t)))) ? gateOf(n, w, S.id) : null, lag = R ? n.table.time[N1.p][H.p] + H.t + 6 : 0, e = R || dir; if (!e || (T.store && U.store)) continue;
+    const due = (n.due[B.id + k] || 0) + (rail || U.store ? 0 : railShare(s, n, B, k)); let room = 99, v, dry = false, half = false;
     if (belts.length && !stuck && (U.store || (U.sink && !hot && !warm) || belts.some(r => r.to === B.id))) continue;   // hat eigene Bänder: Karren nur dorthin, wo keines liegt
-    if (U.sink) { if (T.store && !hot && !warm && A.out < storeCap(A) * 0.9) continue; if (!hot && !warm && (pile(s, B)[k] || 0) + due >= YARD) continue; v = 2 + (hot ? 28 : warm ? 9 : 0) - Math.min(4, stockIn(s, B) / 150); }   // liegt dort schon genug, bleibt die Ware für andere
-    else if (U.store) { room = storeCap(B) - B.out - due; v = s.buildings.some(b => TYPES[b.type].in && TYPES[b.type].in[k]) ? 3 : -99; }   // puffern nur, was auch jemand verarbeitet
-    else { const need = U.in[k], trip = e.t + (R ? S.lag : 0); room = inCap(B, k) + need * Math.ceil(trip * work(s, B) / U.t) - (B.inb[k] || 0) - due; v = 6 + 12 * room / (inCap(B, k) + need * Math.ceil(trip * work(s, B) / U.t)) + (want.some(q => leadsTo(U.out, q)) ? 10 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
-      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; dry = (B.inb[k] || 0) + due < need * (1 + e.t * work(s, B) / U.t); if (!due && (B.inb[k] || 0) < need) v += Math.min(14, (s.time - got[k]) / 5); }   // wer lange nichts bekam, kommt nach vorn
-    if (room < 1) continue; v -= e.t * (U.in ? 0.1 : 0.25) + (U.in && away && !R ? 4 : 0); if (R) room = Math.min(room, S.room); const q = { to: R ? S.id : B.id, v, room, t: e.t, dry, first: dry && !due };   // gleichmäßig nach Füllstand, Entfernung zählt nur wenig
-    if (U.sink) { if (!shop || v > shop.v) shop = q; } else if (U.store) { if (!depot || v > depot.v) { q.half = B.out + due < storeCap(B) / 2; depot = q; } } else if (!work1 || v > work1.v) work1 = q;
+    if (U.sink) { if (T.store && (n.asked[k] || (goodsOf(A)[k] || 0) <= reserveOf(s, A, k))) continue; if (!hot && !warm && (pile(s, B)[k] || 0) + due >= YARD) continue; v = 2 + (hot ? 28 : warm ? 9 : 0) - Math.min(4, stockIn(s, B) / 150); }   // liegt dort schon genug, bleibt die Ware für andere
+    else if (U.store) {                                  // sammelt für Aufträge, hält Vorrat, nimmt zuletzt Überschuss
+      const free = storeRoom(B) - (n.load[B.id] || 0), lack = reserveOf(s, B, k) - (goodsOf(B)[k] || 0) - due; if (!hot && !warm && away) continue;
+      if (hot || warm) { room = Math.min(free, Math.ceil(hot ? n.gap[k] : n.gap2[k])); v = 2 + (hot ? 28 : 9); } else if (lack >= 1) { room = Math.min(free, lack); v = 4; half = true; } else { room = free - storeCap(B) * 0.25; v = reserveOf(s, B, k) > 0 ? 3 : -99; }
+    }
+    else { const need = U.in[k], trip = e.t + lag; room = inCap(B, k) + need * Math.ceil(trip * work(s, B) / U.t) - (B.inb[k] || 0) - due; v = 6 + 12 * room / (inCap(B, k) + need * Math.ceil(trip * work(s, B) / U.t)) + (want.some(q => leadsTo(U.out, q)) ? 10 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
+      const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; dry = (B.inb[k] || 0) + due < need * (1 + e.t * work(s, B) / U.t); if (T.store && !dry && (goodsOf(A)[k] || 0) <= reserveOf(s, A, k)) continue; if (!due && (B.inb[k] || 0) < need) v += Math.min(14, (s.time - got[k]) / 5); }   // wer lange nichts bekam, kommt nach vorn
+    if (room < 1) continue; v -= e.t * (U.in ? 0.1 : 0.25) + (U.in && away && !R ? 4 : 0); if (R) room = Math.min(room, S.room); const q = { to: R ? S.id : B.id, dest: R ? H.p : 0, v, room, t: e.t, dry, first: dry && !due };   // gleichmäßig nach Füllstand, Entfernung zählt nur wenig
+    if (U.sink || (U.store && (hot || warm))) { if (!shop || v > shop.v) shop = q; } else if (U.store) { if (!depot || v > depot.v) { q.half = half; depot = q; } } else if (!work1 || v > work1.v) work1 = q;
   }
   // Fabriken zuerst. Fehlt Ware für den gewählten Auftrag, bekommt er jede zweite Ladung (ist keine Fabrik knapp, alle), die übrigen Aufträge jede dritte
   if (shop && work1) shop.tight = work1.dry;
   if (shop && work1) { const turn = A.mix || 0; return hot ? (work1.dry && turn % 2 ? work1 : shop) : warm ? (turn % (work1.dry ? 3 : 2) === 2 - (work1.dry ? 0 : 1) ? shop : work1) : work1; }
-  // Erst wenn keine Fabrik Platz hat: Lagerhaus bis zur Hälfte füllen, dann verkaufen, dann den Rest einlagern
+  // Erst wenn keine Fabrik Platz hat: Vorrat im Lagerhaus auffüllen, dann verkaufen, dann den Rest einlagern
   return work1 || (shop && (hot || warm) ? shop : depot && depot.half && depot.v > -50 ? depot : shop || depot);
 }
 // Materialfluss: jede Fahrt mit Ladung der letzten Minute. Wird nicht gespeichert, nach dem Laden zählen zuerst die Karren, die gerade fahren
@@ -1575,32 +1669,44 @@ function flowView(s, { id = 0, k = '' } = {}) {
   for (const r of s.routes) { const A = byId(s, r.from), m = (r.flow || 0) * 60, item = A && outOf(A); if (!item || m < 0.5) continue; const c = count(r.from, r.to, item, m); if (c >= 0) v.belts.push({ r, c, m }); }
   return v;
 }
+function addDue(n, to, k, m) { n.due[to + k] = (n.due[to + k] || 0) + m; n.load[to] = (n.load[to] || 0) + m; }
+// Lagerhaus: Welche Ware geht als Nächstes hinaus? Zuerst über eigene Bänder, sonst mit Karren
+function pickStore(s, b, dt, aim) {
+  if ((b.pickT = (b.pickT || 0) - dt) > 0) return; b.pickT = 0.3; const g = goodsOf(b), last = b.item, rs = s.routes.filter(r => r.from === b.id); b.item = null;
+  const l = Object.keys(g).filter(k => g[k] >= 1).sort((x, y) => (x === last) - (y === last) || g[y] - reserveOf(s, b, y) - g[x] + reserveOf(s, b, x));
+  for (const k of l) if (rs.some(r => takes(byId(s, r.to), k) && !jam(s, r)) || (aim && aim(k))) { b.item = k; break; } b.out = b.item ? g[b.item] : 0;
+}
 function roadStep(s, dt, hold) {
   const n = net(s); if (!n.gates.size && !s.carts.length) return;
   if (!n.checked) {                                      // Straße oder Gebäude geändert: Karren ohne Weg bringen ihre Ladung zum Verkaufshof
     n.checked = true;
     s.carts = s.carts.filter(c => { const g = n.gates.get(c.to), ok = g && (c.mode !== 'laedt' || n.gates.has(c.at)) && (c.mode === 'steht' || (g.some(q => q.c === c.way[c.way.length - 1]) && c.way.every((q, i) => s.road[q] && (!i || n.o[q].link >> stepDir(q, c.way[i - 1]) & 1)))); if (!ok && c.n) s.stock[c.k] += c.n; return ok; });
   }
-  n.crowd = {}; n.due = {}; const lane = {}, slow = {}, loads = {}, here = c => c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))], empty = {};
+  n.crowd = {}; n.due = {}; n.load = {}; const lane = {}, slow = {}, loads = {}, here = c => c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))], empty = {};
   // Bahnhöfe: welche Insel ist mit dem Zug zu erreichen, was ist schon dorthin unterwegs
-  n.via = {}; n.rail = {}; n.split = {}; for (const l of s.rails || []) for (const [i, j] of [[l.from, l.to], [l.to, l.from]]) {
-    const A = byId(s, i), B = byId(s, j), g = n.gates.get(j), to = isleOf(B.x, B.y); syncCome(B); const add = o => { for (const k in o) n.rail[to + k] = (n.rail[to + k] || 0) + o[k]; }; add(A.stock); add(B.come); if ((l.end === 0) === (l.from === i) ? l.mode !== 'lädt aus' : l.mode === 'lädt aus') add(l.load);
-    if (!g || !n.gates.has(i)) continue; const cap = railCap(s, l), soon = s.carts.reduce((m, c) => m + (c.to === i ? c.want || c.n || 0 : 0), 0); for (const c of s.carts) if (c.to === i && c.k) n.rail[to + c.k] = (n.rail[to + c.k] || 0) + (c.want || c.n || 0);
-    n.via[isleOf(A.x, A.y) + '>' + to] = { id: i, room: cap - sumOf(A.stock) - soon, lag: 6 + l.way.length * 1.6 / TRAIN.v, part: new Set(g.map(q => n.part[q.c])) };
-  }
+  n.rail = {}; n.split = {}; n.st = {}; n.homes = n.homes || {}; n.table = timetable(s); if (s.rails && s.rails.length) {
+    const halts = Object.keys(n.table.time).map(i => byId(s, +i)).filter(b => b && n.gates.has(b.id));
+    if (!(s.time - n.homesAt < 2)) { n.homesAt = s.time; n.homes = {}; for (const P of halts) { const w = waysFrom(s, n, P.id); for (const B of s.buildings) { if (TYPES[B.type].rail) continue; const e = gateOf(n, w, B.id); if (e && !(n.homes[B.id] && n.homes[B.id].t <= e.t)) n.homes[B.id] = { p: P.id, t: e.t }; } } }   // nächster Bahnhof je Gebäude
+    const put = o => { for (const q in o) if (o[q] >= 1) { const c = cargo(q), i = c.dest + '#' + c.k; n.rail[i] = (n.rail[i] || 0) + o[q]; } };
+    for (const P of halts) { syncCome(P); put(P.stock); for (const k in P.come) if (P.come[k] >= 1) n.rail[P.id + '#' + k] = (n.rail[P.id + '#' + k] || 0) + P.come[k]; n.st[P.id] = { id: P.id, room: linesOf(s, P).reduce((m, l) => m + railCap(s, l), 0) - sumOf(cargoSum(P.stock)) }; }
+    for (const l of s.rails) put(l.load); for (const c of s.carts) if (c.dest && c.k && n.st[c.to]) { const m = c.want || c.n || 0, i = c.dest + '#' + c.k; n.st[c.to].room -= m; n.rail[i] = (n.rail[i] || 0) + m; }
+  } else n.homes = {};
   for (const c of s.carts) {
-    if (c.mode === 'laedt') { n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.want; loads[c.at] = c; continue; }
-    if (c.n) n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.n; else if (!c.big) empty[c.to] = (empty[c.to] || 0) + 1;
+    if (c.mode === 'laedt') { addDue(n, c.to, c.k, c.want); loads[c.at] = c; continue; }
+    if (c.n) addDue(n, c.to, c.k, c.n); else if (!c.big) empty[c.to] = (empty[c.to] || 0) + 1;
     if (c.mode === 'steht') continue; const q = here(c), i = c.way.indexOf(q), k = q * 4 + stepDir(q, i + 1 < c.way.length ? c.way[i + 1] : c.b); c.lane = k; c.i = i; if (c.big) (slow[k] || (slow[k] = [])).push(c.d - i); n.crowd[q] = (n.crowd[q] || 0) + 1; lane[k] = (lane[k] || 0) + 1;
   }
   // Was Aufträgen und Ziel noch fehlt, abzüglich dessen, was schon am Hof liegt oder dorthin fährt
-  n.gap = {}; n.gap2 = {}; { const sinks = s.buildings.filter(b => TYPES[b.type].sink), have = {}; for (const b of sinks) for (const k in ITEMS) have[k] = (have[k] || 0) + (pile(s, b)[k] || 0) + (n.due[b.id + k] || 0);
+  n.gap = {}; n.gap2 = {}; { const sinks = s.buildings.filter(b => TYPES[b.type].sink || TYPES[b.type].store), have = {}; for (const b of sinks) for (const k in ITEMS) have[k] = (have[k] || 0) + (pile(s, b)[k] || 0) + (n.due[b.id + k] || 0);
     const g = goalAt(s), miss = (o, m) => { for (const k of missing(o)) m[k] = (m[k] || 0) + o.items[k] - (o.have[k] || 0); }, act = {}, rest = {}; if (s.prio !== false) s.orders.forEach((o, i) => { if (o) miss(o, i === s.act ? act : rest); }); if (g && g.item && s.prio !== false) act[g.item] = Math.max(act[g.item] || 0, 20);
+    for (const i in n.rail) { const [p, k] = i.split('#'); if (!s.buildings.some(b => n.homes[b.id] && n.homes[b.id].p === +p && TYPES[b.type].in && TYPES[b.type].in[k])) have[k] = (have[k] || 0) + n.rail[i]; }   // Ware im Zug, die dort nur verkauft werden kann
+    n.asked = { ...rest, ...act };
     for (const k in ITEMS) { n.gap[k] = (act[k] || 0) - have[k]; n.gap2[k] = (act[k] || 0) + (rest[k] || 0) - have[k]; } }
   // Beladen
   for (const b of s.buildings) {
+    if (TYPES[b.type].store && n.gates.has(b.id) && !loads[b.id]) pickStore(s, b, dt, k => aimFor(s, n, b, k));
     if (TYPES[b.type].rail && n.gates.has(b.id)) {       // Bahnhof gibt angekommene Ware aus: die, für die gerade jemand Platz hat
-      if (!lineOf(s, b)) for (const q in b.stock) { if (b.stock[q]) railPut(b, q, b.stock[q]); b.stock[q] = 0; }
+      for (const q in b.stock) if (!(n.table.next[b.id] || {})[cargo(q).dest]) { if (b.stock[q] >= 1) railPut(b, cargo(q).k, b.stock[q]); delete b.stock[q]; }
       if (!loads[b.id] && ((b.pickT = (b.pickT || 0) - dt) <= 0)) { b.pickT = 0.15; syncCome(b); const had = b.item; b.item = null; for (const q of Object.keys(b.come).filter(q => b.come[q] >= 1).sort((x, y) => b.come[y] - b.come[x])) if (aimFor(s, n, b, q)) { b.item = q; break; } b.out = b.item ? b.come[b.item] : 0; b.wait = b.item || !sumOf(b.come) ? 0 : (b.wait || 0) + 0.15; }
     }
     const k = outOf(b); b.keep = b.keep || 0; if (!k || !n.gates.has(b.id)) { b.keep = 0; continue; }
@@ -1620,13 +1726,13 @@ function roadStep(s, dt, hold) {
     const U = TYPES[b.type], big = belts.length || trip.lv < 2 || trip.way.length < TRUCK.far || a.dry || a.tight ? 0 : Math.min(TRUCK.n[trip.lv - 1], Math.floor(a.room), Math.floor(b.out + (U.store || U.rail ? 0 : (b.use ?? 1) * work(s, b) / U.t * TRUCK.fill))); b.far = big >= 6;
     if (b.far) {
       const c = s.carts.find(c => c.big && c.mode === 'steht' && !c.n && c.to === b.id) || (s.carts.length < CARTS_MAX && { id: s.nextId++, big: true }); if (!c) continue; if (!c.mode) s.carts.push(c); else s.back += big;
-      Object.assign(c, trip, { mode: 'laedt', at: b.id, k, n: 0, want: big, to: a.to, t: 0 }); loads[b.id] = c; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= big; n.gap2[k] -= big; } n.due[a.to + k] = (n.due[a.to + k] || 0) + big; continue;
+      Object.assign(c, trip, { mode: 'laedt', at: b.id, k, n: 0, want: big, to: a.to, dest: a.dest, t: 0 }); loads[b.id] = c; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= big; n.gap2[k] -= big; } addDue(n, a.to, k, big); continue;
     }
     const cap = ROADS[trip.lv - 1].n; if (free < cap && b.age < (a.dry ? 1 : 2.5) && !full) continue;   // hungrige Fabrik: nicht auf volle Ladung warten
     if (!idle && !full && b.age < 4 && s.carts.some(c => c.mode === 'leer' && c.to === b.id && c.way.length - c.d < 4)) continue;   // gleich kommt ein leerer Karren
     if (!idle && s.carts.length >= CARTS_MAX) continue;
     const m = Math.min(cap + (idle ? 1 : 0), free, Math.ceil(a.room)), c = idle || { id: s.nextId++ }; if (!idle) s.carts.push(c); else { s.back += m; empty[b.id]--; }
-    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); haul(s, b.id, c); b.out -= m; b.rest = TYPES[b.type].rail ? 0.08 : 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= m; n.gap2[k] -= m; } n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
+    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, dest: a.dest, t: 0 }); haul(s, b.id, c); b.out -= m; b.rest = TYPES[b.type].rail ? 0.08 : 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= m; n.gap2[k] -= m; } addDue(n, a.to, k, m); if (belts.length) b.debt = (b.debt || 0) + m;
   }
   // Überfüllter Hafen: Karren bringen Ware zum Verkaufshof, solange dort Platz ist
   for (const b of s.buildings) {
@@ -1652,9 +1758,9 @@ function roadStep(s, dt, hold) {
     }
     c.t += dt;
     if (c.n) {                                           // abladen, soweit Platz ist
-      const T = TYPES[B.type]; if (T.store && !B.item) B.item = c.k; if (T.rail) { B.stock = B.stock || {}; B.stock[c.k] = (B.stock[c.k] || 0) + c.n; c.n = 0; c.t = 0; continue; } const m = !takes(B, c.k) ? 0 : Math.min(c.n, T.sink ? c.n : T.store ? storeCap(B) - B.out : inCap(B, c.k) - (B.inb[c.k] || 0));
+      const T = TYPES[B.type]; if (T.rail) { B.stock = B.stock || {}; if (c.dest && c.dest !== B.id) { const q = c.dest + '|' + c.k; B.stock[q] = (B.stock[q] || 0) + c.n; } else railPut(B, c.k, c.n); c.dest = 0; c.n = 0; c.t = 0; continue; } const m = !takes(B, c.k) ? 0 : Math.min(c.n, T.sink ? c.n : T.store ? Math.floor(storeRoom(B)) : inCap(B, c.k) - (B.inb[c.k] || 0));
       if (m > 0) { giveAll(s, B, { k: c.k, n: m }); (B.got || (B.got = {}))[c.k] = s.time; c.n -= m; c.t = 0; }
-      if (c.n && c.t > 2) { c.t = 1; const a = aimFor(s, n, B, c.k); if (a) { const { n: m2, k } = c; Object.assign(c, tripTo(s, n, waysFrom(s, n, B.id), a.to), { mode: 'voll', n: m2, k, to: a.to, t: 0 }); haul(s, B.id, c); } }   // kein Platz: woanders hin
+      if (c.n && c.t > 2) { c.t = 1; const a = aimFor(s, n, B, c.k); if (a) { const { n: m2, k } = c; Object.assign(c, tripTo(s, n, waysFrom(s, n, B.id), a.to), { mode: 'voll', n: m2, k, to: a.to, dest: a.dest, t: 0 }); haul(s, B.id, c); } }   // kein Platz: woanders hin
       if (c.n) continue;
     }
     if (c.big) {                                          // leerer LKW: lädt hier, sucht in der Nähe die nächste große Ladung oder fährt heim
@@ -1686,8 +1792,8 @@ function step(s, dt) {
       if (b.p >= 1) { const c = plantSpot(s, b); b.p = c < 0 ? 1 : 0; if (c >= 0) { plant(s, c); s.ev.push({ e: 'pflanzt', id: b.id, c }); } }
       continue;
     }
+    if (T.store && !net(s).gates.has(b.id)) pickStore(s, b, dt, null);
     const out = outOf(b);
-    if (T.store && b.item && b.out === 0 && !s.routes.some(r => r.from === b.id || r.to === b.id) && !s.carts.some(c => c.to === b.id && c.n)) b.item = null;
     if (!out) continue;
     if (T.store) b.busy = false;
     const speed = T.forest ? forestAt(s, b.type, b.x, b.y) : 1;
@@ -1699,7 +1805,7 @@ function step(s, dt) {
       b.busy = true; b.p = Math.min(0.9, b.over || 0); b.over = 0;
     }
     if (b.out > (hold[b.id] || 0) || (b.out >= outCap(b) && !T.store)) {
-      const all = s.routes.filter(r => r.from === b.id); let main = all.filter(r => !r.spill), spill = all.filter(r => r.spill);
+      const all = s.routes.filter(r => r.from === b.id && (!T.store || takes(byId(s, r.to), out))); let main = all.filter(r => !r.spill), spill = all.filter(r => r.spill);
       if (!main.length) { main = spill; spill = []; }
       const free = main.filter(r => !jam(s, r)), full = b.out >= outCap(b) * (T.store ? 0.9 : 1);
       const send = rs => {
@@ -1770,11 +1876,11 @@ function step(s, dt) {
     }
     if (f && f.d >= routeLen(r) - 1e-6) {
       if (TYPES[B.type].sink) { give(s, B, f.k); r.items.shift(); r.flow += 1 / 15; }
-      else if (TYPES[B.type].store) { if (B.out < storeCap(B)) { B.out++; r.items.shift(); r.flow += 1 / 15; } }
+      else if (TYPES[B.type].store) { if (storeRoom(B) >= 1) { goodsOf(B); railPut(B, f.k, 1); r.items.shift(); r.flow += 1 / 15; } }
       else if ((B.inb[f.k] || 0) < inCap(B, f.k)) { B.inb[f.k] = (B.inb[f.k] || 0) + 1; r.items.shift(); r.flow += 1 / 15; }
     }
   }
-  pickup(s, dt); fleetStep(s, dt); statStep(s, dt);
+  pickup(s, dt); fleetStep(s, dt); statStep(s, dt); trafficStep(s);
   // Ziele
   const g = goalAt(s);
   if (g && g.of(s) >= g.n) { s.money += g.reward; note(s, 'inc', 'extra', g.reward); s.goal++; s.ev.push({ e: 'ziel', title: g.title, reward: g.reward }); }
@@ -1795,7 +1901,7 @@ function status(s, b) {
   if (T.plant) return served(s, b).length ? 'ok' : 'keinholzer';
   if (T.drone) return 'ok';
   if (T.rail) return lineOf(s, b) && !net(s).gates.has(b.id) ? 'ohneband' : 'ok';
-  if (T.store) return b.out > 0 && !s.routes.some(r => r.from === b.id) && !flown(s, b) && !onRoad(s, b) ? 'ohneband' : b.out >= storeCap(b) ? 'stau' : 'ok';
+  if (T.store) return storeSum(b) > 0 && !s.routes.some(r => r.from === b.id) && !net(s).gates.has(b.id) && !flown(s, b) ? 'ohneband' : 'ok';
   if (!T.out) return 'ok';
   const hasOut = s.routes.some(r => r.from === b.id);
   if (!hasOut && !flown(s, b) && !onRoad(s, b)) return 'ohneband';
@@ -1819,10 +1925,10 @@ function upgrade(s) {
     s.isles = [];
   }
   if (s.gv === 4 || s.gv === 5) { const have = new Set(s.trees); s.trees.push(...startTrees().filter(c => ISLE[c] >= s.gv && !have.has(c))); }   // Weideinsel (4) und Kupferinsel (5) kamen dazu
-  const old = s.gv; s.gv = 7; delete s.truck; delete s.base; delete s.unlocked;
+  const old = s.gv; s.gv = 8; delete s.truck; delete s.base; delete s.unlocked;
   const n = newState();
   let r = { ...n, ...s, stock: { ...n.stock, ...s.stock }, sold: { ...n.sold, ...s.sold } };
-  for (const b of r.buildings) if (b.stock) b.stock = { ...zero(), ...b.stock };   // neue Waren ergänzen
+  for (const b of r.buildings) if (b.stock && TYPES[b.type].shore) b.stock = { ...zero(), ...b.stock };   // neue Waren ergänzen
   if (!(old >= 7)) for (const id of r.buildings.filter(b => b.ship).map(b => b.id)) {
     const b = byId(r, id);
     if (pier(b.x, b.y)) { for (const v of shipsOf(b)) v.sail = sailTime(b); continue; }
@@ -1833,6 +1939,11 @@ function upgrade(s) {
     for (const [x, y] of spots) { const m = tryMove({ ...r, money: r.money + 500 }, b.id, x, y); if (m.s) { m.s.money = Math.max(r.money, m.s.money - 500); r = m.s; break; } }
     if (!pier(byId(r, id).x, byId(r, id).y)) removeBuilding(r, id);
   }
+  if (!(old >= 8) && r.buildings.some(b => TYPES[b.type].rail)) {   // einzelne Strecken werden ein Netz, Bahnhöfe ohne Straße bekommen kostenlos eine
+    for (const l of r.rails) for (const k in l.load) r.stock[k] += l.load[k]; r.rails = []; for (const b of r.buildings) if (TYPES[b.type].rail) { syncCome(b); for (const o of [b.stock, b.come]) for (const k in o) if (ITEMS[k]) r.stock[k] += o[k]; b.stock = {}; b.come = {}; b.item = null; b.out = 0; }
+    r.carts = r.carts.filter(c => { const b = byId(r, c.to); if (b && !TYPES[b.type].rail) return true; if (c.n) r.stock[c.k] += c.n; return false; }); pairStations(r); const m = r.money; r.money += 1e6; for (const b of r.buildings) if (TYPES[b.type].rail) hookStation(r, b); r.money = m;
+  }
+  if (r.links && r.links.length) joinLinks(r);
   return r;
 }
 // Fremder Text wird geprüft, bevor er den laufenden Stand ersetzt: bekannte Gebäude, brauchbare Zahlen, kein HTML in Namen
@@ -2324,8 +2435,8 @@ const MODELS = {
     k.box(1.7, .95, .1, '#c23f2e', 0, .05, -.75); k.box(.1, .95, 1.25, '#c23f2e', -.8, .05, -.17); k.box(.1, .95, 1.25, '#b0382a', .8, .05, -.17); for (const x of [-.8, .8]) k.box(.13, 1.0, .13, '#fff3dc', x, .05, .42); k.box(1.75, .14, .13, '#fff3dc', 0, .92, .42);
     k.roof(1.7, .5, 1.3, '#c23f2e', 0, 1.0, -.17); k.tiles(1.76, .52, 1.36, '#7d8791', '#6d7680', 0, 1.0, -.17); k.box(1.6, .05, 1.1, '#8a6a48', 0, .05, -.17); k.box(1.5, .04, .5, '#8a6a48', 0, .5, -.42); g.add(k.mesh());
     const box = []; for (let i = 0; i < 12; i++) { const c = kit(); c.box(.32, .28, .32, i % 2 ? '#d9a860' : '#c98f4a', 0, 0, 0); c.box(.33, .04, .33, '#a8763a', 0, .12, 0); const o = c.mesh(false); o.position.set(-.55 + (i % 4) * .37, i < 4 ? .54 : i < 8 ? .1 : .1, i < 4 ? -.45 : i < 8 ? -.45 : .02); if (i >= 8) o.position.y = .1; box.push(o); g.add(o); }
-    const sign = new THREE.Mesh(itemGeo.brett, solid); sign.scale.setScalar(1.1); sign.position.set(.55, .06, .72); g.add(sign);
-    g.userData = { anim(t, on, p, b) { const n = b ? b.out / storeCap(b) : .6; box.forEach((o, i) => { o.visible = i < Math.ceil(n * 12); }); sign.visible = !!(b && b.item); if (sign.visible) sign.geometry = itemGeo[b.item]; } }; return g;
+    const signs = [.6, 0, -.6].map(x => { const o = new THREE.Mesh(itemGeo.brett, solid); o.scale.setScalar(.95); o.position.set(x, .06, .72); g.add(o); return o; });
+    g.userData = { anim(t, on, p, b) { const g = b ? goodsOf(b) : {}, n = b ? storeSum(b) / storeCap(b) : .6, top = Object.keys(g).filter(k => g[k] >= 1).sort((x, y) => g[y] - g[x]); box.forEach((o, i) => { o.visible = i < Math.ceil(n * 12); }); signs.forEach((o, i) => { o.visible = !!top[i]; if (top[i]) o.geometry = itemGeo[top[i]]; }); } }; return g;
   },
   drohne() {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9c4cc', 0, 0, 0); k.box(1.6, .62, 1.6, '#eef4f8', 0, .05, 0); k.box(1.64, .12, 1.64, '#2f95e0', 0, .05, 0); k.box(1.72, .1, 1.72, '#59656f', 0, .67, 0); k.box(1.6, .04, 1.6, '#3b4650', 0, .77, 0);
@@ -2341,7 +2452,7 @@ const MODELS = {
     k.roof(1.9, .34, 1.9, '#d6452f', 0, 1.8, 0); k.tiles(1.92, .36, 1.94, '#2f8fb0', '#25789a', 0, 1.8, 0); g.add(k.mesh());
     const c = kit(); c.cyl(.2, .2, .05, '#fff8ea', 0, 0, 0, 20, Math.PI / 2); c.cyl(.23, .23, .035, '#3b4650', 0, .005, -.01, 20, Math.PI / 2); const clock = c.mesh(false); clock.position.set(0, 1.92, .98); g.add(clock); const h = kit().box(.025, .15, .02, '#3b4650', 0, 0, 0).mesh(false); h.position.set(0, 1.945, 1.02); g.add(h);
     const heap = [0, 1, 2, 3, 4, 5].map(i => { const o = new THREE.Mesh(itemGeo.brett, solid); o.scale.setScalar(.72); o.position.set(i % 2 ? .62 : -.62, .95, -.55 + (i >> 1) * .5); g.add(o); return o; });
-    g.userData = { anim(t, on, p, b) { h.rotation.z = -t * .4; const l = b ? [...Object.entries(b.stock || {}), ...(b.item && b.out ? [[b.item, b.out]] : [])].filter(q => q[1] >= 1).sort((x, y) => y[1] - x[1]) : [['brett', 3]]; heap.forEach((o, i) => { const q = l[i % Math.max(1, l.length)]; o.visible = !!q && (l.length > i || q[1] > 12 * i); if (o.visible) o.geometry = itemGeo[q[0]]; }); } }; return g;
+    g.userData = { anim(t, on, p, b) { h.rotation.z = -t * .4; const l = b ? [...Object.entries(cargoSum(b.stock || {})), ...(b.item && b.out ? [[b.item, b.out]] : [])].filter(q => q[1] >= 1).sort((x, y) => y[1] - x[1]) : [['brett', 3]]; heap.forEach((o, i) => { const q = l[i % Math.max(1, l.length)]; o.visible = !!q && (l.length > i || q[1] > 12 * i); if (o.visible) o.geometry = itemGeo[q[0]]; }); } }; return g;
   },
   hafen(b) {
     const P = b && pier(b.x, b.y) || { d: 0, len: 2.2 }, g = new THREE.Group(), k = kit(), L = P.len;
@@ -2704,7 +2815,7 @@ function trackGeo(l) {
   const k = kit(), L = routeLen(l), n = Math.ceil(L * 6), P = []; for (let i = 0; i <= n; i++) P.push(routePoint(l, i / n * L));
   for (let i = 0; i < n; i++) { const [x, z] = P[i], [u, v] = P[i + 1], d = Math.hypot(u - x, v - z), a = Math.atan2(-(v - z), u - x), mx = (x + u) / 2, mz = (z + v) / 2; k.box(d + .02, .1, .42, '#d9d3c6', mx, RAIL_Y - .14, mz, a); for (const s of [-.11, .11]) k.box(d + .02, .045, .035, '#6d7a83', mx - Math.sin(a) * -s, RAIL_Y - .04, mz - Math.cos(a) * -s, a); if (i % 2) k.box(.07, .025, .36, '#8a5a30', mx, RAIL_Y - .04, mz, a); }
   l.way.forEach((c, i) => {                              // Stelzen; über Straßen stehen sie neben der Fahrbahn
-    if (i % 2) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14, road = S.road[c], w = road ? .47 : .1; for (const s of [-1, 1]) k.box(.09, h, .09, '#a99878', q[0] - q[4] * w * s, 0, q[1] + q[3] * w * s); k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
+    if (i % 2) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14, road = S.road[c], w = road ? .47 : .1; for (const s of [-1, 1]) { const wet = terrain(colOf(c), rowOf(c)) === 'wasser'; k.box(wet ? .13 : .09, h + (wet ? .95 : 0), wet ? .13 : .09, '#a99878', q[0] - q[4] * w * s, wet ? -.95 : 0, q[1] + q[3] * w * s); } k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
   return k.build();
 }
 function laySync() {
@@ -2717,7 +2828,7 @@ function drawTrains(dt) {
   for (const l of S.rails) {
     const A = byId(S, l.from), B = byId(S, l.to); if (!A || !B) continue; const n = 3 + Math.min(4, Math.floor((Math.min(A.lv || 1, B.lv || 1)) / 2)); let t = trains.get(l.id); if (!t) trains.set(l.id, t = []);
     while (t.length < n) { const o = new THREE.Mesh(wagonGeo[t.length ? 1 : 0], solid); o.castShadow = true; scene.add(o); t.push(o); }
-    const L = routeLen(l), run = l.mode === 'fährt', go = run ? l.d / (l.way.length + 1) * L : 0, cap = railCap(S, l), goods = Object.entries(l.load).filter(q => q[1] > 0), sum = l.n || 1, W = .92, len = n * W, F = flowOf(), hide = F && !F.id && F.k === '';
+    const L = routeLen(l), run = l.mode === 'fährt', go = run ? l.d / (l.way.length + 1) * L : 0, cap = railCap(S, l), goods = Object.entries(cargoSum(l.load)), sum = l.n || 1, W = .92, len = n * W, F = flowOf(), hide = F && !F.id && F.k === '';
     // Die Lok steht immer am Ende B; auf dem Rückweg schiebt sie. Im Bahnhof ragt der Zug auf die Strecke
     const head = l.end ? L - .35 - go * (L - len - .1) / L : len - .25 + go * (L - len - .1) / L;
     t.forEach((o, i) => {
@@ -2818,6 +2929,7 @@ const thumbs = {};
   for (const t in VEHICLES) { const g = VEHICLES[t](); if (g.userData.trailer) { g.position.z = .8; g.userData.trailer.position.z = -.4; const q = new THREE.Group(); q.add(g, g.userData.trailer); thumbs[t] = shot(q); } else thumbs[t] = shot(g); }
   thumbs.kran = shot(makeCrane());
   { const o = new THREE.Group(), k = kit(); k.box(3.1, .1, 2.3, '#8fce58', 0, -.1, 0); o.add(k.mesh(), new THREE.Mesh(roadGeo([-1, 0, 1].flatMap(x => [[x, .5, x < 0 ? 9 : x ? 12 : 13, 1, 4, 0, 0], [x, -.5, x < 0 ? 3 : x ? 6 : 7, 1, 4, 0, 2]])), roadMat)); for (const [x, z, a, big] of [[-.3, .74, 0, 1], [.6, .3, 0, 0], [.2, -.74, Math.PI, 1], [-.8, -.3, Math.PI, 0]]) { const m = new THREE.Mesh(big ? truckGeos[1] : cartGeo, solid); m.position.set(x, .04, z); m.rotation.y = a; o.add(m); } thumbs.haupt = shot(o); }
+  { const g = links[0].clone(), o = new THREE.Group(); g.visible = true; g.position.set(-(LINKS[0].x0 + LINKS[0].x1) / 2, .6, -25); o.add(g); thumbs.bruecke = shot(o); }
   { const o = new THREE.Group(), k = kit(); k.box(3.1, .1, 1.5, '#8fce58', 0, -.1, 0); const r = new THREE.Mesh(roadGeo([-1, 0, 1].map(x => [x, 0, x ? 5 : 7, x + 5])), roadMat); o.add(k.mesh(), r); for (const [x, z, t, a] of [[-.55, .19, 'brett', 0], [.35, .19, 'stahl', 0], [.2, -.19, '', Math.PI]]) { const g = new THREE.Group(); g.add(new THREE.Mesh(cartGeo, solid)); if (t) { const q = new THREE.Mesh(itemGeo[t], solid); q.scale.setScalar(.74); q.position.set(-.07, .14, 0); g.add(q); } g.position.set(x, .04, z); g.rotation.y = a; g.scale.setScalar(1.3); o.add(g); } thumbs.strasse = shot(o); }
   { const k = kit(); k.cyl(.3, .34, .14, '#7c4720', 0, 0, 0, 14); k.cyl(.07, .13, .25, '#f0a818', 0, .14, 0, 12); k.cyl(.36, .14, .45, '#ffc629', 0, .38, 0, 16); k.cyl(.39, .39, .06, '#ffe27a', 0, .81, 0, 16); for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.15, .035, 8, 14), '#f0a818', s * .36, .64, 0); thumbs.pokal = shot(k.mesh()); }
   { const k = kit(); k.cyl(1.25, 1.35, .22, '#f6dfa4', 0, -.25, 0, 20); k.cyl(1.0, 1.05, .2, '#8fce58', 0, -.08, 0, 20); const g = k.mesh(), a = new THREE.Mesh(treeGeo[0], solid), b = new THREE.Mesh(treeGeo[1], solid); a.position.set(-.35, .12, 0); b.position.set(.4, .12, -.2); g.add(a, b); thumbs.insel = shot(g); }
@@ -2962,9 +3074,9 @@ function drawGauges() {
 for (const id of ['foro', 'ero']) $(id).addEventListener('click', () => sheets(null));
 function isleUi() {
   if ($('isl').hidden) return; const key = S.isles.join() + '/' + S.links.join() + ISLES.map(I => I && S.money >= I.cost) + LINKS.map(L => S.money >= L.cost); if (key === isleKey) return; isleKey = key;
-  $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('') + '<h3>Brücken zwischen den Inseln</h3>' + LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.haupt}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? '<em>gebaut</em>' : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('');
+  $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('') + '<h3>Brücken zwischen den Inseln</h3>' + LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.bruecke}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? (() => { const e = linkEnds(S, k).find(e => !e.open); return e ? `<button class="btn alt kauf" data-frei="${e.block}">${e.block ? TYPES[byId(S, e.block).type].name + ' im Weg' : 'Ende offen'}</button>` : '<em>gebaut</em>'; })() : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('');
 }
-$('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } const w = e.target.closest('[data-showlink]'), l = e.target.closest('[data-link]'), at = L => ({ x: (L.box[0] + L.box[1]) / 2, z: 25 }); if (w) { fly = at(LINKS[+w.dataset.showlink]); return; } if (l) { const L = LINKS[+l.dataset.link]; if (buyLink(S, +l.dataset.link)) { ownKey = ''; sync(); persist(); sheets(null); fly = at(L); play('ziel'); toast(L.name + ' ist fertig', 'Die Straßen beider Inseln sind verbunden', 3200); } return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); play('auftrag'); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
+$('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } const fr = e.target.closest('[data-frei]'); if (fr) { const b = byId(S, +fr.dataset.frei); if (b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; hint('Versetze dieses Gebäude, dann schließt sich die Brücke von selbst an', false, 5000); } else { sheets(null); hint('Ziehe eine Straße bis an die Auffahrt', false, 4000); } return; } const w = e.target.closest('[data-showlink]'), l = e.target.closest('[data-link]'), at = L => ({ x: (L.box[0] + L.box[1]) / 2, z: 25 }); if (w) { fly = at(LINKS[+w.dataset.showlink]); return; } if (l) { const L = LINKS[+l.dataset.link]; if (buyLink(S, +l.dataset.link)) { ownKey = ''; sync(); persist(); sheets(null); fly = at(L); play('ziel'); const q = linkEnds(S, +l.dataset.link).find(e => !e.open); toast(L.name + ' ist fertig', q ? q.block ? TYPES[byId(S, q.block).type].name + ' steht vor der Auffahrt. Versetze das Gebäude, dann schließt sich die Brücke an' : 'Auf der Insel „' + ISLES[q.isle].name + '“ fehlt noch eine Straße bis zur Auffahrt' : 'Die Straßen beider Inseln sind verbunden', q ? 7000 : 3200); } return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); play('auftrag'); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
 $('iso').addEventListener('click', () => sheets(null));
 
 const flat = (color, o) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
@@ -3066,20 +3178,20 @@ const GROUPS = [
   ['Glas', ['tongrube', 'toepferei', 'sandgrube', 'glashuette', 'fensterbau']],
   ['Textil', ['weide', 'spinnerei', 'schneiderei', 'polsterei']],
   ['Elektro', ['kupfermine', 'kabelwerk', 'lampenwerk', 'radiowerk']],
-  ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', 'bahnhof', 'drohne', 'lager', 'hafen']],
+  ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', '#bruecken', 'bahnhof', 'drohne', 'lager', 'hafen']],
   ['Garten', ['baum', 'beet']],
   ['Insel', ['#stat', '#isles', '#fors', '#erf']]
 ];
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#bruecken': ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'muehle', sumOf(S.tech) + ' von 18'], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
   const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
   const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; const tp = $('tabs').scrollLeft; $('tabs').innerHTML = tabs; $('tabs').scrollLeft = tp; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); $('tabs').children[group].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.bruecken) { openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -3187,7 +3299,7 @@ function openPlan(title, text, verb, make, done, more) {
   closeInfo(); sheets('opt'); opt = { r, make, done }; for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; } showBelts(r.routes); shadowDirty = 2;
   $('oh').textContent = title; $('op').textContent = text(r); $('ook').innerHTML = verb + (r.cost < 0 ? ' +' + coin(-r.cost) : ' ' + coin(r.cost));
 }
-$('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (selR && selR.piece) { widenRoads(selR.piece); return; } if (!selR) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
+$('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (selR && selR.piece) { widenRoads(busyRoad(S, selR.piece)); return; } if (!selR) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
 const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + (r.kept ? (r.kept === 1 ? ' Ein direktes Band bleibt.' : ' ' + r.kept + ' direkte Bänder bleiben.') : ''), 'Bauen', () => bury(S, all), done, all === -1 ? () => toRoads(-2, title, done) : null); };
 $('mtu').addEventListener('click', () => toRoads(0, 'Umwege zu Straßen', 'Die Straßen sind fertig'));
 $('mta').addEventListener('click', () => toRoads(-1, 'Bänder auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
@@ -3235,7 +3347,7 @@ function placeUi() {
   if (!placing) return; const t = placing.type, T = TYPES[t], mv = placing.move, home = mv && placing.x === placing.ox && placing.y === placing.oy, no = mv ? placing.plan.err : canPlace(S, t, placing.x, placing.y), f = T.forest ? Math.round(forestAt(S, t, placing.x, placing.y) * 100) : 0;
   if (isPaint()) {
     $('pok').disabled = false;
-    const road = t === 'strasse', off = road && placing.off, n = road ? [...net(S).gates.keys()].length : 0, x = off ? 'Ziehe über Straßen, um sie abzureißen.' : placing.wide ? 'Ziehe ein gerades Stück. Lässt du los, wird es zwei Felder breit. Auch über vorhandene Straßen und Dämme.' : road && n ? T.text.replace('Gebäude am Rand sind angeschlossen.', n + (n === 1 ? ' Gebäude ist angeschlossen.' : ' Gebäude sind angeschlossen.')) : T.text;
+    const road = t === 'strasse', off = road && placing.off, n = road ? [...net(S).gates.keys()].length : 0, x = off ? 'Ziehe über Straßen, um sie abzureißen.' : placing.wide ? 'Ziehe ein gerades Stück. Lässt du los, wird es zwei Felder breit. Fährt dort nach einigen Minuten zu wenig, wird sie zurückgebaut.' : road && n ? T.text.replace('Gebäude am Rand sind angeschlossen.', n + (n === 1 ? ' Gebäude ist angeschlossen.' : ' Gebäude sind angeschlossen.')) : T.text;
     if ($('pt').textContent !== x) $('pt').textContent = x; const y = off ? 'Straße abreißen' : placing.wide ? 'Hauptstraße ' + coin(2 * (ROAD_COST + ROAD_X[3])) : T.name + ' ' + coin(price(S, t)); if (placing.pn !== y) { placing.pn = y; $('pn').innerHTML = y; } if (road) { const z = off ? 'Bauen' : 'Abreißen'; if ($('pok').textContent !== z) $('pok').textContent = z; } return;
   }
   pad.material.color.set(no ? '#ff4a35' : '#7dff6a'); $('pok').disabled = !!no || !!home;
@@ -3264,7 +3376,7 @@ function closeInfo() { sel = selR = null; if (!$('info').hidden) sheets(null); }
 $('ino').addEventListener('click', closeInfo);
 $('imv').addEventListener('click', () => { if (sel) startPlace(sel.type, sel); });
 $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undefined ? (S.trees.splice(S.trees.indexOf(sel.tree), 1), 0) : removeBuilding(S, sel.id) : selR.piece ? removeRoad(S, selR.piece) : removeRoute(S, selR.id); closeInfo(); sync(); persist(); if (back) hint(coin(back) + ' zurückerhalten', false, 2000); });
-$('if').addEventListener('click', e => { const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
+$('if').addEventListener('click', e => { const m = e.target.closest('[data-min]'); if (m && sel) { setReserve(S, sel, m.dataset.min, +m.dataset.dir); storeUi = null; persist(); infoKey = ''; infoUi(); return; } const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
 const pic = (k, n) => `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].name}">${n}</span>`;
 const ST = { ok: 'Läuft.', stau: 'Der Abnehmer ist voll. Ein Überlauf oder ein weiterer Abnehmer hilft.', ohneband: 'Es fehlt ein Band oder eine Straße zu einem Abnehmer.', keinwald: 'Kein Wald mehr im Umkreis. Pflanze Setzlinge oder baue eine Försterei.', wenigwald: 'Der Wald wird knapp. Pflanze bald Setzlinge nach.' };
 const serves = n => n ? 'Betreut ' + n + ' Holzfäller.' + (n > 2 ? ' Eine zweite Försterei hilft.' : '') : 'Kein Holzfäller in Reichweite.';
@@ -3273,7 +3385,7 @@ function stubFor(b) { const n = net(S); if (stubOf !== b || stubNet !== n) { stu
 function upUi() {                                       // Knöpfe zum Aufwerten: Gebäude oder Band
   const set = (el, txt, c) => { el.hidden = !txt; el.disabled = S.money < c; if (txt) el.innerHTML = txt + ' ' + coin(c); };
   if (selR) {
-    if (selR.piece) { const one = roadUpgrade(S, selR.piece), all = roadUpgrade(S); set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length && 'Ganzes Netz auf Stufe ' + all.lv, all.cost); const w1 = planWide(S, selR.piece), w2 = planWide(S, Object.keys(S.road).map(Number)); set($('ibu'), w1.all.length && 'Verbreitern', w1.cost); set($('isp'), w2.len > w1.len && 'Alles verbreitern, wo Platz ist', w2.cost); $('ispl').hidden = true; return; }
+    if (selR.piece) { const one = roadUpgrade(S, selR.piece), all = roadUpgrade(S); set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length && 'Ganzes Netz auf Stufe ' + all.lv, all.cost); const w1 = planWide(S, busyRoad(S, selR.piece)), w2 = planWide(S, busyRoad(S)); set($('ibu'), w1.all.length && 'Verbreitern', w1.cost); set($('isp'), w2.len > w1.len && 'Alle vollen Straßen verbreitern', w2.cost); $('ispl').hidden = true; return; }
     const one = beltUpgrade(S, selR, false), all = beltUpgrade(S, selR, true);
     $('ibu').hidden = $('ibu').disabled = false; $('ibu').textContent = 'Zur Straße machen'; $('ibu').dataset.x = ''; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
@@ -3281,12 +3393,13 @@ function upUi() {                                       // Knöpfe zum Aufwerten
   const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; $('ibu').hidden = !wc; $('ibu').disabled = S.money < wc; if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau'); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
 }
 $('ispl').addEventListener('click', () => { if (!selR) return; const r = S.routes.find(q => q.id === selR.id); r.spill = !r.spill; selR = r; sync(); persist(); infoKey = ''; infoUi(); });
-$('isp').addEventListener('click', () => { if (selR && selR.piece) widenRoads(Object.keys(S.road).map(Number)); else { if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; if (sel) startSpill(sel.id); } });
+$('isp').addEventListener('click', () => { if (selR && selR.piece) widenRoads(busyRoad(S)); else { if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; if (sel) startSpill(sel.id); } });
 function upBelt(all) {
   if (selR.piece) { if (!improveRoad(S, all ? undefined : selR.piece)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Karren fahren hier schneller und laden mehr', false, 2000); return; }
   const id = selR.id; if (!improveBelt(S, id, all)) return; sync(); persist(); infoKey = ''; infoUi(); hint('Band läuft jetzt schneller', false, 2000);
 }
 $('ifd').addEventListener('click', () => { if (selR) upBelt(true); });
+let storeUi = null; const now1 = () => performance.now() / 1000;
 function infoUi() {
   if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
   if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
@@ -3294,9 +3407,16 @@ function infoUi() {
     const T = TYPES[sel.type]; t = T.name + ((sel.lv || 1) > 1 ? ', Stufe ' + sel.lv : ''); im = sel.type; x = T.text;
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
       f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
-    if (T.store) { const c = storeCap(sel); p = sel.out / c; x = !sel.item ? T.text + ' Ziehe ein Band hierher.' : S.routes.some(r => r.from === sel.id) ? 'Lagert ' + ITEMS[sel.item].plural + ' und gibt weiter, sobald Platz ist.' : 'Ziehe ein Band zum Abnehmer.'; f = sel.item ? pic(sel.item, sel.out + '/' + c) : ''; }
+    if (T.store) {
+      const g = goodsOf(sel), c = storeCap(sel), sum = Math.round(storeSum(sel)); p = sum / c; x = sum || net(S).gates.has(sel.id) ? 'Kunden holen Auftragsware direkt hier ab. Den Vorrat bekommt eine Fabrik, wenn ihr etwas fehlt.' : 'Schließe es an eine Straße an, dann füllt es sich von selbst.';
+      if (!storeUi || storeUi.id !== sel.id || now1() - storeUi.t > 1) { const l = Object.keys(ITEMS).filter(k => g[k] >= 1 || (sel.min && sel.min[k]) || (reserveOf(S, sel, k) && canMake(S, k))).sort((a, b) => (g[b] || 0) - (g[a] || 0)); storeUi = { id: sel.id, t: now1(), f: `<span class="chip pad">${sum} von ${c} Plätzen belegt</span><div class="fleet">` + l.map(k => `<div class="car lag"><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}<small>${Math.round(g[k] || 0)} da</small></span><button class="stp" data-min="${k}" data-dir="-1" aria-label="Weniger Vorrat">−</button><em>${reserveOf(S, sel, k)}<small>Vorrat</small></em><button class="stp" data-min="${k}" data-dir="1" aria-label="Mehr Vorrat">+</button></div>`).join('') + '</div>' }; } f = storeUi.f;
+    }
     if (T.drone) { const n = reached(S, sel).length, q = sel.drones || []; x = 'Versorgt ' + n + ' Gebäude im Umkreis. ' + (n < 2 ? 'Es braucht mindestens einen Hersteller und einen Abnehmer im Kreis.' : q.every(d => d.mode === 'ruht') ? (() => { const near = reached(S, sel); for (const B of near) for (const k in TYPES[B.type].in || {}) if ((B.inb[k] || 0) < TYPES[B.type].in[k] && !near.some(A => outOf(A) === k)) return TYPES[B.type].name + ' braucht ' + ITEMS[k].plural + ', aber im Kreis gibt es dafür keinen Hersteller.'; return 'Die Drohnen warten auf neue Ware.'; })() : 'Sie bringen Ware dorthin, wo sie fehlt oder kein Band hinführt.'); f = `<span class="chip pad">${q.filter(d => d.mode !== 'ruht').length} von ${DRONE_N[(sel.lv || 1) - 1]} Drohnen unterwegs</span><span class="chip pad">${fmt(sel.moved || 0)} Waren geliefert</span>`; }
-    if (T.rail) { const l = lineOf(S, sel), far = l && byId(S, l.from === sel.id ? l.to : l.from), nm = b => { const i = isleOf(b.x, b.y); return i ? ISLES[i].name : 'Hauptinsel'; }; x = !l ? 'Baue einen zweiten Bahnhof auf einer anderen Insel. Die Strecke entsteht von selbst.' : 'Verbindung zur Insel „' + nm(far) + '“. Karren bringen Ware her, die drüben gebraucht wird.'; if (l) { const out = Object.entries(sel.stock).filter(q => q[1] >= 1); f = out.map(([k, n]) => pic(k, n)).join('') + `<span class="chip pad">${l.mode === 'fährt' ? 'Zug fährt mit ' + l.n + ' Waren' : 'Zug hält, ' + l.n + ' an Bord'}</span><span class="chip pad">bis ${railCap(S, l)} je Fahrt</span><span class="chip pad">${fmt(S.railed || 0)} Waren gefahren</span>`; } }
+    if (T.rail) {
+      const ls = linesOf(S, sel), nm = b => { const i = isleOf(b.x, b.y); return i ? ISLES[i].name : 'Hauptinsel'; }, to = [...new Set(ls.map(l => nm(byId(S, l.from === sel.id ? l.to : l.from))))], N = Object.keys(timetable(S).time).length, o = cargoSum(sel.stock); syncCome(sel);
+      x = !ls.length ? S.buildings.filter(b => b.type === sel.type).length > 1 ? 'Von hier findet die Hochbahn keinen Weg. Versetze den Bahnhof ein Stück.' : 'Baue einen zweiten Bahnhof, dann entsteht die Strecke von selbst.' : 'Direkt verbunden mit: ' + to.join(', ') + '. Waren steigen im Netz von selbst um.';
+      f = Object.entries(o).map(([k, n]) => pic(k, n)).join('') + ls.map(l => `<span class="chip pad">${nm(byId(S, l.from === sel.id ? l.to : l.from))}: Zug ${l.mode === 'fährt' ? 'fährt mit ' + l.n : 'hält, ' + l.n + ' an Bord'} von ${railCap(S, l)}</span>`).join('') + (N ? `<span class="chip pad">${N} Bahnhöfe im Netz</span><span class="chip pad">${fmt(S.railed || 0)} Waren gefahren</span>` : '');
+    }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).filter(k => (sel.stock || S.stock)[k] || S.sold[k]).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
     if (sel.ship) { const l = shipsOf(sel); f += '<div class="fleet">' + l.map((v, i) => `<div class="car"><img src="${thumbs.schiff}" alt=""><span>${l.length > 1 ? 'Frachtschiff ' + (i + 1) : 'Frachtschiff'}<small>${shipCap(S, sel)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : v.phase === 'warten' ? 'wartet am Kai' : 'unterwegs'}</em></div>`).join('') + '</div>' + ((sel.lv || 1) < 3 ? '<span class="chip pad">Ab Stufe 3 fährt ein zweites Schiff</span>' : ''); }
@@ -3307,12 +3427,12 @@ function infoUi() {
     rm = T.fixed ? '' : 'Abreißen';
   } else if (selR.piece) {
     const on = new Set(selR.piece), lv = Math.min(...selR.piece.map(c => S.road[c] || 1)), R = ROADS[lv - 1], n = S.carts.filter(c => (c.mode === 'voll' || c.mode === 'leer') && c.way.some(q => on.has(q))).length; t = R.name; im = 'strasse'; rm = 'Stück abreißen';
-    x = 'Karren suchen sich Ziel und Weg selbst: dorthin, wo Ware fehlt, und auf der schnellsten Strecke. ' + (lv > 1 ? 'Weite Wege übernehmen LKWs.' : 'Ab Pflaster fahren hier auch LKWs.'); f = `<span class="chip pad">${selR.piece.length} ${selR.piece.length === 1 ? 'Feld' : 'Felder'}</span><span class="chip pad">${R.n} je Karren${lv > 1 ? ', ' + TRUCK.n[lv - 1] + ' je LKW' : ''}</span><span class="chip pad">${n} ${n === 1 ? 'Fahrzeug' : 'Fahrzeuge'} hier</span><span class="chip pad">${fmt(S.back)} Waren als Rückfracht</span>`;
+    x = 'Karren suchen sich Ziel und Weg selbst: dorthin, wo Ware fehlt, und auf der schnellsten Strecke. ' + (lv === 4 ? 'Eine Hauptstraße bleibt ab etwa ' + WIDE_OFF + ' Fahrten in der Minute, sonst wird sie von selbst zurückgebaut.' : busyRoad(S, selR.piece).length ? 'Hier ist viel los, eine Hauptstraße lohnt sich.' : 'Eine Hauptstraße lohnt sich ab etwa ' + WIDE_ON + ' Fahrten in der Minute.'); f = `<span class="chip pad">${selR.piece.length} ${selR.piece.length === 1 ? 'Feld' : 'Felder'}</span><span class="chip pad">${R.n} je Karren${lv > 1 ? ', ' + TRUCK.n[lv - 1] + ' je LKW' : ''}</span><span class="chip pad">${n} ${n === 1 ? 'Fahrzeug' : 'Fahrzeuge'} hier</span><span class="chip pad">${fmt(Math.round(Math.max(...selR.piece.map(c => trafficAt(S, c)))))} Fahrten/min</span><span class="chip pad">${fmt(S.back)} Waren als Rückfracht</span>`;
   } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband' + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
-  const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upRank(S, sel) ? '=' : sel.type && upCost(sel) > S.money ? '-' : '+' : (selR.piece ? [roadUpgrade(S, selR.piece), roadUpgrade(S), planWide(S, selR.piece), planWide(S, Object.keys(S.road).map(Number))] : [false, true].map(q => beltUpgrade(S, selR, q))).map(u => u.cost > S.money)); if (key === infoKey) return; infoKey = key;
+  const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upRank(S, sel) ? '=' : sel.type && upCost(sel) > S.money ? '-' : '+' : (selR.piece ? [roadUpgrade(S, selR.piece), roadUpgrade(S), planWide(S, busyRoad(S, selR.piece)), planWide(S, busyRoad(S))] : [false, true].map(q => beltUpgrade(S, selR, q))).map(u => u.cost > S.money)); if (key === infoKey) return; infoKey = key;
   $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
   $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
@@ -3374,7 +3494,7 @@ canvas.addEventListener('pointerdown', e => {
   start = { x: e.clientX, y: e.clientY, moved: false }; grab = ground(e.clientX, e.clientY); mode = 'pan';
   if (isPaint()) { mode = 'paint'; placing.last = -1; return; }
   if (placing) { const T = TYPES[placing.type], cx = placing.x + T.w / 2 - M0, cz = placing.y + T.h / 2 - M0; if (Math.hypot(grab.x - cx + .3, grab.z - cz + .3) < 1.9) { mode = 'ghost'; start.dx = grab.x - placing.x; start.dz = grab.z - placing.y; } return; }
-  const b = hitBuilding(e.clientX, e.clientY); if (b && !TYPES[b.type].deco && !TYPES[b.type].plant && !TYPES[b.type].drone && !(TYPES[b.type].store && !b.item && !S.routes.length)) { mode = 'belt'; start.b = b; }
+  const b = hitBuilding(e.clientX, e.clientY); if (b && !TYPES[b.type].deco && !TYPES[b.type].plant && !TYPES[b.type].drone ) { mode = 'belt'; start.b = b; }
 });
 // Band unter dem Finger oder höchstens ein knappes Feld daneben; das eigene Band zählt nicht
 function beltUnder(A, g, c) {
@@ -3491,6 +3611,7 @@ function update(dt) {
     if (e.e === 'neu') { news.push(e.type); const g = groupOf(e.type); if (g !== group) fresh.add(g); }
     if (e.e === 'erfolg') { notes.push(['Erfolg: ' + e.name, '+' + coin(ACH_REWARD)]); erfKey = ''; }
     if (e.e === 'ueberlauf') { sync(); persist(); play('band'); hint('Überlauf gebaut: ' + TYPES[byId(S, e.from).type].name + ' ➜ ' + TYPES[byId(S, e.to).type].name, false, 3500); }
+    if (e.e === 'schmal') { sync(); persist(); infoKey = ''; if (selR && selR.piece) closeInfo(); hint('Wenig Verkehr: ' + e.n + (e.n === 1 ? ' Feld' : ' Felder') + ' Hauptstraße zurückgebaut, ' + coin(e.back) + ' zurück', false, 4000); }
     if (e.e === 'verkauf') play('geld'); else if (e.e === 'faellt') play('baum'); else if (e.e === 'ziel' || e.e === 'erfolg') play('ziel'); else if (e.e === 'auftrag') play('auftrag');
     if (e.e === 'auftrag') { toast('<span>Auftrag erfüllt! +' + coin(e.reward) + '</span>', e.lvl ? 'Ansehen ' + e.lvl + ': alle Preise steigen' : e.who + ' ' + STAR.repeat(e.stars), 3200); persist(); }
   }
