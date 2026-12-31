@@ -247,7 +247,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 import * as THREE from 'three';
 
 // CORE-START  Reine Spiellogik: kein DOM, kein Three.js. Wird von tests/core.test.js geprüft.
-const LO = -22, HI = 50, N = HI - LO, M0 = 14;   // Raster N x N Felder mit Koordinaten LO..HI-1, Feldmitte in der Welt: x - M0 + 0.5
+const LO = -22, HI = 88, N = HI - LO, M0 = 14;   // Raster N x N Felder mit Koordinaten LO..HI-1, Feldmitte in der Welt: x - M0 + 0.5
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const CAP_OUT = 4, ITEM_GAP = 0.5, BELT_COST = 2, HIGH_COST = 12, HIGH_H = 0.6, FOREST_R = 4.8, PLANT_R = 3.6, FOREST_FULL = 6;
 const TREE_WOOD = 10, GROW_TIME = 75, PLANT_MAX = 12;   // Holz je Baum, Sekunden bis zum Baum, Zielbestand je betreutem Holzfäller
@@ -350,7 +350,7 @@ const TYPES = {
   flugzeugwerk:{ name: 'Flugzeugwerk',  w: 3, h: 3, cost: 1000000, in: { alu: 8, motor: 2, reifen: 3, kabel: 3 }, out: 'flugzeug', t: 16, need: ['auto', 20], text: 'Aus acht Aluminium, zwei Motoren, drei Reifen und drei Kabeln wird ein Flugzeug.' },
   lager:     { name: 'Lagerhaus',       w: 2, h: 2, cost: 200, in: {}, store: true, need: ['brett', 40], text: 'Lagert viele Waren, sammelt für Kundenaufträge und hilft aus, wenn einer Fabrik etwas fehlt.' },
   drohne:    { name: 'Drohnenhof',      w: 2, h: 2, cost: 1200, in: {}, drone: true, need: ['stahl', 20], text: 'Drohnen versorgen alle Gebäude im Umkreis, ganz ohne Bänder.' },
-  bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 8, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Alle Bahnhöfe verbinden sich von selbst zu einem Hochbahnnetz. Waren steigen unterwegs um.' },
+  bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 12, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Alle Bahnhöfe verbinden sich von selbst zu einem Hochbahnnetz. Waren steigen unterwegs um.' },
   hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, max: 3, many: 'Häfen', need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
   windrad:   { name: 'Windrad',         w: 1, h: 1, cost: 6000, in: {}, lab: true, watt: 3, need: ['kabel', 50], text: 'Macht Strom ohne Rohstoffe. Am Strand und im flachen Wasser weht mehr Wind.' },
@@ -610,7 +610,7 @@ function research(s, k) {
   s.money -= TECH_COST[l]; s.tech[k] = l + 1; return true;
 }
 const treeWood = s => TREE_WOOD + 3 * tech(s, 'axt'), loadCap = (s, n) => Math.round(n * (1 + 0.2 * tech(s, 'ladung')));
-const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft')) * (isleOf(b.x, b.y) === 6 && TYPES[b.type].out ? 1.1 : 1) * (1 + 0.1 * know(s, 'robot')) * (built(s, 'rakete') ? 1.1 : 1) * (isPlant(b) ? 1 + gridOf(s).boost : 1);
+const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft')) * (isleOf(b.x, b.y) >= 6 && TYPES[b.type].out ? 1.1 : 1) * (1 + 0.1 * know(s, 'robot')) * (built(s, 'rakete') ? 1.1 : 1) * (isPlant(b) ? 1 + gridOf(s).boost : 1);
 // Strom: Windräder, Solarfelder und Biokraftwerke versorgen alle Fabriken, die Waren verarbeiten, gemeinsam. Je größer der gedeckte Anteil, desto schneller
 // arbeiten sie, bis 40 %. Ohne Strom läuft alles wie bisher
 const isPlant = b => { const T = TYPES[b.type]; return !!T.out && Object.keys(T.in).length > 0; }, GRID = new WeakMap(), WATT_MAX = 0.4, SEA_WIND = 5;
@@ -782,12 +782,14 @@ const ISLES = [null,
   { name: 'Berginsel', cost: 4000, x: 24.3, z: 4, r: 7.8, w: [.5, 0, .3, 1.5], dam: [8, 18, 2, 6], rocks: [[26, 1.2, 3], [22.4, 8.4, 1.7]], text: 'Große Felsen mit Platz für viele Bergwerke.' },
   { name: 'Weideinsel', cost: 50000, x: -24.5, z: 25.5, r: 8, w: [.4, 1.8, .35, 1], dam: [-26, -22, 9, 19], after: 2, text: 'Saftiges Gras für Schafe, der Anfang aller Stoffe.' },
   { name: 'Kupferinsel', cost: 150000, x: 24.5, z: 25.5, r: 8.2, w: [.45, .6, .3, 2.4], dam: [22, 26, 9, 19], after: 3, rocks: [[27.2, 27.4, 2.9], [21, 27.8, 1.8]], text: 'Rötliche Felsen voller Kupfer für die Elektronik.' },
-  { name: 'Industrieinsel', cost: 1500000, x: -23.5, z: -20, r: 11.6, w: [.5, 1.2, .4, .9], dam: [-26, -22, -12, 0], after: 2, station: true, text: 'So viel Bauland wie nirgends sonst. Fabriken arbeiten hier 10 % schneller, Bahnhof und Straße sind schon da.' }
+  { name: 'Industrieinsel', cost: 1500000, x: -23.5, z: -20, r: 11.6, w: [.5, 1.2, .4, .9], dam: [-26, -22, -12, 0], after: 2, station: true, text: 'So viel Bauland wie nirgends sonst. Fabriken arbeiten hier 10 % schneller, Bahnhof und Straße sind schon da.' },
+  { name: 'Ostland', cost: 15000000, x: 54.8, z: 8, r: 17.3, w: [.6, .4, .5, 1.1], dam: [54, 54.1, 8, 8.1], after: 3, rocks: [[62.5, -1.5, 3.6], [50, 19, 2.4], [64, 12.5, 1.8]], station: true, link: 2, text: 'Ein ganzer Kontinent für schwere Industrie, doppelt so groß wie die Industrieinsel. Fabriken arbeiten hier 10 % schneller, Hochbrücke und Bahnhof sind schon da.' }
 ];
 // Hochbrücken zwischen Außeninseln: nur für Straßen, Schiffe fahren darunter durch. Fläche x0, x1, z0, z1
 const LINKS = [
   { name: 'Westbrücke', a: 1, b: 4, cost: 80000, box: [-19, -6, 24, 26], text: 'Von der Weiten Ebene direkt zur Weideinsel.' },
-  { name: 'Ostbrücke', a: 1, b: 5, cost: 80000, box: [6, 19, 24, 26], text: 'Von der Weiten Ebene direkt zur Kupferinsel.' }
+  { name: 'Ostbrücke', a: 1, b: 5, cost: 80000, box: [6, 19, 24, 26], text: 'Von der Weiten Ebene direkt zur Kupferinsel.' },
+  { name: 'Ostlandbrücke', a: 3, b: 7, cost: 0, box: [31, 41, 4, 6], text: 'Gehört zum Ostland und kommt beim Kauf der Insel dazu.' }
 ];
 const isleR = (k, a) => { const I = ISLES[k], w = I.w; return I.r + w[0] * Math.sin(2 * a + w[1]) + w[2] * Math.sin(3 * a + w[3]); };
 const TOWN = [3, -25], townR = a => 6.2 + 0.5 * Math.sin(3 * a) + 0.3 * Math.sin(5 * a + 1);
@@ -878,7 +880,7 @@ function buyLink(s, k) {
   joinLinks(s);
   touch(s); return true;
 }
-function buyIsle(s, k) { const I = ISLES[k]; if (!I || s.isles.includes(k) || s.money < I.cost || (I.after && !s.isles.includes(I.after))) return false; s.money -= I.cost; s.isles.push(k); touch(s); if (I.station) freeStation(s, k); return true; }
+function buyIsle(s, k) { const I = ISLES[k]; if (!I || s.isles.includes(k) || s.money < I.cost || (I.after && !s.isles.includes(I.after))) return false; s.money -= I.cost; s.isles.push(k); touch(s); if (I.link !== undefined) buyLink(s, I.link); if (I.station) freeStation(s, k); return true; }
 // Kommt mit Bahnhof und Straßenanschluss, beides geschenkt
 function freeStation(s, k) {
   if (count(s, 'bahnhof') >= TYPES.bahnhof.max) return; const I = ISLES[k], m = s.money; s.money += 1e9; let best = null, bd = 1e9;
@@ -899,7 +901,7 @@ function startTrees() {
 }
 const newVehicle = type => ({ type, phase: 'laden', t: 0, d: 0, n: 0, load: {}, town: false });
 function newState() {
-  return { v: 2, gv: 11, know: {}, lab: null, city: { lvl: 0, base: {} }, isles: [], links: [], rails: [], tracks: {}, land: {}, auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
+  return { v: 2, gv: 12, know: {}, lab: null, city: { lvl: 0, base: {} }, isles: [], links: [], rails: [], tracks: {}, land: {}, auto: false, tech: {}, ach: [], young: {}, used: {}, road: {}, wide: {}, carts: [], back: 0, stat: newStat(), stumps: [], planted: 0, prio: true, money: 150, earned: 0, goal: 0, open: ['forst'], orders: [], act: 0, stars: 0, done: 0, seed: 1 + Math.floor(Math.random() * 1e6), nextId: 2, time: 0,
     buildings: [{ id: 1, type: 'markt', x: 13, y: 9, paid: 0, inb: {}, out: 0, p: 0, busy: false, rr: 0 }],
     routes: [], trees: startTrees(), stock: zero(), sold: zero(),
     dock2: false, fleet: [{ ...newVehicle('lkw'), id: 0 }], ev: [] };
@@ -1007,7 +1009,7 @@ function berth(ex, ez, d, len) {
 // Seekarte in ganzen Feldern: Wege von der Stadt aus zu jedem Punkt im freien Wasser (einmal berechnet)
 function chart() {
   if (CHART) return CHART;
-  const R = 46, W = 2 * R + 1, cost = new Float64Array(W * W).fill(1e9), next = new Int32Array(W * W).fill(-1), at = (x, z) => (z + R) * W + x + R, depth = new Float64Array(W * W), open = [];
+  const R = 74, W = 2 * R + 1, cost = new Float64Array(W * W).fill(1e9), next = new Int32Array(W * W).fill(-1), at = (x, z) => (z + R) * W + x + R, depth = new Float64Array(W * W), open = [];
   for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) depth[at(x, z)] = sea(x, z);
   for (const [x, z] of [[12, -25], [-6, -25]]) { cost[at(x, z)] = 0; open.push(at(x, z)); }
   while (open.length) {                                  // einfache Warteschlange mit Nachbesserung genügt für diese Größe
@@ -2297,7 +2299,8 @@ function upgrade(s) {
   }
   if (s.gv === 4 || s.gv === 5) { const have = new Set(s.trees); s.trees.push(...startTrees().filter(c => ISLE[c] >= s.gv && !have.has(c))); }   // Weideinsel (4) und Kupferinsel (5) kamen dazu
   if (s.gv >= 4 && s.gv < 10) { const have = new Set(s.trees); s.trees.push(...startTrees().filter(c => ISLE[c] === 6 && !have.has(c))); }   // Industrieinsel
-  const old = s.gv; s.gv = 11; delete s.truck; delete s.base; delete s.unlocked;
+  if (s.gv >= 4 && s.gv < 12) { const have = new Set(s.trees); s.trees.push(...startTrees().filter(c => ISLE[c] === 7 && !have.has(c))); }   // Ostland
+  const old = s.gv; s.gv = 12; delete s.truck; delete s.base; delete s.unlocked;
   const n = newState();
   let r = { ...n, ...s, stock: { ...n.stock, ...s.stock }, sold: { ...n.sold, ...s.sold } };
   for (const b of r.buildings) if (b.stock && TYPES[b.type].shore) b.stock = { ...zero(), ...b.stock };   // neue Waren ergänzen
@@ -2329,8 +2332,14 @@ function readSave(txt) {
   if (!Number.isFinite(q.money) || !q.buildings.some(b => b.type === 'markt') || q.buildings.some(b => !b || !TYPES[b.type] || !Number.isInteger(b.x) || !Number.isInteger(b.y))) return { err: 'Der Spielstand ist beschädigt' };
   const s = load(JSON.stringify(q)); return s ? { s } : { err: 'Der Spielstand ist beschädigt' };
 }
+// Die Karte wuchs mit dem Ostland von 72 auf 110 Felder Breite: alle gespeicherten Feldnummern umrechnen
+function widen(s) {
+  if (!(s.gv >= 4 && s.gv < 12)) return; const f = c => idx(c % 72 + LO, Math.floor(c / 72) + LO), l = a => (a || []).map(f), keys = o => Object.fromEntries(Object.entries(o || {}).map(([c, v]) => [f(+c), v]));
+  s.trees = l(s.trees); for (const k of ['young', 'used', 'road', 'wide', 'land', 'pave']) if (s[k]) s[k] = keys(s[k]); for (const q of s.stumps || []) q.c = f(q.c);
+  for (const r of [...(s.routes || []), ...(s.carts || []), ...(s.rails || [])]) { for (const k of ['a', 'b']) if (Number.isFinite(r[k])) r[k] = f(r[k]); for (const k of ['way', 'cells']) if (r[k]) r[k] = l(r[k]); }
+}
 function load(txt) {
-  try { const s = JSON.parse(txt); if (s) useLand(s); return s && s.v === 2 && Array.isArray(s.buildings) && Array.isArray(s.routes) ? convertCables(upgrade(s)) : null; } catch { return null; }
+  try { const s = JSON.parse(txt); if (s && Array.isArray(s.routes)) { widen(s); useLand(s); } return s && s.v === 2 && Array.isArray(s.buildings) && Array.isArray(s.routes) ? convertCables(upgrade(s)) : null; } catch { return null; }
 }
 // CORE-END
 
@@ -3141,12 +3150,12 @@ const treeGeo = [
   (() => { const k = kit(); k.cyl(.06, .1, .42, '#8a5a30', 0, 0, 0, 7); k.ball(.36, '#58a83f', 0, .72, 0); k.ball(.27, '#6cbf4a', .17, .92, .1); k.ball(.25, '#4f9a3a', -.2, .84, -.08); k.ball(.2, '#7fd058', -.02, 1.08, .04); return k.build(); })(),
   (() => { const k = kit(); k.cyl(.06, .09, .3, '#7c4720', 0, 0, 0, 7); for (let i = 0; i < 4; i++) k.cyl(.03 + (i === 3 ? 0 : .08), .42 - i * .09, .4, i % 2 ? '#2f8a4c' : '#287a42', 0, .24 + i * .25, 0, 9); return k.build(); })()
 ];
-const treeMesh = treeGeo.map(g => { const m = new THREE.InstancedMesh(g, solid, 900); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+const treeMesh = treeGeo.map(g => { const m = new THREE.InstancedMesh(g, solid, 1500); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
 const stumpMesh = (() => { const k = kit(); k.cyl(.1, .13, .13, '#8a5a30', 0, 0, 0, 9); k.cyl(.085, .085, .012, '#f0c98a', 0, .13, 0, 9); const m = new THREE.InstancedMesh(k.build(), solid, 120); m.count = 0; m.frustumCulled = false; scene.add(m); return m; })();
 const tuftMesh = [
   (() => { const k = kit(); for (let i = 0; i < 5; i++) k.geo(new THREE.ConeGeometry(.022, .17, 4), '#5cab3e', Math.cos(i * 1.3) * .05, .07, Math.sin(i * 1.3) * .05, Math.sin(i) * .4, 0, Math.cos(i) * .4); return k.build(); })(),
   (() => { const k = kit(); for (let i = 0; i < 3; i++) { const x = Math.cos(i * 2.1) * .1, z = Math.sin(i * 2.1) * .1; k.cyl(.01, .01, .1, '#4e9a44', x, 0, z, 4); k.ball(.035, i ? '#fff' : '#ffd23f', x, .12, z); } return k.build(); })()
-].map(g => { const m = new THREE.InstancedMesh(g, solid, 700); m.frustumCulled = false; scene.add(m); return m; });
+].map(g => { const m = new THREE.InstancedMesh(g, solid, 1200); m.frustumCulled = false; scene.add(m); return m; });
 
 function slab(p, y, depth, material) {               // Landplatte aus Weltpunkten (x, -z), dadurch passt die Wiese überall zusammen
   const g = new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth, bevelEnabled: true, bevelSize: .16, bevelThickness: .1, bevelSegments: 2, curveSegments: 4 });
@@ -3237,6 +3246,10 @@ water.position.y = -.62; scene.add(water);
   // Rötliche Felsen der Kupferinsel mit grüner Patina
   M(1.7, 2.9, 27.8, 26.9, '#b5795c'); M(1.35, 2.2, 26.2, 28.1, '#a56a50'); M(1.2, 1.7, 27.6, 28.9, '#c08a6c'); M(.9, 1.2, 25.9, 26.3, '#9c6a55'); M(1.1, 1.6, 21, 27.7, '#b5795c'); M(.65, .9, 21.9, 28.3, '#a56a50');
   for (let i = 0; i < 20; i++) { const a = i / 12 * 6.283, big = i < 12, cx = big ? 27.2 : 21, cz = big ? 27.4 : 27.8, r = big ? 2.4 : 1.35; k.rock(.17 + hash(i, 80) * .2, i % 3 ? '#b5836a' : i % 2 ? '#4fb8a0' : '#f0935a', cx + Math.cos(a) * r, .08, cz + Math.sin(a) * r, i); }
+  // Ostland: dunkles Kohlegebirge, helle Salzfelsen
+  M(2.1, 4.2, 62.6, -2.2, '#5a5d68', 1); M(1.7, 3.0, 60.9, -.6, '#4c4f59', 1); M(1.5, 2.6, 64.3, -.7, '#666975'); M(1.3, 2.0, 62.4, .4, '#53565f'); M(1.1, 1.6, 64.2, -3.0, '#5f626d'); M(1.2, 1.9, 64, 12.4, '#5a5d68'); M(.7, 1.0, 64.9, 13.1, '#4c4f59');
+  M(1.5, 2.2, 50.1, 18.6, '#efe9ea'); M(1.15, 1.6, 48.9, 19.8, '#e6d5d8'); M(1.0, 1.3, 51.2, 19.7, '#f6f2ef'); M(.7, .9, 49.6, 20.5, '#dfc9cf');
+  for (let i = 0; i < 34; i++) { const g = i < 14 ? 0 : i < 26 ? 1 : 2, [cx, cz, r] = [[62.5, -1.5, 3.2], [50, 19, 2.0], [64, 12.5, 1.4]][g], a = i / [14, 12, 8][g] * 6.283; k.rock(.2 + hash(i, 100) * .2, g === 1 ? i % 2 ? '#ffffff' : '#ecd3da' : i % 2 ? '#2c2e35' : '#50535c', cx + Math.cos(a) * r, .08, cz + Math.sin(a) * r, i); }
   ISLES.forEach((I, q) => { if (q) for (let i = 0; i < 26; i++) { const a = hash(i, 50 + q) * 6.283, r = isleR(q, a) + .35 + hash(i, 60 + q) * .8, x = I.x + Math.cos(a) * r, z = I.z + Math.sin(a) * r, D = I.dam; if (x > D[0] - 1 && x < D[1] + 1 && z > D[2] - 1 && z < D[3] + 1) continue; k.rock(.09 + hash(i, 70 + q) * .16, i % 3 ? '#b9b4a8' : '#9fa0a5', x, -.2, z, i); } });
   for (let i = 0; i < 46; i++) { const a = hash(i, 20) * 6.283, r = shoreR(a) + .35 + hash(i, 21) * .8; if (!ISLES.some((I, q) => q && Math.cos(a) * r > I.dam[0] - 1 && Math.cos(a) * r < I.dam[1] + 1 && Math.sin(a) * r > I.dam[2] - 1 && Math.sin(a) * r < I.dam[3] + 1)) k.rock(.09 + hash(i, 22) * .16, i % 3 ? '#b9b4a8' : '#9fa0a5', Math.cos(a) * r, -.2, Math.sin(a) * r, i); }
   // Anleger der Stadt für das Frachtschiff
@@ -3559,7 +3572,7 @@ function placeTree(t, s = 1) { dummy.position.set(wx(t) + (hash(t, 1) - .5) * .3
 let natureT = 0, grew = false;
 function nature() {
   const n = [0, 0], pop = new Map(pops.filter(p => p.c !== undefined).map(p => [p.c, p.t]));
-  for (const t of S.trees) { const k = kindOf(t), y = S.young[t]; placeTree(t, y === undefined ? 1 : .22 + .7 * y); if (n[k] >= 900) continue; dummy.updateMatrix(); treeMesh[k].setMatrixAt(n[k]++, dummy.matrix); }
+  for (const t of S.trees) { const k = kindOf(t), y = S.young[t]; placeTree(t, y === undefined ? 1 : .22 + .7 * y); if (n[k] >= 1500) continue; dummy.updateMatrix(); treeMesh[k].setMatrixAt(n[k]++, dummy.matrix); }
   treeMesh.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
   let i = 0; for (const q of S.stumps) { if (i >= 120) break; placeTree(q.c, Math.min(1, (25 - q.t) / 4)); dummy.updateMatrix(); stumpMesh.setMatrixAt(i++, dummy.matrix); } stumpMesh.count = i; stumpMesh.instanceMatrix.needsUpdate = true;
   shadowDirty = 1;
@@ -3580,7 +3593,7 @@ function sync() {
   for (const r of S.routes) if (!r.tun && !belts.has(r.id)) { const [a, b] = beltGeo(r), g = new THREE.Group(), t = new THREE.Mesh(a, beltTops[beltLv(r) - 1]), s = new THREE.Mesh(b, railMat); s.castShadow = true; s.receiveShadow = t.receiveShadow = true; g.add(t, s); g.userData.key = joinKey(r); scene.add(g); belts.set(r.id, g); }
   nature();
   const o = occupancy(S), q = [0, 0];
-  for (let c = 0; c < N * N; c++) { const h = hash(c, 11); if (h > .42 || o[c] || terrain(colOf(c), rowOf(c)) !== 'wiese') continue; const k = h < .13 ? 1 : 0; dummy.position.set(wx(c) + hash(c, 12) * .7 - .35, 0, wz(c) + hash(c, 13) * .7 - .35); dummy.rotation.set(0, h * 40, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); if (q[k] < 700) tuftMesh[k].setMatrixAt(q[k]++, dummy.matrix); }
+  for (let c = 0; c < N * N; c++) { const h = hash(c, 11); if (h > .42 || o[c] || terrain(colOf(c), rowOf(c)) !== 'wiese') continue; const k = h < .13 ? 1 : 0; dummy.position.set(wx(c) + hash(c, 12) * .7 - .35, 0, wz(c) + hash(c, 13) * .7 - .35); dummy.rotation.set(0, h * 40, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); if (q[k] < 1200) tuftMesh[k].setMatrixAt(q[k]++, dummy.matrix); }
   tuftMesh.forEach((m, k) => { m.count = q[k]; m.instanceMatrix.needsUpdate = true; });
   shadowDirty = 2; isleSync(); dockUi();
 }
@@ -3751,7 +3764,7 @@ function drawGauges() {
 for (const id of ['foro', 'ero']) $(id).addEventListener('click', () => sheets(null));
 function isleUi() {
   if ($('isl').hidden) return; const key = S.isles.join() + '/' + S.links.join() + ISLES.map(I => I && S.money >= I.cost) + LINKS.map(L => S.money >= L.cost); if (key === isleKey) return; isleKey = key;
-  $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine', 'stahlwerk'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('') + '<h3>Brücken zwischen den Inseln</h3>' + LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.bruecke}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? (() => { const e = linkEnds(S, k).find(e => !e.open); return e ? `<button class="btn alt kauf" data-frei="${e.block}">${e.block ? TYPES[byId(S, e.block).type].name + ' im Weg' : 'Ende offen'}</button>` : '<em>gebaut</em>'; })() : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('');
+  $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine', 'stahlwerk', 'autowerk'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('') + '<h3>Brücken zwischen den Inseln</h3>' + LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.bruecke}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? (() => { const e = linkEnds(S, k).find(e => !e.open); return e ? `<button class="btn alt kauf" data-frei="${e.block}">${e.block ? TYPES[byId(S, e.block).type].name + ' im Weg' : 'Ende offen'}</button>` : '<em>gebaut</em>'; })() : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('');
 }
 $('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } const fr = e.target.closest('[data-frei]'); if (fr) { const b = byId(S, +fr.dataset.frei); if (b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; hint('Versetze dieses Gebäude, dann schließt sich die Brücke von selbst an', false, 5000); } else { sheets(null); hint('Ziehe eine Straße bis an die Auffahrt', false, 4000); } return; } const w = e.target.closest('[data-showlink]'), l = e.target.closest('[data-link]'), at = L => ({ x: (L.box[0] + L.box[1]) / 2, z: 25 }); if (w) { fly = at(LINKS[+w.dataset.showlink]); return; } if (l) { const L = LINKS[+l.dataset.link]; if (buyLink(S, +l.dataset.link)) { ownKey = ''; sync(); persist(); sheets(null); fly = at(L); play('ziel'); const q = linkEnds(S, +l.dataset.link).find(e => !e.open); toast(L.name + ' ist fertig', q ? q.block ? TYPES[byId(S, q.block).type].name + ' steht vor der Auffahrt. Versetze das Gebäude, dann schließt sich die Brücke an' : 'Auf der Insel „' + ISLES[q.isle].name + '“ fehlt noch eine Straße bis zur Auffahrt' : 'Die Straßen beider Inseln sind verbunden', q ? 7000 : 3200); } return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); play('auftrag'); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
 $('iso').addEventListener('click', () => sheets(null));
@@ -3783,7 +3796,7 @@ function fitShadow() {
   sun.target.position.set(x, 0, z); sun.position.set(x - 17, 49, z + 30); Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 130 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = far ? .07 : .03; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); shadowDirty = 1;
 }
 function updateCamera() {
-  look.x = Math.max(-34, Math.min(34, look.x)); look.z = Math.max(-30, Math.min(36, look.z)); look.y = 0;
+  look.x = Math.max(-34, Math.min(S.isles.includes(7) || S.isles.includes(3) ? 66 : 34, look.x)); look.z = Math.max(-30, Math.min(36, look.z)); look.y = 0;
   const a = W / H, th = Math.PI / 4 + rotNow * Math.PI / 2;
   Object.assign(camera, { left: -half * a, right: half * a, top: half, bottom: -half }); camera.updateProjectionMatrix();
   camera.position.set(look.x + Math.sin(th) * 135, 126, look.z + Math.cos(th) * 135); camera.lookAt(look); camera.updateMatrixWorld(); fitShadow();

@@ -54,6 +54,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Strom: Windräder an Land und im flachen Wasser, Solarfelder und Biokraftwerke machen verarbeitende Fabriken bis zu 40 % schneller; ohne Strom läuft alles wie bisher
 - Papier und Druck: Papier aus Stroh, daraus Kartons, Bücher und mit Spielzeug Brettspiele; bis zu 900 Karren statt 600
 - Neuland: an eigenen Ufern Land aufschütten und wieder abtragen, Fahrrinnen bleiben frei
+- Ostland: Kontinent mit 777 Feldern Bauland, Hochbrücke und Bahnhof kommen mit, dunkle Kohlefelsen und helle Salzfelsen
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
