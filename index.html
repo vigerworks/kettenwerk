@@ -334,7 +334,8 @@ const GOALS = [
   { title: 'Verkaufe 40 Sofas', tip: 'Die Polsterei braucht Stoff und Möbel.', n: 40, of: s => s.sold.sofa, reward: 12000, item: 'sofa' },
   { title: 'Kaufe die Kupferinsel', tip: 'Sie liegt hinter der Berginsel und kostet 150.000 Münzen. Gruppe „Insel“, dann „Inseln“.', n: 1, of: s => +s.isles.includes(5), reward: 15000 },
   { title: 'Verkaufe 40 Lampen', tip: 'Kupfermine auf der Kupferinsel, dann Kabelwerk und Lampenwerk. Das Glas kommt aus der Glashütte.', n: 40, of: s => s.sold.lampe, reward: 20000, item: 'lampe' },
-  { title: 'Verkaufe 50 Radios', tip: 'Das Radiowerk braucht Kabel und Bretter.', n: 50, of: s => s.sold.radio, reward: 30000, item: 'radio' }
+  { title: 'Verkaufe 50 Radios', tip: 'Das Radiowerk braucht Kabel und Bretter.', n: 50, of: s => s.sold.radio, reward: 30000, item: 'radio' },
+  { title: 'Lass LKWs 500 Waren fahren', tip: 'Sie fahren nur auf Pflaster und Asphalt und übernehmen weite Wege. Werte das ganze Netz auf.', n: 500, of: s => s.hauled || 0, reward: 10000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; if (TYPES[type].only) return s.isles.includes(TYPES[type].only); if (TYPES[type].isle) return s.isles.length > 0; return !q || s.sold[q[0]] >= q[1]; };
@@ -910,6 +911,8 @@ function findPath(s, A, B, goalCell = -1, only = 0) {   // only: nur in dieses B
 // s.road: Feld -> Belag (1 bis 3). Benachbarte Felder hängen zusammen, jedes Gebäude am Rand ist angeschlossen. Wer wohin fährt, entscheiden die Karren.
 const ROAD_COST = 4, ROAD_X = [0, 6, 15];              // Aufpreis je Feld für Pflaster und Asphalt
 const ROADS = [{ name: 'Feldweg', v: 1.5, n: 1 }, { name: 'Pflasterstraße', v: 2.3, n: 2 }, { name: 'Asphaltstraße', v: 3.1, n: 4 }];   // Tempo und Waren je Karren
+// LKWs auf der Straße: nur auf Pflaster und Asphalt, für weite Wege und schnelle Hersteller. Größer, aber langsamer als Karren
+const TRUCK = { n: [0, 8, 12], slow: 0.7, far: 16, fill: 7 };
 const NETS = new WeakMap(), touch = s => NETS.delete(s);
 // Netz mit Einfahrten und zusammenhängenden Teilen, bis zur nächsten Änderung gemerkt
 function net(s) {
@@ -1382,10 +1385,11 @@ function aimFor(s, n, A, k, belts = [], stuck = true) {
     else if (U.store) { room = storeCap(B) - B.out - due; v = s.buildings.some(b => TYPES[b.type].in && TYPES[b.type].in[k]) ? 3 : -99; }   // puffern nur, was auch jemand verarbeitet
     else { const need = U.in[k]; room = inCap(B, k) + need * Math.ceil(e.t * work(s, B) / U.t) - (B.inb[k] || 0) - due; v = 6 + 12 * room / (inCap(B, k) + need * Math.ceil(e.t * work(s, B) / U.t)) + (want.some(q => leadsTo(U.out, q)) ? 10 : 0); if (belts.length && !stuck && (B.inb[k] || 0) + due >= need * 1.5) continue;
       const got = B.got || (B.got = {}); got[k] = got[k] ?? s.time; dry = (B.inb[k] || 0) + due < need * (1 + e.t * work(s, B) / U.t); if (!due && (B.inb[k] || 0) < need) v += Math.min(14, (s.time - got[k]) / 5); }   // wer lange nichts bekam, kommt nach vorn
-    if (room < 1) continue; v -= e.t * (U.in ? 0.1 : 0.25); const q = { to: B.id, v, room, t: e.t, dry };   // gleichmäßig nach Füllstand, Entfernung zählt nur wenig
+    if (room < 1) continue; v -= e.t * (U.in ? 0.1 : 0.25); const q = { to: B.id, v, room, t: e.t, dry, first: dry && !due };   // gleichmäßig nach Füllstand, Entfernung zählt nur wenig
     if (U.sink) { if (!shop || v > shop.v) shop = q; } else if (U.store) { if (!depot || v > depot.v) { q.half = B.out + due < storeCap(B) / 2; depot = q; } } else if (!work1 || v > work1.v) work1 = q;
   }
   // Fabriken zuerst. Fehlt Ware für den gewählten Auftrag, bekommt er jede zweite Ladung (ist keine Fabrik knapp, alle), die übrigen Aufträge jede dritte
+  if (shop && work1) shop.tight = work1.dry;
   if (shop && work1) { const turn = A.mix || 0; return hot ? (work1.dry && turn % 2 ? work1 : shop) : warm ? (turn % (work1.dry ? 3 : 2) === 2 - (work1.dry ? 0 : 1) ? shop : work1) : work1; }
   // Erst wenn keine Fabrik Platz hat: Lagerhaus bis zur Hälfte füllen, dann verkaufen, dann den Rest einlagern
   return work1 || (shop && (hot || warm) ? shop : depot && depot.half && depot.v > -50 ? depot : shop || depot);
@@ -1394,12 +1398,13 @@ function roadStep(s, dt, hold) {
   const n = net(s); if (!n.gates.size && !s.carts.length) return;
   if (!n.checked) {                                      // Straße oder Gebäude geändert: Karren ohne Weg bringen ihre Ladung zum Verkaufshof
     n.checked = true;
-    s.carts = s.carts.filter(c => { const g = n.gates.get(c.to), ok = g && (c.mode === 'steht' || (g.some(q => q.c === c.way[c.way.length - 1]) && c.way.every((q, i) => s.road[q] && (!i || n.o[q].link >> stepDir(q, c.way[i - 1]) & 1)))); if (!ok && c.n) s.stock[c.k] += c.n; return ok; });
+    s.carts = s.carts.filter(c => { const g = n.gates.get(c.to), ok = g && (c.mode !== 'laedt' || n.gates.has(c.at)) && (c.mode === 'steht' || (g.some(q => q.c === c.way[c.way.length - 1]) && c.way.every((q, i) => s.road[q] && (!i || n.o[q].link >> stepDir(q, c.way[i - 1]) & 1)))); if (!ok && c.n) s.stock[c.k] += c.n; return ok; });
   }
-  n.ways.clear(); n.crowd = {}; n.due = {}; const lane = {}, here = c => c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))], empty = {};
+  n.ways.clear(); n.crowd = {}; n.due = {}; const lane = {}, slow = {}, loads = {}, here = c => c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))], empty = {};
   for (const c of s.carts) {
-    if (c.n) n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.n; else empty[c.to] = (empty[c.to] || 0) + 1;
-    if (c.mode === 'steht') continue; const q = here(c), i = c.way.indexOf(q), k = q * 4 + stepDir(q, i + 1 < c.way.length ? c.way[i + 1] : c.b); c.lane = k; n.crowd[q] = (n.crowd[q] || 0) + 1; lane[k] = (lane[k] || 0) + 1;
+    if (c.mode === 'laedt') { n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.want; loads[c.at] = c; continue; }
+    if (c.n) n.due[c.to + c.k] = (n.due[c.to + c.k] || 0) + c.n; else if (!c.big) empty[c.to] = (empty[c.to] || 0) + 1;
+    if (c.mode === 'steht') continue; const q = here(c), i = c.way.indexOf(q), k = q * 4 + stepDir(q, i + 1 < c.way.length ? c.way[i + 1] : c.b); c.lane = k; c.i = i; if (c.big) (slow[k] || (slow[k] = [])).push(c.d - i); n.crowd[q] = (n.crowd[q] || 0) + 1; lane[k] = (lane[k] || 0) + 1;
   }
   // Was Aufträgen und Ziel noch fehlt, abzüglich dessen, was schon am Hof liegt oder dorthin fährt
   n.gap = {}; n.gap2 = {}; { const sinks = s.buildings.filter(b => TYPES[b.type].sink), have = {}; for (const b of sinks) for (const k in ITEMS) have[k] = (have[k] || 0) + (pile(s, b)[k] || 0) + (n.due[b.id + k] || 0);
@@ -1410,27 +1415,49 @@ function roadStep(s, dt, hold) {
     const k = outOf(b); b.keep = b.keep || 0; if (!k || !n.gates.has(b.id)) { b.keep = 0; continue; }
     const belts = s.routes.filter(r => r.from === b.id), stuck = b.out >= (TYPES[b.type].store ? storeCap(b) * 0.9 : CAP_OUT), wait = belts.length && b.debt > 0 && !stuck;
     b.rest = Math.max(0, (b.rest || 0) - dt); if ((b.look = (b.look || 0) - dt) <= 0) { b.look = 0.4; const a = (b.out > 0 || belts.length) && aimFor(s, n, b, k, belts, stuck || !belts.length); b.aim = a ? a.to : 0; b.keep = belts.length && a && !wait ? 2 : 0; }
-    if (!b.aim || b.out < 1) { b.age = 0; continue; } b.age = (b.age || 0) + dt; if (wait || b.rest > 0) continue;
+    const L = loads[b.id];
+    if (L) {                                             // ein LKW steht hier und lädt, bis er voll ist
+      L.t += dt; b.age = 0; const m = L.k === k ? Math.min(L.want - L.n, Math.floor(b.out - (hold[b.id] || 0))) : 0; if (m > 0) { L.n += m; b.out -= m; }
+      if (L.n >= L.want || L.k !== k || L.t > TRUCK.fill * 1.5) { if (L.n) { L.mode = 'voll'; L.d = 0.4; L.t = 0; L.want = 0; s.hauled = (s.hauled || 0) + L.n; } else { L.mode = 'steht'; L.to = L.at; L.t = 0; } b.look = 0; }
+      continue;
+    }
+    if (!b.aim || b.out < 1) { b.age = 0; b.far = false; continue; } b.age = (b.age || 0) + dt; if (wait || b.rest > 0) continue;
     const free = b.out - (hold[b.id] || 0); if (free < 1) continue;
-    const idle = s.carts.find(c => c.mode === 'steht' && !c.n && c.to === b.id), full = b.out >= CAP_OUT - 1, a = aimFor(s, n, b, k, belts, stuck || !belts.length); if (!a) { b.aim = 0; continue; }
-    const trip = tripTo(s, n, waysFrom(s, n, b.id), a.to), cap = ROADS[trip.lv - 1].n; if (free < cap && b.age < (a.dry ? 1 : 2.5) && !full) continue;   // hungrige Fabrik: nicht auf volle Ladung warten
+    const idle = s.carts.find(c => !c.big && c.mode === 'steht' && !c.n && c.to === b.id), full = b.out >= CAP_OUT - 1, a = aimFor(s, n, b, k, belts, stuck || !belts.length); if (!a) { b.aim = 0; continue; }
+    const trip = tripTo(s, n, waysFrom(s, n, b.id), a.to), D = byId(s, a.to);
+    // Weiter Weg, Pflaster oder besser, genug Nachschub: ein LKW fährt vor. Wer knapp ist, bekommt lieber sofort einen Karren
+    const U = TYPES[b.type], big = belts.length || trip.lv < 2 || trip.way.length < TRUCK.far || a.dry || a.tight ? 0 : Math.min(TRUCK.n[trip.lv - 1], Math.floor(a.room), Math.floor(b.out + (U.store ? 0 : (b.use ?? 1) * work(s, b) / U.t * TRUCK.fill))); b.far = big >= 6;
+    if (b.far) {
+      const c = s.carts.find(c => c.big && c.mode === 'steht' && !c.n && c.to === b.id) || (s.carts.length < CARTS_MAX && { id: s.nextId++, big: true }); if (!c) continue; if (!c.mode) s.carts.push(c); else s.back += big;
+      Object.assign(c, trip, { mode: 'laedt', at: b.id, k, n: 0, want: big, to: a.to, t: 0 }); loads[b.id] = c; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= big; n.gap2[k] -= big; } n.due[a.to + k] = (n.due[a.to + k] || 0) + big; continue;
+    }
+    const cap = ROADS[trip.lv - 1].n; if (free < cap && b.age < (a.dry ? 1 : 2.5) && !full) continue;   // hungrige Fabrik: nicht auf volle Ladung warten
     if (!idle && !full && b.age < 4 && s.carts.some(c => c.mode === 'leer' && c.to === b.id && c.way.length - c.d < 4)) continue;   // gleich kommt ein leerer Karren
     if (!idle && s.carts.length >= CARTS_MAX) continue;
     const m = Math.min(cap + (idle ? 1 : 0), free, Math.ceil(a.room)), c = idle || { id: s.nextId++ }; if (!idle) s.carts.push(c); else { s.back += m; empty[b.id]--; }
-    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); b.out -= m; b.rest = 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % 6; const D = byId(s, a.to); if (TYPES[D.type].sink) { n.gap[k] -= m; n.gap2[k] -= m; } n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
+    Object.assign(c, trip, { mode: 'voll', k, n: m, to: a.to, t: 0 }); b.out -= m; b.rest = 0.36; b.age = 0; b.look = 0; b.mix = ((b.mix || 0) + 1) % 6; if (TYPES[D.type].sink) { n.gap[k] -= m; n.gap2[k] -= m; } n.due[a.to + k] = (n.due[a.to + k] || 0) + m; if (belts.length) b.debt = (b.debt || 0) + m;
   }
   // Überfüllter Hafen: Karren bringen Ware zum Verkaufshof, solange dort Platz ist
   for (const b of s.buildings) {
     if (!b.ship || !n.gates.has(b.id) || !n.gates.has(1) || (b.haul = (b.haul || 0) - dt) > 0 || s.carts.length >= CARTS_MAX) continue; b.haul = 0.5;
     const k = Object.keys(b.stock).filter(k => b.stock[k] > YARD && s.stock[k] + (n.due['1' + k] || 0) < YARD).sort((x, y) => b.stock[y] * ITEMS[y].price - b.stock[x] * ITEMS[x].price)[0]; if (!k) continue;
-    const w = waysFrom(s, n, b.id); if (!gateOf(n, w, 1)) continue; const trip = tripTo(s, n, w, 1), m = Math.min(4, b.stock[k]); b.stock[k] -= m; s.carts.push({ id: s.nextId++, ...trip, mode: 'voll', k, n: m, to: 1, t: 0 });
+    const w = waysFrom(s, n, b.id); if (!gateOf(n, w, 1)) continue; const trip = tripTo(s, n, w, 1), big = trip.lv > 1 && trip.way.length >= TRUCK.far, m = Math.min(big ? TRUCK.n[trip.lv - 1] : 4, b.stock[k]); b.stock[k] -= m; s.carts.push({ id: s.nextId++, ...trip, ...(big ? { big } : {}), mode: 'voll', k, n: m, to: 1, t: 0 });
   }
   // Fahren, Abladen, nächste Ladung suchen
   const gone = new Set();
   for (const c of s.carts) {
     const B = byId(s, c.to);
+    if (c.mode === 'laedt') continue;
     if (c.mode !== 'steht') {
-      const L = c.way.length + 1, busy = lane[c.lane] || 1; c.d += ROADS[s.road[here(c)] - 1].v * (busy > 2 ? Math.max(0.4, 2 / busy) : 1) * dt; if (c.d < L) continue; c.d = L; c.t = 0; if (c.mode === 'leer') { c.mode = 'steht'; continue; } c.mode = 'steht';
+      const L = c.way.length + 1, busy = lane[c.lane] || 1, R = ROADS[s.road[here(c)] - 1].v; let pace = c.big ? TRUCK.slow : 1;
+      // Karren hinter einem LKW: überholen, wenn die Gegenspur frei ist, sonst dahinter bleiben
+      if (!c.big) {
+        const W = c.way, i = c.i, dir = j => stepDir(W[j], j + 1 < W.length ? W[j + 1] : c.b); let gap = 9;
+        for (let j = Math.max(0, i - 1); j <= i + 1 && j < W.length; j++) for (const f of slow[W[j] * 4 + dir(j)] || []) { const g = j - i + f - (c.d - i); if (g > (c.ov ? -0.9 : 0) && g < Math.abs(gap)) gap = g; }
+        if (gap > 1.15) c.ov = 0;
+        else if (!c.ov) { let free = i + 3 < W.length; for (let j = i; free && j <= i + 3; j++) { if (j > i && dir(j) !== dir(i)) free = false; else if (j > 0 && lane[W[j] * 4 + stepDir(W[j], W[j - 1])]) free = false; } if (free) { c.ov = 1; s.passed = (s.passed || 0) + 1; } else pace = TRUCK.slow * (gap < 0.8 ? 0.85 : 1); }
+      }
+      c.d += R * pace * (busy > 2 ? Math.max(0.4, 2 / busy) : 1) * dt; if (c.d < L) continue; c.d = L; c.t = 0; c.ov = 0; if (c.mode === 'leer') { c.mode = 'steht'; continue; } c.mode = 'steht';
     }
     c.t += dt;
     if (c.n) {                                           // abladen, soweit Platz ist
@@ -1438,6 +1465,12 @@ function roadStep(s, dt, hold) {
       if (m > 0) { giveAll(s, B, { k: c.k, n: m }); (B.got || (B.got = {}))[c.k] = s.time; c.n -= m; c.t = 0; }
       if (c.n && c.t > 2) { c.t = 1; const a = aimFor(s, n, B, c.k); if (a) { const { n: m2, k } = c; Object.assign(c, tripTo(s, n, waysFrom(s, n, B.id), a.to), { mode: 'voll', n: m2, k, to: a.to, t: 0 }); } }   // kein Platz: woanders hin
       if (c.n) continue;
+    }
+    if (c.big) {                                          // leerer LKW: lädt hier, sucht in der Nähe die nächste große Ladung oder fährt heim
+      if (B.far && !loads[B.id]) { if (c.t > 9) gone.add(c); continue; }
+      if ((c.w = (c.w || 0) - dt) > 0) continue; c.w = 0.5; const w = waysFrom(s, n, B.id); let best = null;
+      for (const P of s.buildings) { if (P === B || !P.far || loads[P.id] || s.carts.some(q => q.big && !q.n && q !== c && q.to === P.id)) continue; const e = gateOf(n, w, P.id); if (e && e.t < 8 && (!best || e.t < best.t)) best = { t: e.t, P }; }
+      const trip = best && tripTo(s, n, w, best.P.id); if (trip && trip.lv > 1) Object.assign(c, trip, { mode: 'leer', to: best.P.id, t: 0 }); else if (c.t > 4) gone.add(c); continue;
     }
     if (B.aim && B.out > 0) { if (c.t > 9) gone.add(c); continue; }   // lädt gleich hier
     if ((c.w = (c.w || 0) - dt) > 0) continue; c.w = 0.5;
@@ -2339,20 +2372,27 @@ function laySurface() {
 // Karren: beladen hin, leer zurück, jeweils auf der rechten Seite
 const cartGeos = ['#ef5a3c', '#2f95e0', '#9a55d8'].map(cab => { const k = kit(); k.box(.5, .05, .27, '#8a5a30', 0, .09, 0); k.box(.13, .2, .25, cab, .18, .12, 0); k.box(.02, .09, .19, '#bfe9f5', .247, .2, 0); k.box(.15, .03, .27, '#fff3dc', .18, .32, 0); for (const z of [-.13, .13]) { k.box(.34, .05, .02, '#b07a45', -.07, .14, z); for (const x of [-.15, .16]) k.geo(new THREE.CylinderGeometry(.065, .065, .05, 10), '#3a3f45', x, .075, z, Math.PI / 2); } k.box(.02, .05, .27, '#b07a45', -.24, .14, 0); return k.build(); }), cartGeo = cartGeos[0];
 const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 800); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
-const slack = new WeakMap();
+// LKWs: Kabine vorn, lange Ladefläche. Auf Asphalt größer und mit Plane über der Kabine
+const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
+const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
+const slack = new WeakMap(), sway = new WeakMap();
 function drawCarts(dt) {
-  const all = []; for (const c of S.carts) if (c.mode !== 'steht') all.push({ r: c, L: routeLen(c), d: c.d, me: c, k: c.n ? c.k : null, n: c.n || 1, s: 1 });
+  const all = []; for (const c of S.carts) if (c.mode !== 'steht') all.push({ r: c, L: routeLen(c), d: c.mode === 'laedt' ? .4 : c.d, me: c, big: !!c.big, park: c.mode === 'laedt', k: c.n ? c.k : null, n: c.n || 1, s: 1 });
   for (const c of all) { const q = routePoint(c.r, c.s > 0 ? c.d : c.L - c.d); c.x = q[0]; c.z = q[1]; c.tx = q[3] * c.s; c.tz = q[4] * c.s; c.back = 0; }
   // Treffen sich Karren verschiedener Verbindungen, fällt der hintere etwas zurück
-  for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; if (a.r === b.r) continue; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > .6 || Math.abs(dz) > .6 || a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= .56) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, .56 - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, .56 + f + a.back)); }
-  const n = [0, 0, 0];
+  for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.me.ov || b.me.ov) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); }
+  const n = [0, 0, 0], m = [0, 0];
   for (const c of all) {
-    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d), tx = q[3] * c.s, tz = q[4] * c.s, x = q[0] - tz * LANE, z = q[1] + tx * LANE, ry = Math.atan2(-tz, tx);
+    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d), tx = q[3] * c.s, tz = q[4] * c.s, ov = (sway.get(c.me) || 0) + ((c.me.ov ? 1 : 0) - (sway.get(c.me) || 0)) * Math.min(1, dt * 5), side = LANE * (1 - 2.1 * ov), x = q[0] - tz * side, z = q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, ov);   // beim Überholen auf die Gegenspur
+    if (c.big) {
+      const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), y = .04 + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006); dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
+      if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
+    }
     const l = c.r.lv - 1; if (n[l] >= 800) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), y = .04 + (T * 9 + c.d * 7) % 1 * .006; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
     if (c.k && c.n < 2) putItem(c.k, x - tx * .07 * s, y + .14 * s, z - tz * .07 * s, ry, .74 * s);
     else if (c.k) for (let i = 0; i < Math.min(4, c.n); i++) { const a = c.n === 3 && i === 2 ? -.07 : i % 2 ? .02 : -.16; putItem(c.k, x + tx * a * s, y + (.14 + (i >> 1) * .12) * s, z + tz * a * s, ry, .52 * s); }   // bis zu vier Waren, zwei Lagen
   }
-  carts.forEach((c, l) => { c.count = n[l]; c.instanceMatrix.needsUpdate = true; });
+  carts.forEach((c, l) => { c.count = n[l]; c.instanceMatrix.needsUpdate = true; }); trucks.forEach((c, l) => { c.count = m[l]; c.instanceMatrix.needsUpdate = true; });
 }
 const tunLines = new Map(), pieceMat = new THREE.MeshBasicMaterial({ color: '#2fc3ea', transparent: true, opacity: .55, depthWrite: false });
 function showPiece() {                                    // ausgewähltes Straßenstück hervorheben
@@ -2499,8 +2539,8 @@ function statUi(dt) {
     x = `<h3>Einnahmen je Minute</h3>` + (l.length > 1 ? `<div class="cols"><u>${fmt(top)}</u>${l.map((n, i) => `<button data-col="${i}" class="${i === statCol ? 'an' : ''}" aria-label="${fmt(n)} Münzen"><i style="height:${n / top * 84}%"></i></button>`).join('')}</div><div class="ax"><span>vor ${l.length} Minuten</span><b>${statCol < 0 ? '' : (ago === 1 ? 'letzte Minute: ' : 'vor ' + ago + ' Minuten: ') + fmt(l[statCol])}</b><span>jetzt</span></div>` : '<p>Der Verlauf beginnt nach zwei Spielminuten.</p>');
     x += `<h3>Womit du verdienst</h3>` + (parts.length ? parts.map(([k, n]) => `<div class="wk"><img src="${thumbs[k === 'extra' ? 'pokal' : k]}" alt=""><span>${k === 'extra' ? 'Aufträge und Ziele' : ITEMS[k].plural}<small>${fmt(Math.round(n))} Münzen</small></span><div class="bar"><i style="width:${n / big * 100}%"></i></div><em>${Math.round(n / all * 100)} %</em></div>`).join('') : '<p>Noch nichts verkauft.</p>') + '<p>Gezählt wird ab diesem Update.</p>';
   } else {
-    const n = Object.keys(S.road).length, c = S.carts.filter(c => c.mode === 'voll').length, e = S.carts.filter(c => c.mode === 'leer').length, v = S.routes.length ? S.routes.map(r => [r, beltLoad(S, r).load]).sort((a, b) => b[1] - a[1]) : [];
-    x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf dem Weg zur nächsten Ladung</td><td>${e}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-karte="1">Verkehrskarte zeigen</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
+    const n = Object.keys(S.road).length, c = S.carts.filter(c => !c.big && c.mode === 'voll').length, tr = S.carts.filter(c => c.big && c.mode !== 'steht'), e = S.carts.filter(c => !c.big && c.mode === 'leer').length, v = S.routes.length ? S.routes.map(r => [r, beltLoad(S, r).load]).sort((a, b) => b[1] - a[1]) : [];
+    x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf dem Weg zur nächsten Ladung</td><td>${e}</td></tr><tr><td>LKWs unterwegs</td><td>${tr.length}</td></tr><tr><td>Mit LKWs gefahrene Waren</td><td>${fmt(S.hauled || 0)}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-karte="1">Verkehrskarte zeigen</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
     if (v.length) x += '<h3>Vollste Bänder</h3>' + v.slice(0, 6).map(([r, u]) => { const A = byId(S, r.from), B = byId(S, r.to); return `<button class="wk" data-band="${r.id}"><img src="${thumbs[outOf(A) || 'brett']}" alt=""><span>${TYPES[A.type].name}<small>nach ${TYPES[B.type].name}</small></span><div class="bar"><i style="width:${u * 100}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('');
   }
   if (x === statKey) return; const old = statKey; statKey = x; const y = $('stb').scrollTop; $('stb').innerHTML = x; if (old) $('stb').scrollTop = y;
@@ -2520,7 +2560,7 @@ const heat = {}; let heatT = 0;
 const heatMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(.8, .8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .8, depthWrite: false }), 1500); heatMesh.count = 0; heatMesh.visible = false; heatMesh.frustumCulled = false; heatMesh.renderOrder = 2; heatMesh.setColorAt(0, new THREE.Color('#fff')); scene.add(heatMesh);
 const HEAT = ['#58b947', '#f5b72e', '#d6452f'].map(c => new THREE.Color(c)), heatC = new THREE.Color();
 function drawHeat(dt) {
-  if ((heatT += dt) > .5) { const n = {}; for (const c of S.carts) if (c.mode !== 'steht') { const q = c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))]; n[q] = (n[q] || 0) + 1; } for (const c in S.road) heat[c] = (heat[c] || 0) + ((n[c] || 0) - (heat[c] || 0)) * .08; heatT = 0; }
+  if ((heatT += dt) > .5) { const n = {}; for (const c of S.carts) if (c.mode !== 'steht' && c.mode !== 'laedt') { const q = c.way[Math.max(0, Math.min(c.way.length - 1, Math.round(c.d) - 1))]; n[q] = (n[q] || 0) + 1; } for (const c in S.road) heat[c] = (heat[c] || 0) + ((n[c] || 0) - (heat[c] || 0)) * .08; heatT = 0; }
   heatMesh.visible = heatOn; if (!heatOn) return; let i = 0;
   for (const c in S.road) { if (i >= 1500) break; const v = Math.min(2, (heat[c] || 0) / 1.1); heatC.copy(HEAT[Math.min(1, Math.floor(v))]).lerp(HEAT[Math.min(1, Math.floor(v)) + 1], v - Math.min(1, Math.floor(v))); dummy.position.set(wx(+c), .055, wz(+c)); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); heatMesh.setMatrixAt(i, dummy.matrix); heatMesh.setColorAt(i++, heatC); }
   heatMesh.count = i; heatMesh.instanceMatrix.needsUpdate = true; heatMesh.instanceColor.needsUpdate = true;
@@ -2861,11 +2901,11 @@ function infoUi() {
     if (sel.ship) { const l = shipsOf(sel); f += '<div class="fleet">' + l.map((v, i) => `<div class="car"><img src="${thumbs.schiff}" alt=""><span>${l.length > 1 ? 'Frachtschiff ' + (i + 1) : 'Frachtschiff'}<small>${shipCap(S, sel)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : v.phase === 'warten' ? 'wartet am Kai' : 'unterwegs'}</em></div>`).join('') + '</div>' + ((sel.lv || 1) < 3 ? '<span class="chip pad">Ab Stufe 3 fährt ein zweites Schiff</span>' : ''); }
     if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${loadCap(S, F.cap)} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
       + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
-    if (net(S).gates.has(sel.id)) { const c = S.carts.filter(c => c.n && c.a !== undefined && c.mode === 'voll'), n = c.filter(c => c.to === sel.id).length; f += `<span class="chip pad">An der Straße${n ? ', ' + n + (n === 1 ? ' Karren kommt' : ' Karren kommen') : ''}</span>`; }
+    if (net(S).gates.has(sel.id)) { const c = S.carts.filter(c => c.n && c.a !== undefined && c.mode === 'voll'), n = c.filter(c => c.to === sel.id).length; f += `<span class="chip pad">An der Straße${n ? ', ' + n + (n === 1 ? ' Fahrzeug kommt' : ' Fahrzeuge kommen') : ''}</span>`; }
     rm = T.fixed ? '' : 'Abreißen';
   } else if (selR.piece) {
-    const on = new Set(selR.piece), lv = Math.min(...selR.piece.map(c => S.road[c] || 1)), R = ROADS[lv - 1], n = S.carts.filter(c => c.mode !== 'steht' && c.way.some(q => on.has(q))).length; t = R.name; im = 'strasse'; rm = 'Stück abreißen';
-    x = 'Karren suchen sich Ziel und Weg selbst: dorthin, wo Ware fehlt, und auf der schnellsten Strecke.'; f = `<span class="chip pad">${selR.piece.length} ${selR.piece.length === 1 ? 'Feld' : 'Felder'}</span><span class="chip pad">${R.n} je Karren</span><span class="chip pad">${n} Karren fahren hier</span><span class="chip pad">${fmt(S.back)} Waren als Rückfracht</span>`;
+    const on = new Set(selR.piece), lv = Math.min(...selR.piece.map(c => S.road[c] || 1)), R = ROADS[lv - 1], n = S.carts.filter(c => (c.mode === 'voll' || c.mode === 'leer') && c.way.some(q => on.has(q))).length; t = R.name; im = 'strasse'; rm = 'Stück abreißen';
+    x = 'Karren suchen sich Ziel und Weg selbst: dorthin, wo Ware fehlt, und auf der schnellsten Strecke. ' + (lv > 1 ? 'Weite Wege übernehmen LKWs.' : 'Ab Pflaster fahren hier auch LKWs.'); f = `<span class="chip pad">${selR.piece.length} ${selR.piece.length === 1 ? 'Feld' : 'Felder'}</span><span class="chip pad">${R.n} je Karren${lv > 1 ? ', ' + TRUCK.n[lv - 1] + ' je LKW' : ''}</span><span class="chip pad">${n} ${n === 1 ? 'Fahrzeug' : 'Fahrzeuge'} hier</span><span class="chip pad">${fmt(S.back)} Waren als Rückfracht</span>`;
   } else { const A = byId(S, selR.from), B = byId(S, selR.to); t = 'Förderband' + (beltLv(selR) > 1 ? ', Stufe ' + beltLv(selR) : ''); im = outOf(A) || 'brett'; x = TYPES[A.type].name + ' ➜ ' + TYPES[B.type].name + '.';
     const q = beltLoad(S, selR), n = feeders(S, selR).length; p = q.load; f = `<span>Auslastung ${Math.round(q.load * 100)} %</span>` + (n ? `<span class="chip pad">${n} Zubringer</span>` : '') + `<span class="chip pad">bis ${Math.round(BELTS[beltLv(selR) - 1].cap * 60 / 10) * 10} pro Minute</span>`;
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
