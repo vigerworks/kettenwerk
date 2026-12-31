@@ -1230,6 +1230,19 @@ function findStub(s, A, c = -1) {
   if (mine1) while (p.way.length && n.part[p.way[0]] === mine1) p.a = p.way.shift();
   p.tun = p.way.length + 1; p.fresh = p.way.filter(q => !s.road[q]).length; return p;
 }
+// Eingekesselt: ein Nachbargebäude oder das Gebäude selbst ein Stück versetzen, bis eine Straße hinpasst
+function freeWay(s, id) {
+  const A = byId(s, id); if (!A || !findStub(s, A).err) return { err: 'Hier ist schon Platz' }; const T = TYPES[A.type], gap = b => Math.max(b.x - A.x - T.w, A.x - b.x - TYPES[b.type].w, b.y - A.y - T.h, A.y - b.y - TYPES[b.type].h);
+  const near = s.buildings.filter(b => b !== A && !TYPES[b.type].fixed && gap(b) <= 3).sort((a, b) => gap(a) - gap(b)).slice(0, 5), was = b => net(s).gates.has(b.id);
+  for (const [b, far] of [...near.map(b => [b, 4]), [A, 9]]) {
+    const o = occupancy(s), B = TYPES[b.type], l = []; for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) { if (!dx && !dy) continue; let ok = true; for (let j = 0; j < B.h && ok; j++) for (let i = 0; i < B.w && ok; i++) { const x = b.x + dx + i, y = b.y + dy + j, q = inGrid(x, y) && o[idx(x, y)]; if (terrain(x, y) !== 'wiese' || (q && (q.road || (q.b && q.b !== b.id)))) ok = false; } if (ok) l.push([dx, dy]); }
+    for (const [dx, dy] of l.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).slice(0, 40)) {
+      const m = tryMove(s, b.id, b.x + dx, b.y + dy); if (!m.s) continue; const c = m.s; if (!net(c).gates.has(id) && !layStub(c, byId(c, id))) continue; if (was(b) && !net(c).gates.has(b.id) && !layStub(c, byId(c, b.id))) continue;
+      if (near.some(q => was(q) && !net(c).gates.has(q.id))) continue; return { s: c, cost: s.money - c.money, routes: m.routes, lost: m.lost, moved: b.id };
+    }
+  }
+  return { err: 'Auch mit Verrücken findet sich hier kein Weg. Versetze das Gebäude an einen freieren Platz' };
+}
 function layStub(s, A, c = -1) { const p = findStub(s, A, c), cost = p.err ? 0 : pathCost(p); if (p.err || cost > s.money) return null; s.money -= cost; layCells(s, p.way); joinAt(s, A); return p; }
 // Enden an einem Gebäude mehrere getrennte Straßen, verbindet ein kurzes Stück außen herum sie kostenlos
 function joinAt(s, b) {
@@ -1671,7 +1684,7 @@ function railStep(s, dt) {
 // Eingangslager einer Fabrik: wächst mit der Stufe, damit schnelle Maschinen zwischen zwei Karren nicht leerlaufen
 const inCap = (B, k) => TYPES[B.type].in[k] * (2 + (B.lv || 1));
 const pile = (s, B) => TYPES[B.type].store ? goodsOf(B) : B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
-const CARTS_MAX = 400, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
+const CARTS_MAX = 600, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
 // Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
 function waysFrom(s, n, id) {
   let w = n.ways.get(id); if (w && s.time - w.at < 0.8 && s.time >= w.at) return w; w = { time: {}, prev: {}, a: {}, at: s.time - (id * 7 % 10) * 0.04 }; const heap = [];   // Wege gelten kurz weiter, der Verkehr ändert sich nur langsam
@@ -1859,7 +1872,7 @@ function step(s, dt) {
     if (T.drone) { droneStep(s, b, dt); continue; } if (T.rail) continue;
     if (T.plant) {
       b.p += dt * work(s, b) / T.t;
-      if (b.p >= 1) { const c = plantSpot(s, b); b.p = c < 0 ? 1 : 0; if (c >= 0) { plant(s, c); s.ev.push({ e: 'pflanzt', id: b.id, c }); } }
+      if (b.p >= 1 && s.time >= (b.look || 0)) { const c = plantSpot(s, b); b.look = c < 0 ? s.time + 1.5 : 0; b.p = c < 0 ? 1 : 0; if (c >= 0) { plant(s, c); s.ev.push({ e: 'pflanzt', id: b.id, c }); } }
       continue;
     }
     if (T.store && !net(s).gates.has(b.id)) pickStore(s, b, dt, null);
@@ -3450,7 +3463,7 @@ function openPlan(title, text, verb, make, done, more) {
   closeInfo(); sheets('opt'); opt = { r, make, done }; for (const q of r.lost) { const g = belts.get(q); if (g) g.visible = false; } showBelts(r.routes); shadowDirty = 2;
   $('oh').textContent = title; $('op').textContent = text(r); $('ook').innerHTML = verb + (r.cost < 0 ? ' +' + coin(-r.cost) : ' ' + coin(r.cost));
 }
-$('ibu').addEventListener('click', () => { if (sel && sel.id) { toRoad(sel.id); return; } if (selR && selR.piece) { widenRoads(busyRoad(S, selR.piece)); return; } if (!selR) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
+$('ibu').addEventListener('click', () => { if (sel && sel.id) { const w = stubFor(sel), id = sel.id; if (w && w.err) { openPlan('Platz für die Straße schaffen', r => (r.moved === id ? 'Das Gebäude' : 'Nebenan steht im Weg: ' + TYPES[byId(S, r.moved).type].name) + ' rückt ein Stück, dann passt die Straße.', 'Umbauen', () => freeWay(S, id), TYPES[sel.type].name + ' ist angeschlossen'); return; } toRoad(id); return; } if (selR && selR.piece) { widenRoads(busyRoad(S, selR.piece)); return; } if (!selR) return; const id = selR.id; openPlan('Zur Straße machen', r => (r.freed > 0 ? r.freed + ' Felder werden frei. ' : '') + 'Vorhandene Straßen werden mitbenutzt.', 'Bauen', () => bury(S, id), 'Straße fertig'); });
 const toRoads = (all, title, done) => { sheets(null); openPlan(title, r => (r.count === 1 ? 'Ein Band wird Straße' : r.count + ' Bänder werden ein Straßennetz') + (r.freed > 0 ? ', ' + r.freed + ' Felder werden frei.' : r.freed < 0 ? '. Das braucht ' + -r.freed + ' Felder mehr als jetzt.' : '.') + (r.kept ? (r.kept === 1 ? ' Ein direktes Band bleibt.' : ' ' + r.kept + ' direkte Bänder bleiben.') : ''), 'Bauen', () => bury(S, all), done, all === -1 ? () => toRoads(-2, title, done) : null); };
 $('mtu').addEventListener('click', () => toRoads(0, 'Umwege zu Straßen', 'Die Straßen sind fertig'));
 $('mta').addEventListener('click', () => toRoads(-1, 'Bänder auf Straßen umstellen', 'Der Warenfluss ist jetzt frei'));
@@ -3542,7 +3555,7 @@ function upUi() {                                       // Knöpfe zum Aufwerten
     $('ibu').hidden = $('ibu').disabled = false; $('ibu').textContent = 'Zur Straße machen'; $('ibu').dataset.x = ''; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
   }
-  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; $('ibu').hidden = !wc; $('ibu').disabled = S.money < wc; if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau'); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
+  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; const eng = !!w && !!w.err && !net(S).gates.has(sel.id) && !S.routes.some(r => r.from === sel.id); $('ibu').hidden = !wc && !eng; $('ibu').disabled = S.money < wc; if (eng && $('ibu').dataset.x !== 'eng') { $('ibu').dataset.x = 'eng'; $('ibu').textContent = 'Platz für eine Straße schaffen'; } if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau'); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
 }
 $('ispl').addEventListener('click', () => { if (!selR) return; const r = S.routes.find(q => q.id === selR.id); r.spill = !r.spill; selR = r; sync(); persist(); infoKey = ''; infoUi(); });
 $('isp').addEventListener('click', () => { if (selR && selR.piece) widenRoads(busyRoad(S)); else { if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; if (sel) startSpill(sel.id); } });
@@ -3687,7 +3700,7 @@ function beltMove(x, y) {
     if (pathCost(p) > S.money) { hint('Zu wenig Münzen: ' + coin(pathCost(p)), true); return; }
     drag.p = [f, t, 0, -1, !!p.tun]; hint((p.tun ? 'Kein Platz für ein Band, Loslassen baut Straße ' : p.into ? 'Loslassen, Bänder laufen zusammen ' : 'Loslassen zum Bauen ') + coin(pathCost(p)));
   } else if (road >= 0) {                                // Finger liegt auf einer Straße: Gebäude dort anschließen
-    const p = findStub(S, A, road), cost = p.err ? 0 : pathCost(p); setGhost(p.err ? null : p, cost <= S.money); if (p.err) { hint(p.err, true); return; }
+    const p = findStub(S, A, road), cost = p.err ? 0 : pathCost(p); setGhost(p.err ? null : p, cost <= S.money); if (p.err) { hint(p.err + (p.err.includes('kein Weg') ? '. Tippe das Gebäude an, dort lässt sich Platz schaffen' : ''), true); return; }
     if (cost > S.money) { hint('Zu wenig Münzen: ' + coin(cost), true); return; } drag.r = [A.id, road]; hint('Loslassen, an die Straße anschließen ' + coin(cost));
   } else { const p = c >= 0 && terrain(colOf(c), rowOf(c)) === 'wiese' ? findPath(S, A, null, c) : null; setGhost(p, false); hint(Object.keys(S.road).length ? 'Ziehe auf eine Straße, ein leuchtendes Gebäude oder ein Band' : 'Ziehe zu einem leuchtenden Gebäude oder Band'); }
 }
