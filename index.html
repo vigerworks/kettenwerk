@@ -959,8 +959,27 @@ function net(s) {
   for (const q in s.road) { if (part[q]) continue; k++; const open = [+q]; part[q] = k; while (open.length) { const c = open.pop(); for (let d = 0; d < 4; d++) if (o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]); if (!part[e]) { part[e] = k; open.push(e); } } } }
   // Hauptstraße: zwei Felder nebeneinander, jedes für eine Fahrtrichtung (0 bis 3, Gegenspur links davon), 4 = Kreuzung. Nur gültig, solange die Gegenspur da ist
   const wide = {}, raw = s.wide || {}; for (const c in raw) { if (s.road[c] !== 4) continue; const d = raw[c]; if (d === 4) { wide[c] = 4; continue; } const e = idx(colOf(c) + DIRS[(d + 3) % 4][0], rowOf(c) + DIRS[(d + 3) % 4][1]); if (s.road[e] === 4 && (raw[e] === (d + 2) % 4 || raw[e] === 4)) wide[c] = d; }
-  NETS.set(s, n = { o, gates: o.gates, part, ok: {}, ways: new Map(), wide }); return n;
+  NETS.set(s, n = { o, gates: o.gates, part, ok: {}, ways: new Map(), wide, bend: findBends(o, wide) }); return n;
 }
+// Kurven der Hauptstraße: vier Felder im Quadrat, verbunden nur an zwei benachbarten Seiten. Ergebnis je Feld: innere Ecke (x, z) und Richtung ins Quadrat
+function findBends(o, wide) {
+  const r = {}; for (const q in wide) {
+    const c = +q, x = colOf(c), y = rowOf(c); if (!inGrid(x + 1, y + 1)) continue; const B = [c, c + 1, c + N, c + N + 1]; if (B.some(b => wide[b] === undefined || r[b])) continue;
+    const out = d => (d === 0 ? [B[1], B[3]] : d === 1 ? [B[2], B[3]] : d === 2 ? [B[0], B[2]] : [B[0], B[1]]).filter(b => o[b].link >> d & 1).map(b => wide[idx(colOf(b) + DIRS[d][0], rowOf(b) + DIRS[d][1])] !== undefined ? 1 : -9).reduce((a, b) => a + b, 0), S = [0, 1, 2, 3].map(out);
+    if (!((S[0] === 2 && S[2] === 0) || (S[2] === 2 && S[0] === 0)) || !((S[1] === 2 && S[3] === 0) || (S[3] === 2 && S[1] === 0))) continue;
+    const e = S[0] === 2, f = S[1] === 2, k = { x: x - M0 + (e ? 2 : 0), z: y - M0 + (f ? 2 : 0), sx: e ? -1 : 1, sz: f ? -1 : 1, first: c }; for (const b of B) r[b] = k;
+  }
+  return r;
+}
+// Fehlende Außenecken: drei Felder eines Quadrats sind Hauptstraße, das vierte ist frei
+function openCorners(s, wide, free) {
+  const r = []; for (const q in wide) { const c = +q; for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = colOf(c), y = rowOf(c); if (!inGrid(x + i, y + j)) continue; const a = idx(x + i, y), b = idx(x, y + j), d = idx(x + i, y + j); if (wide[a] === undefined || wide[b] === undefined || wide[d] !== undefined || r.includes(d) || !free(d)) continue; if ((inGrid(x + 2 * i, y) && wide[idx(x + 2 * i, y)] !== undefined) || (inGrid(x, y + 2 * j) && wide[idx(x, y + 2 * j)] !== undefined)) continue;   // geht es dort weiter, ist es die Innenseite
+      const h = v => v % 2 === 0 && v < 4, v = v => v % 2 === 1; if (wide[c] === 4 || h(wide[a]) !== h(wide[b]) || v(wide[a]) !== v(wide[b])) r.push(d); } }
+  return r;
+}
+const roomFor = (s, o) => p => p >= 0 && (s.road[p] ? !o[p].routes : drivable(s, colOf(p), rowOf(p)) && (!o[p] || o[p].tree));
+// Beim Laden: Ecken, die der ersten Fassung fehlten, kostenlos ergänzen
+function mendCorners(s) { for (let i = 0; i < 3; i++) { const n = net(s), l = openCorners(s, n.wide, roomFor(s, n.o)); if (!l.length) return; for (const c of l) s.road[c] = 4; s.wide = { ...s.wide, ...Object.fromEntries(l.map(c => [c, 4])) }; layCells(s, l); } }
 // Straßen verbreitern: für jedes gerade Stück ab least Feldern die Seite suchen, auf der am meisten Platz ist
 function planWide(s, cells, least = 4) {
   const n = net(s), set = new Set(cells.filter(c => s.road[c] && !n.o[c].routes)), wide = {}, fresh = [], at = (c, d) => { const x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return inGrid(x, y) ? idx(x, y) : -1; };
@@ -976,6 +995,7 @@ function planWide(s, cells, least = 4) {
       for (let i = best.i0; i < best.i0 + best.m; i++) { put(run[i], d); const p = at(run[i], best.sd); put(p, (d + 2) % 4); done.add(p); }
     }
   }
+  if (Object.keys(wide).length) for (const c of openCorners(s, { ...n.wide, ...wide }, free)) put(c, 4);   // Außenecken der Kurven
   const all = Object.keys(wide).map(Number); return { wide, fresh, all, len: Math.round(all.length / 2), cost: all.reduce((m, c) => m + (s.road[c] ? ROAD_X[3] - ROAD_X[s.road[c] - 1] : ROAD_COST + ROAD_X[3]), 0) };
 }
 function applyWide(s, p) {
@@ -2500,7 +2520,12 @@ function roadGeo(list) {                                  // list: [x, z, Richtu
   const pos = [], nor = [], col = [], C = new THREE.Color();
   const tri = (y, c, ...p) => { C.set(c); let [a, b, d] = p; if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0) [b, d] = [d, b]; for (const q of [a, b, d]) { pos.push(q[0], y + rise(q[0], q[1]), q[1]); nor.push(0, 1, 0); col.push(C.r, C.g, C.b); } };
   const quad = (y, c, a, b, d, e) => { tri(y, c, a, b, d); tri(y, c, a, d, e); };
-  for (const [x, z, mask, id, lv = 1, fill = 0, lane] of list) {
+  for (const [x, z, mask, id, lv = 1, fill = 0, lane, bow] of list) {
+    if (bow) {                                           // Kurve der Hauptstraße: ein Viertelkreis über vier Felder, gezeichnet beim ersten Feld
+      if (!bow[4]) continue; const [bx, bz, sx, sz] = bow, P = (r, a) => [bx + sx * Math.cos(a) * r, bz + sz * Math.sin(a) * r], arc = (y, c, r0, r1, a0 = 0, a1 = 1, m = 14) => { for (let i = 0; i < m; i++) { const u = (a0 + (a1 - a0) * i / m) * Math.PI / 2, v = (a0 + (a1 - a0) * (i + 1) / m) * Math.PI / 2; quad(y, c, P(r0, u), P(r1, u), P(r1, v), P(r0, v)); } };
+      arc(.024, '#e6e0d2', 0, 2); arc(.036, '#4b535c', .08, 1.92); arc(.043, '#ffd24a', .94, .975); arc(.043, '#ffd24a', 1.025, 1.06); for (let i = 0; i < 2; i++) arc(.043, '#f4f1e6', .485, .515, i / 2 + .1, i / 2 + .38, 3); for (let i = 0; i < 5; i++) arc(.043, '#f4f1e6', 1.485, 1.515, i / 5 + .05, i / 5 + .15, 2);
+      continue;
+    }
     if (lane !== undefined) {                            // Hauptstraße: ein Feld ist eine Fahrbahn mit zwei Spuren, links liegt die Gegenrichtung
       const m = [0, 1, 2, 3].map(d => mask >> d & 1 ? .5 : .42), box = (y, c, a, b, e, f) => quad(y, c, [x + a, z + b], [x + e, z + b], [x + e, z + f], [x + a, z + f]); box(.024, '#e6e0d2', -.5, -.5, .5, .5); box(.036, '#4b535c', -m[2], -m[3], m[0], m[1]);
       if (lane < 4) { const D = DIRS[lane], R = DIRS[(lane + 1) % 4], line = (c, u0, u1, v0, v1) => { const P = (u, v) => [x + D[0] * u + R[0] * v, z + D[1] * u + R[1] * v]; quad(.043, c, P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)); }; line('#ffd24a', -.5, .5, -.475, -.44); for (const u of [-.42, .08]) line('#f4f1e6', u, u + .3, .0, .035); }
@@ -2530,7 +2555,7 @@ let roadMesh = null, roadKey = '';
 // Ecken, an denen vier Felder einen Platz bilden, werden mit Belag gefüllt
 const plaza = (o, c) => [0, 1, 2, 3].reduce((n, d) => { const e = (d + 1) % 4, q = o[c], x = colOf(c) + DIRS[d][0], y = rowOf(c) + DIRS[d][1]; return q.link >> d & 1 && q.link >> e & 1 && o[idx(x, y)].link >> e & 1 && o[idx(colOf(c) + DIRS[e][0], rowOf(c) + DIRS[e][1])].link >> d & 1 ? n | 1 << d : n; }, 0);
 function laySurface() {
-  const o = occupancy(S), wideNow = net(S).wide, list = []; for (let c = 0; c < N * N; c++) if (o[c] && o[c].road) list.push([wx(c), wz(c), o[c].road & 15, c, S.road[c], plaza(o, c), wideNow[c]]);
+  const o = occupancy(S), wideNow = net(S).wide, bendNow = net(S).bend, list = []; for (let c = 0; c < N * N; c++) if (o[c] && o[c].road) list.push([wx(c), wz(c), o[c].road & 15, c, S.road[c], plaza(o, c), wideNow[c], bendNow[c] && [bendNow[c].x, bendNow[c].z, bendNow[c].sx, bendNow[c].sz, +(bendNow[c].first === c)]]);
   const key = list.map(q => q.slice(2).join(':')).join(); if (key === roadKey) return; roadKey = key;
   if (roadMesh) { scene.remove(roadMesh); roadMesh.geometry.dispose(); roadMesh = null; } if (!list.length) return;
   roadMesh = new THREE.Mesh(roadGeo(list), roadMat); roadMesh.receiveShadow = true; scene.add(roadMesh);
@@ -2542,6 +2567,11 @@ const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 80
 const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
 const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
 const slack = new WeakMap(), sway = new WeakMap();
+// In einer Kurve der Hauptstraße laufen die Spuren als Kreisbögen um die innere Ecke
+function onBend(x, z, side = null, c = -1) {
+  const cx = Math.floor(x + M0), cz = Math.floor(z + M0), b = net(S).bend[inGrid(cx, cz) ? idx(cx, cz) : -1]; if (!b) return null; const u = (x - b.x) * b.sx, v = (z - b.z) * b.sz, l = Math.hypot(u, v) || 1;
+  const r = side === null ? Math.max(u, v) : Math.max(u, v) < 1 ? .5 - side : 1.5 + side; return [b.x + b.sx * u / l * r, b.z + b.sz * v / l * r, -b.sx * v / l, b.sz * u / l];   // Ort und Tangente
+}
 // Abstand zur Feldmitte: rechts fahren, zum Überholen auf die Gegenspur, auf der Hauptstraße auf die linke Spur der eigenen Fahrbahn
 function laneOf(c, W) { const me = c.me, w = me.way && W[me.way[Math.max(0, Math.min(me.way.length - 1, Math.round(c.d) - 1))]]; if (w === undefined || w === null) return LANE * (me.ov ? -1.1 : 1); return !c.big && (me.ov || me.id % 2) ? -.2 : .24; }
 function drawCarts(dt) {
@@ -2553,7 +2583,7 @@ function drawCarts(dt) {
   for (let i = 1; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j]; const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); }
   const n = [0, 0, 0], m = [0, 0], WD = net(S).wide;
   for (const c of all) {
-    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d), tx = q[3] * c.s, tz = q[4] * c.s, aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), x = q[0] - tz * side, z = q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
+    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d); let tx = q[3] * c.s, tz = q[4] * c.s; const aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), bow = onBend(q[0], q[1], side); if (bow) { const f = bow[2] * tx + bow[3] * tz < 0 ? -1 : 1, l = Math.hypot(bow[2], bow[3]) || 1; tx = bow[2] * f / l; tz = bow[3] * f / l; } const x = bow ? bow[0] : q[0] - tz * side, z = bow ? bow[1] : q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
     if (c.big) {
       const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), up = rise(x, z), y = .04 + up + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006), rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
       if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + Math.tan(rz) * a + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
@@ -2606,7 +2636,7 @@ const railMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.
 // ================= Zustand und Abgleich =================
 const KEY = 'kettenwerk-v2';
 let S = null;
-try { S = load(localStorage.getItem(KEY) || ''); if (S) { fixOrders(S); for (const b of S.buildings) joinAt(S, b); } } catch { /* ohne Speicher spielbar */ }
+try { S = load(localStorage.getItem(KEY) || ''); if (S) { fixOrders(S); for (const b of S.buildings) joinAt(S, b); mendCorners(S); } } catch { /* ohne Speicher spielbar */ }
 if (!S) S = newState();
 let resetting = false;
 function persist() { if (resetting) return; try { localStorage.setItem(KEY, save(S)); } catch { /* egal */ } }
@@ -2750,7 +2780,7 @@ const flowOf = () => !$('flu').hidden ? { k: flowK } : !$('info').hidden && sel 
 const flowTags = [];
 function flowGeo(v) {
   const pos = [], tint = [], way = [], idxs = [], strip = (P, c, w, o, y) => {   // P: [x, z, Querrichtung x, z, Strecke, Höhe]
-    const b = pos.length / 3; P.forEach(p => { for (const e of [-1, 1]) { pos.push(p[0] + p[2] * (o + e * w / 2), y + (p[5] || 0) + rise(p[0], p[1]), p[1] + p[3] * (o + e * w / 2)); tint.push(c.r, c.g, c.b); way.push(p[4], e); } }); for (let i = 0; i + 1 < P.length; i++) idxs.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2); };
+    const b = pos.length / 3; P.forEach(p => { for (const e of [-1, 1]) { const X = p[0] + p[2] * (o + e * w / 2), Z = p[1] + p[3] * (o + e * w / 2), B = p[5] ? null : onBend(X, Z); pos.push(B ? B[0] : X, y + (p[5] || 0) + rise(p[0], p[1]), B ? B[1] : Z); tint.push(c.r, c.g, c.b); way.push(p[4], e); } }); for (let i = 0; i + 1 < P.length; i++) idxs.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2); };
   const wide = m => .1 + .26 * Math.min(1, Math.sqrt(m / 240));
   for (const [key, e] of v.cells) {
     const c = key >> 4, A = DIRS[key >> 2 & 3], B = DIRS[key & 3], x = wx(c), z = wz(c), turn = A !== B, n = turn ? 6 : 1, P = [], sum = e[0] + e[1] + e[2], W = wide(sum); if (A[0] === -B[0] && A[1] === -B[1]) continue;
