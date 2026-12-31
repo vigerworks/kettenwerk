@@ -345,6 +345,9 @@ const TYPES = {
   bahnhof:   { name: 'Bahnhof',         w: 2, h: 2, cost: 12000, in: {}, rail: true, max: 8, many: 'Bahnhöfe', need: ['stahl', 60], text: 'Alle Bahnhöfe verbinden sich von selbst zu einem Hochbahnnetz. Waren steigen unterwegs um.' },
   hafen:     { name: 'Hafen',           w: 2, h: 2, cost: 1500, in: {}, sink: true, shore: true, max: 3, many: 'Häfen', need: ['stahl', 30], text: 'Das Frachtschiff bringt große Ladungen in die Stadt und erzielt 10 % mehr.' },
   markt:     { name: 'Verkaufshof',     w: 3, h: 3, cost: 0,   in: {}, sink: true, fixed: true, text: 'Nimmt alle Waren an. Deine Fahrzeuge bringen sie in die Stadt.' },
+  windrad:   { name: 'Windrad',         w: 1, h: 1, cost: 6000, in: {}, lab: true, watt: 3, need: ['kabel', 50], text: 'Macht Strom ohne Rohstoffe. Am Strand und im flachen Wasser weht mehr Wind.' },
+  solar:     { name: 'Solarfeld',       w: 2, h: 2, cost: 18000, in: {}, lab: true, watt: 9, need: ['kabel', 100], text: 'Macht Strom ohne Rohstoffe und braucht keine Straße.' },
+  biowerk:   { name: 'Biokraftwerk',    w: 2, h: 2, cost: 40000, in: { weizen: 2 }, burn: true, watt: 24, t: 5, need: ['radio', 50], text: 'Verbrennt Weizen und macht daraus viel Strom.' },
   labor:     { name: 'Labor', w: 2, h: 2, cost: 250000, in: {}, lab: true, max: 1, many: 'Labore', need: ['radio', 100], text: 'Forscht mit deinen Waren an Neuem. Sie werden von selbst am Verkaufshof, in den Häfen und Lagerhäusern abgeholt.' },
   leuchtturm:{ name: 'Leuchtturm',      w: 3, h: 3, cost: 200000, in: {}, lab: true, max: 1, many: 'Leuchttürme', need: ['lampe', 50], items: { brett: 800, glas: 300, stahl: 400, lampe: 100 }, gain: 'Alle Schiffe fahren ein Drittel schneller', text: 'Großprojekt: weist deinen Schiffen den Weg.' },
   riesenrad: { name: 'Riesenrad',       w: 3, h: 3, cost: 400000, in: {}, lab: true, max: 1, many: 'Riesenräder', need: ['kabel', 50], items: { stahl: 1200, kabel: 200, moebel: 600, lampe: 150 }, gain: 'Kunden zahlen für neue Aufträge 20 % mehr', text: 'Großprojekt: lockt Gäste auf deine Insel.' },
@@ -426,7 +429,9 @@ const GOALS = [
   { title: 'Verkaufe 50 Fertighäuser', tip: 'Gruppe „Bau“: Betonwerk und Fertighauswerk. Fenster und Stahl hast du schon.', n: 50, of: s => s.sold.haus, reward: 150000, item: 'haus' },
   { title: 'Verkaufe 200 Computer', tip: 'Gruppe „Hightech“: Chipfabrik und Computerwerk.', n: 200, of: s => s.sold.computer, reward: 200000, item: 'computer' },
   { title: 'Verkaufe 200 Handys', tip: 'Sie brauchen Chips, Glas und Aluminium. Bauxit gibt es auf der Industrieinsel.', n: 200, of: s => s.sold.handy, reward: 250000, item: 'handy' },
-  { title: 'Verkaufe 20 Flugzeuge', tip: 'Das Flugzeugwerk öffnet sich nach 20 verkauften Autos.', n: 20, of: s => s.sold.flugzeug, reward: 1000000, item: 'flugzeug' }
+  { title: 'Verkaufe 20 Flugzeuge', tip: 'Das Flugzeugwerk öffnet sich nach 20 verkauften Autos.', n: 20, of: s => s.sold.flugzeug, reward: 1000000, item: 'flugzeug' },
+  { title: 'Decke 25 % des Strombedarfs', tip: 'Windräder, Solarfelder und Biokraftwerke stehen in der Gruppe „Strom“.', n: 25, of: s => Math.floor(gridOf(s).part * 100), reward: 300000 },
+  { title: 'Decke den ganzen Strombedarf', tip: 'Alle Fabriken arbeiten dann 40 % schneller. Ausbauen spart Platz.', n: 100, of: s => Math.floor(gridOf(s).part * 100), reward: 1500000 }
 ];
 const goalAt = s => GOALS[s.goal] || null;               // danach geht es mit Kundenaufträgen endlos weiter
 const isOpen = (s, type) => { const q = TYPES[type].need; if (TYPES[type].after) return s.buildings.some(b => b.type === TYPES[type].after && b.done); if (TYPES[type].only) return s.isles.includes(TYPES[type].only); if (TYPES[type].isle) return s.isles.length > 0; return !q || s.sold[q[0]] >= q[1]; };
@@ -590,7 +595,16 @@ function research(s, k) {
   s.money -= TECH_COST[l]; s.tech[k] = l + 1; return true;
 }
 const treeWood = s => TREE_WOOD + 3 * tech(s, 'axt'), loadCap = (s, n) => Math.round(n * (1 + 0.2 * tech(s, 'ladung')));
-const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft')) * (isleOf(b.x, b.y) === 6 && TYPES[b.type].out ? 1.1 : 1) * (1 + 0.1 * know(s, 'robot')) * (built(s, 'rakete') ? 1.1 : 1);
+const work = (s, b) => power(b) * (1 + 0.08 * tech(s, 'kraft')) * (isleOf(b.x, b.y) === 6 && TYPES[b.type].out ? 1.1 : 1) * (1 + 0.1 * know(s, 'robot')) * (built(s, 'rakete') ? 1.1 : 1) * (isPlant(b) ? 1 + gridOf(s).boost : 1);
+// Strom: Windräder, Solarfelder und Biokraftwerke versorgen alle Fabriken, die Waren verarbeiten, gemeinsam. Je größer der gedeckte Anteil, desto schneller
+// arbeiten sie, bis 40 %. Ohne Strom läuft alles wie bisher
+const isPlant = b => { const T = TYPES[b.type]; return !!T.out && Object.keys(T.in).length > 0; }, GRID = new WeakMap(), WATT_MAX = 0.4, SEA_WIND = 5;
+const wattOf = b => { const T = TYPES[b.type]; return T.watt ? (T.watt === 3 && terrain(b.x, b.y) === 'wasser' ? SEA_WIND : T.watt) * power(b) : 0; };
+function gridOf(s) {
+  let g = GRID.get(s); if (g && g.n === s.buildings.length && s.time >= g.t && s.time - g.t < 1) return g; let made = 0, need = 0;
+  for (const b of s.buildings) { const T = TYPES[b.type]; if (T.watt) made += wattOf(b) * (T.burn ? Math.min(1, b.use || 0) : 1); else if (isPlant(b)) need += power(b); }
+  const part = need ? Math.min(1, made / need) : 0; GRID.set(s, g = { t: s.time, n: s.buildings.length, made, need, part, boost: WATT_MAX * part }); return g;
+}
 
 // ---- Statistik: Mengen der letzten zwei Minuten in Abschnitten zu zehn Sekunden, Einnahmen je Minute für die letzte halbe Stunde ----
 const STAT_T = 10, STAT_N = 12, MINS_N = 30, statSlot = () => ({ made: {}, used: {}, sold: {}, inc: {} });
@@ -668,6 +682,7 @@ const ACHIEVE = [
   { id: 'strom', name: 'Unter Strom', text: 'Verkaufe 150 Lampen oder Radios', n: 150, of: s => s.sold.lampe + s.sold.radio, icon: 'lampe' },
   { id: 'oel', name: 'Schwarzes Gold', text: 'Verkaufe 300 Reifen, Spielzeug oder Fernseher', n: 300, of: s => s.sold.reifen + s.sold.spielzeug + s.sold.fernseher, icon: 'oel' },
   { id: 'auto', name: 'Volle Fahrt', text: 'Verkaufe 250 Autos', n: 250, of: s => s.sold.auto, icon: 'auto' },
+  { id: 'wind', name: 'Frischer Wind', text: 'Stelle 10 Windräder auf', n: 10, of: s => count(s, 'windrad'), icon: 'windrad' },
   { id: 'wissen', name: 'Schlauer Kopf', text: 'Erforsche 9 Stufen', n: 9, of: s => sumOf(s.tech), icon: 'muehle' }
 ];
 const ACH_REWARD = 250;
@@ -675,7 +690,7 @@ const LEVELS = [1, 1.5, 2.1, 2.8, 3.6, 4.5, 5.5, 6.6, 7.8, 9.2, 10.8, 12.5, 14.3
 const UP_RANK = [0, 0, 0, 0, 8, 12, 16, 20, 25, 27, 29, 32, 35, 38], UP_TOP = [40000, 70000, 120000, 200000, 320000];   // ab Stufe 11 kommt ein fester Betrag dazu           // nötiges Ansehen für die nächste Stufe
 const upRank = (s, b) => { const r = UP_RANK[(b.lv || 1) - 1] || 0; return rank(s).lvl < r ? r : 0; };   // 0: frei
 const power = b => LEVELS[(b.lv || 1) - 1];
-function upCost(b) { const T = TYPES[b.type], l = b.lv || 1; return (T.out || T.plant || T.store || T.drone || T.shore || T.rail) && l < LEVELS.length ? Math.round((UP_TOP[l - 10] || 0) / 10 + (T.cost > 40000 ? 40000 + (T.cost - 40000) * 0.35 : T.cost) * (T.shore ? UP_PORT : UP)[l - 1] / 10) * 10 : 0; }
+function upCost(b) { const T = TYPES[b.type], l = b.lv || 1; return (T.out || T.watt || T.plant || T.store || T.drone || T.shore || T.rail) && l < LEVELS.length ? Math.round((UP_TOP[l - 10] || 0) / 10 + (T.cost > 40000 ? 40000 + (T.cost - 40000) * 0.35 : T.cost) * (T.shore ? UP_PORT : UP)[l - 1] / 10) * 10 : 0; }
 function improve(s, id) {
   const b = byId(s, id), c = b && upCost(b);
   if (!c || s.money < c || upRank(s, b)) return false;
@@ -925,7 +940,7 @@ function plantSpot(s, b) {
   }
   return -1;
 }
-function price(s, type) { const T = TYPES[type]; return T.deco ? T.cost : Math.round(T.cost * Math.pow(1.15, count(s, type)) / 5) * 5; }
+function price(s, type) { const T = TYPES[type]; return T.deco ? T.cost : Math.round(T.cost * Math.pow(T.watt ? 1.05 : 1.15, count(s, type)) / 5) * 5; }
 // Hafen: Richtung zum Wasser und Länge des Stegs bis ins tiefe Wasser
 function pier(x, y) {
   let best = null;
@@ -988,7 +1003,7 @@ function rigSpot(s, x, y, self = 0) {
     for (let q = 3; q <= 9; q += 0.5) {
       const p = rigAt(x, y, [d, q]); if (best && q >= best[1]) break; if (q > 3 && sea(...rigAt(x, y, [d, q - 1.2])) < 0) break;   // die Leitung quert kein Land
       if (sea(...p) < 1.6 || LINKS.some(L => p[0] > L.box[0] - 1.6 && p[0] < L.box[1] + 1.6 && p[1] > L.box[2] - 1.6 && p[1] < L.box[3] + 1.6)) continue;
-      if (rail.some(c => Math.max(Math.abs(c[0] - p[0]), Math.abs(c[1] - p[1])) < 1.8) || rigs.some(b => Math.hypot(...rigAt(b.x, b.y, b.rig).map((v, i) => v - p[i])) < 3.4) || ports.some(b => inLane(p, b))) continue;
+      if (rail.some(c => Math.max(Math.abs(c[0] - p[0]), Math.abs(c[1] - p[1])) < 1.8) || rigs.some(b => Math.hypot(...rigAt(b.x, b.y, b.rig).map((v, i) => v - p[i])) < 3.4) || ports.some(b => inLane(p, b)) || s.buildings.some(b => atSea(b) && Math.hypot(...midOf(b).map((v, i) => v - p[i])) < 2.2)) continue;
       best = [d, q]; break;
     }
   }
@@ -996,6 +1011,16 @@ function rigSpot(s, x, y, self = 0) {
 }
 const sailTime = b => Math.round(Math.max(30, Math.min(75, shipRoute(b).len * 2 / 2.7 + 5)));
 function nearRock(x, y, T) { for (let j = -1; j <= T.h; j++) for (let i = -1; i <= T.w; i++) if (terrain(x + i, y + j) === 'fels') return true; return false; }
+// Windrad im Meer: nah am Ufer, mit Abstand zu Fahrrinnen, Brücken, Gleisen, Bohrinseln und anderen Windrädern
+const midOf = b => [b.x - M0 + 0.5, b.y - M0 + 0.5], atSea = b => b.type === 'windrad' && terrain(b.x, b.y) === 'wasser';
+function seaSpot(s, x, y) {
+  if (!inGrid(x, y)) return 'Zu weit draußen'; const p = midOf({ x, y }), d = sea(...p); if (d > 3.6) return 'Zu weit draußen';
+  if (LINKS.some(L => p[0] > L.box[0] - 1 && p[0] < L.box[1] + 1 && p[1] > L.box[2] - 1 && p[1] < L.box[3] + 1) || (p[0] > 1 && p[0] < 5 && p[1] < -9)) return 'Zu nah an der Brücke';
+  for (const c of railCells(s)) if (Math.max(Math.abs(colOf(c) - x), Math.abs(rowOf(c) - y)) < 2) return 'Zu nah an der Hochbahn';
+  if (s.buildings.some(b => b.rig && Math.hypot(...rigAt(b.x, b.y, b.rig).map((v, i) => v - p[i])) < 2.2)) return 'Zu nah an einer Bohrinsel';
+  if (s.buildings.some(b => atSea(b) && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 2)) return 'Zu nah am nächsten Windrad';
+  if (s.buildings.some(b => b.ship && inLane(p, b))) return 'Hier fahren die Schiffe'; return null;
+}
 const nearSea = (x, y, T) => { for (let j = -1; j <= T.h; j++) for (let i = -1; i <= T.w; i++) if (['wasser', 'bruecke'].includes(terrain(x + i, y + j))) return true; return false; };
 function canPlace(s, type, x, y, lv = 1) {   // null = geht, sonst Grund
   const T = TYPES[type], o = occupancy(s);
@@ -1004,7 +1029,8 @@ function canPlace(s, type, x, y, lv = 1) {   // null = geht, sonst Grund
     if (c && (c.b || c.road)) return c.b ? 'Hier steht ein Gebäude' : 'Hier ist schon eine Straße'; if (c && c.routes && (c.routes.length > 1 || c.routes[0].in !== c.routes[0].out)) return 'Hier biegt ein Band ab';
     return s.money < ROAD_COST ? 'Zu wenig Münzen' : null;
   }
-  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) {
+  const wet = type === 'windrad' && terrain(x, y) === 'wasser'; if (wet) { const no = o[idx(x, y)] ? 'Hier ist schon etwas' : seaSpot(s, x, y); if (no) return no; }
+  else for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) {
     const g = terrain(x + i, y + j);
     if (g !== 'wiese') return g === 'wasser' || g === 'bruecke' ? 'Hier ist Wasser' : g === 'fels' ? 'Hier sind Felsen' : 'Hier ist die Straße';
     if (!mine(s, x + i, y + j)) return 'Diese Insel gehört dir noch nicht';
@@ -1018,6 +1044,7 @@ function canPlace(s, type, x, y, lv = 1) {   // null = geht, sonst Grund
   if (T.shore && s.buildings.some(b => b.type === type && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 5)) return 'Zu nah am nächsten Hafen';
   if (T.shore && !pier(x, y)) return 'Muss am Ufer stehen';
   if (T.shore && s.buildings.some(b => b.rig && inLane(rigAt(b.x, b.y, b.rig), { x, y }))) return 'Hier fahren die Schiffe gegen eine Bohrinsel';
+  if (T.shore && s.buildings.some(b => atSea(b) && inLane(midOf(b), { x, y }))) return 'Hier fahren die Schiffe gegen ein Windrad';
   if (T.rig && !rigSpot(s, x, y)) return 'Muss am Ufer mit freiem Wasser davor stehen';
   if (T.coast && !nearSea(x, y, T)) return 'Muss direkt am Strand stehen';
   if (T.rock && !nearRock(x, y, T)) return 'Muss direkt an den Felsen stehen';
@@ -1830,7 +1857,7 @@ function railLift(s) {
 function findRail(s, A, B) {
   const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}; for (const l of s.rails || []) l.way.forEach((c, i) => { const a = stepDir(i ? l.way[i - 1] : l.a, c), b = stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); cross[c] = cross[c] === undefined && a === b ? a % 2 : -1; });
   const ports = s.buildings.filter(b => TYPES[b.type].shore), rigs = s.buildings.filter(b => b.rig).map(b => rigAt(b.x, b.y, b.rig)), memo = {};
-  const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.high ? 40 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; if (rigs.some(p => Math.max(Math.abs(p[0] + M0 - 0.5 - x), Math.abs(p[1] + M0 - 0.5 - y)) < 1.8)) w = 1e9; return memo[c] = w; };
+  const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.high ? 40 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && q && q.b) w = 1e9; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; if (rigs.some(p => Math.max(Math.abs(p[0] + M0 - 0.5 - x), Math.abs(p[1] + M0 - 0.5 - y)) < 1.8)) w = 1e9; return memo[c] = w; };
   const push = (t, n) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, n]; };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
   const add = (n, w, p) => { if (w < (best[n] ?? 1e8)) { best[n] = w; prev[n] = p; push(w, n); return true; } return false; };
@@ -2081,6 +2108,10 @@ function step(s, dt) {
       if (b.p >= 1 && s.time >= (b.look || 0)) { const c = plantSpot(s, b); b.look = c < 0 ? s.time + 1.5 : 0; b.p = c < 0 ? 1 : 0; if (c >= 0) { plant(s, c); s.ev.push({ e: 'pflanzt', id: b.id, c }); } }
       continue;
     }
+    if (T.burn) {                                         // Kraftwerk: verbraucht Ware und liefert so lange Strom
+      useStep(b, b.busy ? 1 : 0, dt); if (b.busy) { b.p += dt * work(s, b) / T.t; if (b.p >= 1) { b.busy = false; b.p = 0; } }
+      if (!b.busy && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) { for (const k in T.in) { b.inb[k] -= T.in[k]; note(s, 'used', k, T.in[k]); } b.busy = true; } continue;
+    }
     if (T.store && !net(s).gates.has(b.id)) pickStore(s, b, dt, null);
     const out = outOf(b);
     if (!out) continue;
@@ -2194,6 +2225,7 @@ function status(s, b) {
   if (T.drone) return 'ok';
   if (T.rail) return lineOf(s, b) && !net(s).gates.has(b.id) ? 'ohneband' : 'ok';
   if (T.store) return storeSum(b) > 0 && !s.routes.some(r => r.from === b.id) && !net(s).gates.has(b.id) && !flown(s, b) ? 'ohneband' : 'ok';
+  if (T.burn) return !net(s).gates.has(b.id) ? 'ohneband' : !b.busy && Object.keys(T.in).some(k => (b.inb[k] || 0) < T.in[k]) ? 'wartet:weizen' : 'ok';
   if (!T.out) return 'ok';
   const hasOut = s.routes.some(r => r.from === b.id);
   if (!hasOut && !flown(s, b) && !onRoad(s, b)) return 'ohneband';
@@ -2835,6 +2867,25 @@ const MODELS = {
     k.cyl(.03, .03, .7, '#8d969e', 1.2, 1.2, -.2, 6); k.geo(new THREE.ConeGeometry(.09, .32, 12), '#e8743a', 1.34, 1.85, -.2, 0, 0, -Math.PI / 2); for (const x of [-1.25, 1.25]) { k.box(.2, .3, .2, '#e8a52c', x, .05, .45); k.box(.07, .45, .07, '#59656f', x, .35, .45); } g.add(k.mesh()); const a = new THREE.Mesh(itemGeo.flugzeug, solid); a.scale.setScalar(2.7); a.castShadow = true; g.add(a); const w = worker('#2f95e0', '#ffc629'), v = worker('#e8743a', '#ffc629'); w.position.set(-.9, .05, 1.2); v.position.set(.95, .05, 1.15); g.add(w, v); const sp = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3a0' })); g.add(sp);
     g.userData = { anim(t, on, p) { a.position.set(0, .06, .72); a.rotation.y = -Math.PI / 2; const s = on ? .35 + .65 * Math.min(1, p * 1.3) : 1; a.scale.set(2.7 * s, 2.7, 2.7); sp.visible = on && Math.sin(t * 21) > .3; sp.position.set(Math.sin(t * 1.3) * .5, .5, .75); w.position.y = .05 + (on ? Math.abs(Math.sin(t * 7)) * .03 : 0); v.rotation.y = -1 + Math.sin(t) * .5; } }; return g;
   },
+  windrad(b) {
+    const g = new THREE.Group(), k = kit(), wet = b && terrain(b.x, b.y) === 'wasser', y0 = wet ? -.35 : .03, H = 1.75 + .05 * ((b && b.lv) || 1);
+    if (wet) { k.cyl(.13, .15, .75, '#ffc629', 0, y0, 0, 14); k.cyl(.24, .24, .05, '#59656f', 0, .36, 0, 16); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.box(.02, .12, .02, '#ffc629', Math.cos(a) * .22, .41, Math.sin(a) * .22); } } else { k.cyl(.3, .34, .07, '#cfc7b6', 0, 0, 0, 16); k.box(.16, .2, .14, '#59656f', .26, .05, .2); }
+    k.cyl(.045, .095, H, '#f6f9fa', 0, wet ? .36 : .07, 0, 14); const Y = H + (wet ? .36 : .07); k.box(.17, .16, .34, '#f6f9fa', 0, Y - .06, -.04); k.box(.172, .04, .3, '#d6452f', 0, Y - .02, -.05); g.add(k.mesh());
+    const w = kit(); w.ball(.075, '#f6f9fa', 0, 0, .02); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + .4, c = Math.cos(a), s = Math.sin(a); w.geo(new THREE.BoxGeometry(.72, .085, .02), '#ffffff', c * .4, s * .4, .02, .25, 0, a); w.geo(new THREE.BoxGeometry(.13, .088, .022), '#d6452f', c * .7, s * .7, .02, .25, 0, a); }
+    const wh = w.mesh(false); wh.position.set(0, Y + .02, .17); g.add(wh); g.rotation.y = .5; g.userData = { anim(t) { wh.rotation.z = -t * (wet ? 2.3 : 1.6); } }; return g;
+  },
+  solar() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .04, 1.9, '#86c25a', 0, 0, 0); for (const z of [-.6, 0, .6]) { for (const x of [-.6, .6]) k.box(.05, .3, .05, '#8d969e', x, .04, z); k.geo(new THREE.BoxGeometry(1.7, .035, .5), '#e8eef1', 0, .37, z, .6); for (let i = 0; i < 6; i++) k.geo(new THREE.BoxGeometry(.25, .02, .44), i % 2 ? '#1f4f93' : '#245aa6', -.7 + i * .28, .39, z + .01, .6); }
+    k.box(.2, .26, .16, '#ffc629', .8, .04, .86); g.add(k.mesh()); return g;
+  },
+  biowerk(b) {
+    const g = new THREE.Group(), k = kit(), up = .12 * tierOf((b && b.lv) || 1); k.box(1.9, .05, 1.9, '#b3ab9a', 0, 0, 0);
+    k.geo(new THREE.CylinderGeometry(.27, .42, 1.1 + up, 22, 1), '#eef1ef', -.45, .6 + up / 2, -.42); k.cyl(.285, .285, .06, '#58b947', -.45, 1.12 + up, -.42, 22); k.box(.85, .75, .8, '#c9583f', .42, .05, -.38); k.box(.92, .08, .87, '#fff3dc', .42, .8, -.38); for (const x of [.2, .62]) k.win(x, .38, .025, 0, .2, .24);
+    k.cyl(.06, .08, 1.3 + up, '#8d969e', .72, .8, -.6, 12); k.cyl(.085, .085, .09, '#d6452f', .72, 1.92 + up, -.6, 12); for (const x of [-.62, -.22]) { k.cyl(.17, .17, .5, '#dfe7ea', x, .05, .5, 16); k.geo(new THREE.ConeGeometry(.19, .16, 16), '#e8a52c', x, .63, .5); } k.geo(new THREE.BoxGeometry(.75, .06, .16), '#59656f', .2, .42, .35, 0, 0, .5);
+    for (const [x, z] of [[.5, .62], [.72, .5], [.6, .8]]) k.ball(.1, '#f0c04a', x, .1, z, .7); g.add(k.mesh());
+    const st = [0, 1, 2, 3].map(() => { const o = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true })); g.add(o); return o; });
+    g.userData = { anim(t, on, p, b) { const go = b ? (b.use || 0) > .05 : true; st.forEach((o, i) => { const u = (t * .22 + i / 4) % 1; o.visible = go; o.position.set(-.45 + Math.sin(i * 2 + t * .4) * .08 * u, 1.2 + up + u * 1.1, -.42 - u * .2); o.scale.setScalar(.8 + u * 1.1); o.material.opacity = .75 * (1 - u); }); } }; return g;
+  },
   labor() {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#c9d2d8', 0, 0, 0);
     k.box(1.6, .7, 1.2, '#f3f7f9', -.05, .05, -.28); k.box(1.64, .1, 1.24, '#3f7f8f', -.05, .05, -.28); k.box(1.5, .3, .02, '#7fd6ea', -.05, .3, .33); for (let i = 0; i < 5; i++) k.box(.03, .3, .03, '#f3f7f9', -.65 + i * .3, .3, .335); k.box(1.66, .08, 1.26, '#3f7f8f', -.05, .75, -.28);
@@ -3423,7 +3474,7 @@ function sync() {
   touch(S);
   const live = new Set(S.buildings.map(b => b.id));
   for (const [id, v] of views) if (!live.has(id)) { scene.remove(v.g); views.delete(id); if (v.bub) v.bub.remove(); }
-  for (const b of S.buildings) { const v = views.get(b.id); if (v && (v.lv !== (b.lv || 1) || ((b.ship || b.rig) && v.at !== b.x + ',' + b.y + ',' + (b.rig || '')))) { scene.remove(v.g); if (v.bub) v.bub.remove(); views.delete(b.id); } }
+  for (const b of S.buildings) { const v = views.get(b.id); if (v && (v.lv !== (b.lv || 1) || ((b.ship || b.rig || b.type === 'windrad') && v.at !== b.x + ',' + b.y + ',' + (b.rig || '')))) { scene.remove(v.g); if (v.bub) v.bub.remove(); views.delete(b.id); } }
   for (const b of S.buildings) if (!views.has(b.id)) { const g = MODELS[b.type](b); if ((b.lv || 1) > 2) growUp(b, g); const mast = (b.lv || 1) > 1 ? levelMast(b.lv) : null; if (mast) g.add(mast); const [x, z] = center(b); g.position.set(x, 0, z); scene.add(g); views.set(b.id, { g, bub: null, st: '', lv: b.lv || 1, mast, at: b.x + ',' + b.y + ',' + (b.rig || '') }); }
   for (const b of S.buildings) { const [x, z] = center(b), g = views.get(b.id).g; g.position.set(x, 0, z); g.visible = true; }
   laySurface(); laySync();
@@ -3712,6 +3763,7 @@ const GROUPS = [
   ['Auto', ['motorenwerk', 'karosserie', 'autowerk']],
   ['Bau', ['zementwerk', 'fertighaus']],
   ['Hightech', ['chipfabrik', 'computerwerk', 'bauxitmine', 'aluhuette', 'handywerk', 'flugzeugwerk']],
+  ['Strom', ['windrad', 'solar', 'biowerk', '#strom']],
   ['Zukunft', ['labor', '#fors', '#stadt', 'leuchtturm', 'riesenrad', 'flughafen', 'rakete']],
   ['Transport', ['#fluss', '#fleet', 'strasse', '#haupt', '#bruecken', 'bahnhof', 'drohne', 'lager', 'hafen']],
   ['Garten', ['baum', 'beet']],
@@ -3720,13 +3772,13 @@ const GROUPS = [
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 function dockUi() {
-  const info = { '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#bruecken': ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'labor', sumOf(S.tech) + sumOf(S.know) + ' von ' + (18 + sumOf(Object.fromEntries(Object.keys(LAB).map(k => [k, LAB[k].need.length]))))], '#stadt': ['Stadt', 'stadt', CITY[cityAt(S).lvl].name], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
+  const info = { '#strom': ['Stromnetz', 'solar', Math.floor(gridOf(S).part * 100) + ' %'], '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#bruecken': ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'labor', sumOf(S.tech) + sumOf(S.know) + ' von ' + (18 + sumOf(Object.fromEntries(Object.keys(LAB).map(k => [k, LAB[k].need.length]))))], '#stadt': ['Stadt', 'stadt', CITY[cityAt(S).lvl].name], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
   const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
   const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; const tp = $('tabs').scrollLeft; $('tabs').innerHTML = tabs; $('tabs').scrollLeft = tp; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); $('tabs').children[group].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.stadt) { stopPlace(); sel = selR = null; cityKey = ''; sheets('sta'); cityUi(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.bruecken) { openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.strom) { hint(gridText(), false, 4200); return; } if (c.dataset.stadt) { stopPlace(); sel = selR = null; cityKey = ''; sheets('sta'); cityUi(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.bruecken) { openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -3817,7 +3869,7 @@ function paintAt(x, y, say) {
 }
 function moveGhost(x, y) {
   const T = TYPES[placing.type]; placing.x = Math.max(LO, Math.min(HI - T.w, x)); placing.y = Math.max(LO, Math.min(HI - T.h, y)); if (placing.move) { const o = S.buildings.find(q => q.id !== placing.move && Math.abs(q.x - placing.x) < 2 && Math.abs(q.y - placing.y) < 2 && TYPES[q.type].w === T.w && TYPES[q.type].h === T.h && !TYPES[q.type].fixed); if (o) { placing.x = o.x; placing.y = o.y; } }   // rastet auf einem gleich großen Gebäude ein: tauschen
-  const cx = placing.x + T.w / 2 - M0, cz = placing.y + T.h / 2 - M0; if (T.shore || T.rig) { if (T.rig) placing.rig = rigSpot(S, placing.x, placing.y, placing.move || 0); scene.remove(ghost); ghost = MODELS[placing.type](placing); ghost.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(ghost); }
+  const cx = placing.x + T.w / 2 - M0, cz = placing.y + T.h / 2 - M0; if (T.shore || T.rig || placing.type === 'windrad') { if (T.rig) placing.rig = rigSpot(S, placing.x, placing.y, placing.move || 0); scene.remove(ghost); ghost = MODELS[placing.type](placing); ghost.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(ghost); }
   ghost.position.set(cx, .12, cz); pad.position.set(cx, .035, cz); pad.scale.set(T.w, 1, T.h); forestRing.position.set(cx, .05, cz); forestRing.scale.setScalar(ringSize(placing)); if (placing.move) planMove();
   if (placing.type === 'baum') setRings(foresters().map(b => [b, false]));
   if (T.plant) { const q = served(S, placing); setRings(foresters().map(b => [b, q.includes(b)])); }
@@ -3945,6 +3997,7 @@ function upBelt(all) {
 }
 $('ifd').addEventListener('click', () => { if (selR) upBelt(true); });
 let storeUi = null; const now1 = () => performance.now() / 1000;
+const gridText = () => { const g = gridOf(S); return 'Stromnetz: ' + fmt(Math.round(g.made)) + ' von ' + fmt(Math.round(g.need)) + ' MW. Fabriken, die Waren verarbeiten, sind ' + fmt(Math.round(g.boost * 1000) / 10) + ' % schneller.'; };
 let lineUi = null;                                       // Zeilen der Strecken, nur einmal je Sekunde neu, damit die Knöpfe antippbar bleiben
 function infoUi() {
   if ($('info').hidden) return; let t, x, f = '', p = -1, rm = '', im;
@@ -3957,7 +4010,10 @@ function infoUi() {
       const g = goodsOf(sel), c = storeCap(sel), sum = Math.round(storeSum(sel)); p = sum / c; x = sum || net(S).gates.has(sel.id) ? 'Kunden holen Auftragsware direkt hier ab. Den Vorrat bekommt eine Fabrik, wenn ihr etwas fehlt.' : 'Schließe es an eine Straße an, dann füllt es sich von selbst.';
       if (!storeUi || storeUi.id !== sel.id || now1() - storeUi.t > 1) { const l = Object.keys(ITEMS).filter(k => g[k] >= 1 || (sel.min && sel.min[k]) || (reserveOf(S, sel, k) && canMake(S, k))).sort((a, b) => (g[b] || 0) - (g[a] || 0)); storeUi = { id: sel.id, t: now1(), f: `<span class="chip pad">${sum} von ${c} Plätzen belegt</span><div class="fleet">` + l.map(k => `<div class="car lag"><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}<small>${Math.round(g[k] || 0)} da</small></span><button class="stp" data-min="${k}" data-dir="-1" aria-label="Weniger Vorrat">−</button><em>${reserveOf(S, sel, k)}<small>Vorrat</small></em><button class="stp" data-min="${k}" data-dir="1" aria-label="Mehr Vorrat">+</button></div>`).join('') + '</div>' }; } f = storeUi.f;
     }
-    if (T.lab) {
+    if (T.watt) {
+      const w = wattOf(sel) * (T.burn ? Math.min(1, sel.use || 0) : 1), z = status(S, sel); x = (T.burn ? z === 'ohneband' ? 'Schließe es an eine Straße an, dann kommt der Weizen von selbst. ' : z !== 'ok' ? 'Wartet auf Weizen. ' : '' : sel.type === 'windrad' && terrain(sel.x, sel.y) === 'wasser' ? 'Hier draußen weht viel Wind. ' : '') + gridText();
+      f = (T.burn ? Object.keys(T.in).map(k => pic(k, sel.inb[k] || 0)).join('') : '') + `<span class="chip pad">Liefert ${fmt(Math.round(w))} MW</span><span class="chip pad">${Math.floor(gridOf(S).part * 100)} % gedeckt</span>`; p = T.burn ? sel.busy ? sel.p : 0 : gridOf(S).part;
+    } else if (T.lab) {
       if (sel.type === 'labor') { x = S.lab ? 'Erforscht: ' + LAB[S.lab.k].name + '. Die Waren kommen von selbst.' : 'Wähle ein Thema, dann sammelt das Labor die Waren dafür.'; p = S.lab ? jobPart(S.lab) : -1; f = (S.lab ? Object.keys(S.lab.items).map(k => part(S.lab, k)).join('') : '') + '<button class="btn alt" data-openlab="1" style="flex-basis:100%">Themen ansehen</button>'; }
       else if (sel.done) x = 'Vollendet. ' + T.gain + '.'; else { const o = { items: T.items, have: sel.have }; p = jobPart(o); x = 'Im Bau, zu ' + Math.floor(p * 100) + ' % versorgt. Die Waren kommen von selbst vom Hof. Danach: ' + T.gain + '.'; f = Object.keys(T.items).map(k => part(o, k)).join(''); }
     }
