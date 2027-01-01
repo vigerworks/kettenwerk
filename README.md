@@ -106,6 +106,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Wartende Karren stehen hintereinander, Drohnen fliegen über hohe Gebäude hinweg.
 - Konzernzentrale, Berater, Fachgebiete, Werft, Zugverlängerung und Hochbrücken sind günstiger, Erfolge bringen zwei Minuten Verdienst.
 - Schiffe drehen den Bug dahin, wohin sie fahren.
+- Handbuch: sieben Kapitel, Suche, elf neue Themen.
+- Lange Texte brechen um, Warenfelder haben eine feste Höhe.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
