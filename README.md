@@ -74,6 +74,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Vorschläge mit passendem Bauplatz, alle Förderbänder auf einmal ausbauen, Bahnchefin legt Strecken an und baut ungenutzte ab.
 - Weichen: Neue Bahnstrecken zweigen von vorhandenen Gleisen ab und bezahlen nur die neuen Felder, Züge halten auf gemeinsamen Gleisen Abstand.
 - Gebäude finden: alle Gebäude nach Kategorie, mit Sprung auf die Karte.
+- Produktion: jede Fabrik auf Vorrang, Normal, Nachrang oder Aus, alles in einer Liste. Koordinator Paul verteilt knappe Waren nach Ziel und Vorgaben.
+- Am Notebook öffnen sich Fenster rechts neben der Karte. Das Spiel meldet, wenn eine neue Version bereitsteht.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

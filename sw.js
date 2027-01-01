@@ -1,5 +1,5 @@
 // Kettenwerk: Offline-Betrieb als App
-const CACHE_NAME = 'kettenwerk-v59';
+const CACHE_NAME = 'kettenwerk-v60';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   if (sameOrigin) {
     // Eigene Dateien zuerst aus dem Netz, damit Updates sofort ankommen; offline aus dem Cache
     e.respondWith(
-      fetch(e.request).then((res) => store(e.request, res)).catch(() => caches.match(e.request))
+      fetch(e.request.url, { cache: 'no-cache' }).then((res) => store(e.request, res)).catch(() => caches.match(e.request))
     );
   } else {
     // Fremde Bibliotheken (Three.js) aus dem Cache, sonst aus dem Netz
