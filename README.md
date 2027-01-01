@@ -85,6 +85,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Feste und Messen mit zwölf Andenken, freiwillig und ohne Frist.
 - Tag und Nacht, Wetter und Jahreszeiten, einzeln abschaltbar.
 - Baumenü, Überblick und alle Fenster nutzen dieselben Kacheln, Überschriften und Symbole.
+- Feste erscheinen mit ihrem Namen in der Anzeige oben.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

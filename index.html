@@ -758,7 +758,7 @@ function makeFest(s) {
 const festOf = s => s.fest && FESTE.find(F => F.id === s.fest.id);
 function festStep(s) { if (s.fest || !ordersOpen(s) || (s.done || 0) < 3) return; if (s.festT === undefined) s.festT = s.time + 120; if (s.time < s.festT) return; s.festT = s.time + 60; const f = makeFest(s); if (f) { s.fest = f; s.ev.push({ e: 'fest', neu: true, id: f.id }); } }
 function festAnswer(s, yes) { if (!s.fest) return; if (yes) s.fest.on = true; else { for (const k in s.fest.have) s.stock[k] += s.fest.have[k]; s.fest = null; s.festT = s.time + FEST_T; } }
-const jobsOf = s => { const l = []; if (s.fest && s.fest.on) l.push(s.fest); if (s.lab) l.push(s.lab); for (const b of s.buildings) { if (b.have && !b.done && TYPES[b.type].items) l.push({ b, items: itemsOf(b), have: b.have }); if (b.up) l.push({ b, up: true, items: b.up.items, have: b.up.have }); } if (s.space && s.space.job) l.push(s.space.job); return l; };
+const jobsOf = s => { const l = []; if (s.lab) l.push(s.lab); for (const b of s.buildings) { if (b.have && !b.done && TYPES[b.type].items) l.push({ b, items: itemsOf(b), have: b.have }); if (b.up) l.push({ b, up: true, items: b.up.items, have: b.up.have }); } if (s.space && s.space.job) l.push(s.space.job); if (s.fest && s.fest.on) l.push(s.fest); return l; };   // Feste zuletzt, eigene Projekte gehen vor
 // Vorrang: Aufträge, Forschung, Projekte (Großprojekte, Ausbau mit Hightech, Raumfahrt) oder Großverträge. Ist dort nichts offen, gelten die Aufträge
 const FIRST = { auftrag: 'Aufträge', forschung: 'Forschung', projekt: 'Projekte', vertrag: 'Großverträge' }, TARGETS = new WeakMap();
 const dealsOf = s => s.world ? [...new Set(exporters(s).map(b => b.land || 0))].filter(l => l && s.world[l] && s.world[l].deal).map(l => s.world[l].deal) : [];
@@ -4991,7 +4991,7 @@ function hud(dt) {
 // Was Vorrang hat, steht oben anstelle des Ziels
 document.addEventListener('click', e => { const b = e.target.closest('[data-first]'); if (!b) return; S.first = b.dataset.first; S.was = b.dataset.was === 'raum' ? 'raum' : +b.dataset.was || 0; S.prio = true; persist(); play('klick'); boardKey = forsKey = infoKey = raumKey = weltKey = goalKey = pillKey = ''; const q = targets(S); hint(q.m === S.first ? FIRST[S.first] + ' haben jetzt Vorrang'.replace('haben', S.first === 'forschung' ? 'hat' : 'haben') : 'Dort ist gerade nichts offen, bis dahin gelten die Aufträge', false, 2600); orderUi(); forsUi(); raumUi(); weltUi(); if (!$('info').hidden) infoUi(); });
 const firstBtn = (m, was = 0) => S.prio !== false && (S.first || 'auftrag') === m && (S.was || 0) === was ? '<span class="chip pad ok">Hat Vorrang</span>' : `<button class="btn alt kauf" data-first="${m}" data-was="${was}">Vorrang geben</button>`;
-function aimInfo() { const q = targets(S); if (q.m === 'auftrag' || !q.l.length) return null; const o = q.l[0]; return { title: o.space ? missionAt(S).name : o.b ? TYPES[o.b.type].name + (o.up ? ', Stufe ' + (levelOf(o.b) + 1) : '') : o === S.lab ? themeOf(S.lab.k).name : 'Großvertrag ' + (LANDS[S.world.findIndex(W => W && W.deal === o)] || {}).name, part: jobPart(o), o }; }
+function aimInfo() { const q = targets(S); if (q.m === 'auftrag' || !q.l.length) return null; const o = q.l[0]; return { title: o.fest ? festOf(S).name : o.space ? missionAt(S).name : o.b ? TYPES[o.b.type].name + (o.up ? ', Stufe ' + (levelOf(o.b) + 1) : '') : o === S.lab ? themeOf(S.lab.k).name : 'Großvertrag ' + (LANDS[S.world.findIndex(W => W && W.deal === o)] || {}).name, part: jobPart(o), o }; }
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7-6.200-3.500-6.200 3.500 1.400-7L2 9.400l7-.8z"/></svg>';
 let pillKey = '', boardKey = '';
 const part = (o, k) => `<span class="chip${o.have[k] >= o.items[k] ? ' ok' : ''}"><img src="${thumbs[k]}" alt="${ITEMS[k].plural}">${o.have[k]}/${o.items[k]}</span>`;
@@ -5422,7 +5422,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 64; $('ver').textContent = 'Version ' + VER;
+const VER = 65; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
