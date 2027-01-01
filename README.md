@@ -88,6 +88,10 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Feste erscheinen mit ihrem Namen in der Anzeige oben.
 - Wege optimieren: Bänder, Abkürzungen, Ausbau und auf Wunsch ein besserer Platz in einem Schritt, für ein Gebäude oder die ganze Insel.
 - Ruhige Anzeigen: Fenster behalten ihre Höhe, Zustände zeigen den Durchschnitt.
+- Filminsel, Sonneninsel und Hochland: 1.700 neue Felder.
+- Heliport: Lasthubschrauber bringen große Mengen quer über alle Inseln.
+- Verkaufshof in 20 Stufen, dazu Gigaliner und Frachtzeppelin.
+- Große Fabriken rechnen seltener und rund ein Drittel schneller.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
