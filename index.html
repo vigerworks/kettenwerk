@@ -294,6 +294,19 @@ const ITEMS = {
   bauxit:     { name: 'Bauxit',     plural: 'Bauxit',     price: 14 },
   alu:        { name: 'Aluminium',  plural: 'Aluminium',  price: 60 },
   handy:      { name: 'Handy',      plural: 'Handys',     price: 420 },
+  salz:       { name: 'Salz',       plural: 'Salz',       price: 14 },
+  stickstoff: { name: 'Stickstoff', plural: 'Stickstoff', price: 22 },
+  sauerstoff: { name: 'Sauerstoff', plural: 'Sauerstoff', price: 22 },
+  saeure:     { name: 'Säure',      plural: 'Säure',      price: 75 },
+  lauge:      { name: 'Lauge',      plural: 'Lauge',      price: 75 },
+  lack:       { name: 'Lack',       plural: 'Lack',       price: 340 },
+  duenger:    { name: 'Dünger',     plural: 'Dünger',     price: 260 },
+  medizin:    { name: 'Medizin',    plural: 'Medizin',    price: 900 },
+  kohle:      { name: 'Kohle',      plural: 'Kohle',      price: 18 },
+  traeger:    { name: 'Stahlträger', plural: 'Stahlträger', price: 130 },
+  maschine:   { name: 'Maschine',   plural: 'Maschinen',  price: 900 },
+  kran:       { name: 'Kran',       plural: 'Kräne',      price: 3200 },
+  lok:        { name: 'Lokomotive', plural: 'Lokomotiven', price: 6500 },
   papier:     { name: 'Papier',     plural: 'Papier',     price: 40 },
   karton:     { name: 'Karton',     plural: 'Kartons',    price: 140 },
   buch:       { name: 'Buch',       plural: 'Bücher',     price: 280 },
@@ -340,6 +353,17 @@ const TYPES = {
   fertighaus:{ name: 'Fertighauswerk',  w: 3, h: 3, cost: 250000, in: { beton: 4, fenster: 2, stahl: 2 }, out: 'haus', t: 9, need: ['beton', 20], text: 'Setzt aus vier Beton, zwei Fenstern und zwei Stahl ganze Häuser zusammen.' },
   chipfabrik:{ name: 'Chipfabrik',      w: 2, h: 2, cost: 120000, in: { sand: 2, kupfer: 1 }, out: 'chip', t: 5, need: ['radio', 150], text: 'Macht aus zwei Sand und Kupfer winzige Chips.' },
   computerwerk:{ name: 'Computerwerk',  w: 2, h: 2, cost: 160000, in: { chip: 2, kunststoff: 1, glas: 1 }, out: 'computer', t: 7, need: ['chip', 20], text: 'Baut aus zwei Chips, Kunststoff und Glas einen Computer.' },
+  salzmine:  { name: 'Salzbergwerk',    w: 2, h: 2, cost: 150000, in: {},         out: 'salz',   t: 2, rock: true, only: 7, text: 'Bricht im Ostland weißes Salz aus den Felsen.' },
+  luftwerk:  { name: 'Luftzerlegung',   w: 2, h: 2, cost: 200000, in: {},         out: 'stickstoff', also: { sauerstoff: 1 }, t: 3, only: 7, text: 'Macht aus Luft zwei Waren zugleich: Stickstoff und Sauerstoff.' },
+  chemiewerk:{ name: 'Chemiewerk',      w: 2, h: 2, cost: 300000, in: { salz: 2 }, out: 'saeure', also: { lauge: 1 }, t: 4, need: ['salz', 15], text: 'Spaltet zwei Salz in Säure und Lauge. Beide brauchen einen Abnehmer.' },
+  lackwerk:  { name: 'Lackfabrik',      w: 2, h: 2, cost: 350000, in: { saeure: 1, kunststoff: 1 }, out: 'lack', t: 4, need: ['saeure', 15], text: 'Rührt aus Säure und Kunststoff bunten Lack an.' },
+  duengerwerk:{ name: 'Düngerwerk',     w: 2, h: 2, cost: 350000, in: { stickstoff: 2, saeure: 1 }, out: 'duenger', t: 4, need: ['saeure', 15], text: 'Macht aus Stickstoff und Säure Dünger.' },
+  pharmawerk:{ name: 'Pharmawerk',      w: 2, h: 2, cost: 600000, in: { lauge: 1, sauerstoff: 1, glas: 1 }, out: 'medizin', t: 5, need: ['lauge', 15], text: 'Stellt aus Lauge, Sauerstoff und Glas Medizin her.' },
+  kohlemine: { name: 'Kohlebergwerk',   w: 2, h: 2, cost: 150000, in: {},         out: 'kohle',  t: 2, rock: true, only: 7, text: 'Fördert im Ostland Kohle für die Schwerindustrie.' },
+  walzwerk:  { name: 'Walzwerk',        w: 3, h: 3, cost: 500000, in: { stahl: 2, kohle: 1 }, out: 'traeger', t: 3, need: ['kohle', 15], text: 'Walzt glühenden Stahl zu langen Trägern.' },
+  maschinenwerk:{ name: 'Maschinenfabrik', w: 3, h: 3, cost: 900000, in: { traeger: 1, motor: 1, werkzeug: 2 }, out: 'maschine', t: 6, need: ['traeger', 20], text: 'Baut aus Trägern, Motoren und Werkzeug Maschinen.' },
+  kranwerk:  { name: 'Kranwerk',        w: 3, h: 3, cost: 1500000, in: { traeger: 4, maschine: 1, kabel: 3 }, out: 'kran', t: 9, need: ['maschine', 15], text: 'Aus vier Trägern, einer Maschine und drei Kabeln wird ein Kran.' },
+  lokwerk:   { name: 'Lokomotivwerk',   w: 3, h: 3, cost: 2500000, in: { traeger: 5, maschine: 2, lack: 2, glas: 2 }, out: 'lok', t: 14, need: ['maschine', 30], text: 'Das Herz der Schwerindustrie: Träger, Maschinen, Lack und Glas werden eine Lokomotive.' },
   papierwerk:{ name: 'Papierfabrik',    w: 2, h: 2, cost: 60000, in: { weizen: 2 }, out: 'papier', t: 2.2, need: ['radio', 30], text: 'Macht aus dem Stroh vom Weizenfeld Papier, ganz ohne Holz.' },
   kartonwerk:{ name: 'Kartonwerk',      w: 2, h: 2, cost: 70000, in: { papier: 2 }, out: 'karton', t: 3, need: ['papier', 15], text: 'Faltet aus zwei Papier einen stabilen Karton.' },
   druckerei: { name: 'Druckerei',       w: 2, h: 2, cost: 90000, in: { papier: 2, stoff: 1 }, out: 'buch', t: 4, need: ['papier', 15], text: 'Druckt auf zwei Papier und bindet mit Stoff ein Buch.' },
@@ -441,6 +465,9 @@ const GOALS = [
   { title: 'Verkaufe 20 Flugzeuge', tip: 'Das Flugzeugwerk öffnet sich nach 20 verkauften Autos.', n: 20, of: s => s.sold.flugzeug, reward: 1000000, item: 'flugzeug' },
   { title: 'Verkaufe 300 Bücher', tip: 'Gruppe „Papier“: Papierfabrik und Druckerei. Stoff kommt aus der Spinnerei.', n: 300, of: s => s.sold.buch, reward: 200000, item: 'buch' },
   { title: 'Verkaufe 200 Brettspiele', tip: 'Der Spieleverlag braucht Kartons und Spielzeug.', n: 200, of: s => s.sold.brettspiel, reward: 300000, item: 'brettspiel' },
+  { title: 'Kaufe das Ostland', tip: 'Gruppe „Insel“, dann „Inseln“. Es liegt hinter der Berginsel und kostet 15.000.000 Münzen.', n: 1, of: s => +s.isles.includes(7), reward: 1000000 },
+  { title: 'Verkaufe 100 Medizin', tip: 'Gruppe „Chemie“: Salz wird Säure und Lauge, dazu kommen Sauerstoff und Glas.', n: 100, of: s => s.sold.medizin, reward: 800000, item: 'medizin' },
+  { title: 'Verkaufe 25 Lokomotiven', tip: 'Gruppe „Schwer“: Träger, Maschinen, Lack und Glas.', n: 25, of: s => s.sold.lok, reward: 3000000, item: 'lok' },
   { title: 'Decke 25 % des Strombedarfs', tip: 'Windräder, Solarfelder und Biokraftwerke stehen in der Gruppe „Strom“.', n: 25, of: s => Math.floor(gridOf(s).part * 100), reward: 300000 },
   { title: 'Decke den ganzen Strombedarf', tip: 'Alle Fabriken arbeiten dann 40 % schneller. Ausbauen spart Platz.', n: 100, of: s => Math.floor(gridOf(s).part * 100), reward: 1500000 }
 ];
@@ -482,6 +509,19 @@ const CUSTOMERS = {
   computer: [['Bücherei', 'Der Lesesaal bekommt Arbeitsplätze.'], ['Schule am Hafen', 'Ein Rechner für jede Klasse.'], ['Sternwarte Nordkap', 'Jemand muss die Sterne zählen.']],
   bauxit: [['Museum der Steine', 'Ein roter Brocken fehlt noch.'], ['Töpferei Rotlehm', 'Für kräftige Farben.']],
   alu: [['Radclub Rückenwind', 'Leichte Rahmen gewinnen Rennen.'], ['Werft Nordlicht', 'Ein Boot, das fast schwebt.']],
+  salz: [['Bäckerei Krume', 'Ohne Salz schmeckt kein Brot.'], ['Straßenmeisterei', 'Der erste Frost ist da.'], ['Fischer Hinnerk', 'Der Fang muss haltbar werden.']],
+  stickstoff: [['Eisdiele Venezia', 'Sie rührt ihr Eis jetzt eiskalt.'], ['Klinik am Park', 'Die Kühlkammer braucht Nachschub.'], ['Schweißerei Funke', 'Die Flaschen sind leer.']],
+  sauerstoff: [['Klinik am Park', 'Die Atemluft wird knapp.'], ['Tauchschule Tiefblau', 'Zehn neue Schüler wollen abtauchen.'], ['Schweißerei Funke', 'Die Flamme braucht Luft.']],
+  saeure: [['Glaserei Klar', 'Für feine Muster im Fenster.'], ['Brunnenbauer Tief', 'Der Kalk sitzt fest.'], ['Sternwarte Nordkap', 'Die Spiegel wollen geätzt werden.']],
+  lauge: [['Seifensieder Schaum', 'Seine Kessel stehen bereit.'], ['Brezelstube', 'Das Geheimnis ist die Lauge.'], ['Wäscherei Weiß', 'Bettwäsche für drei Hotels.']],
+  lack: [['Werkstatt Rost und Rad', 'Der Oldtimer soll glänzen.'], ['Bootsbauer Jan', 'Der Rumpf braucht drei Schichten.'], ['Theater am Markt', 'Ein ganz neues Bühnenbild.']],
+  duenger: [['Gärtnerei Grün', 'Der Boden ist müde.'], ['Bauer Ahrens', 'Der Kohl soll endlich wachsen.'], ['Stadtpark', 'Der Rasen hat gelitten.']],
+  medizin: [['Klinik am Park', 'Die Schränke sind fast leer.'], ['Apotheke Mörser', 'Die halbe Stadt hustet.'], ['Tierärztin Vogt', 'Auch Schafe werden krank.']],
+  kohle: [['Schmied Eisenhart', 'Die Esse darf nicht ausgehen.'], ['Dampferverein', 'Zur Jubiläumsfahrt muss der Kessel glühen.'], ['Gasthaus Zur Mole', 'Es wird ein langer Winter.']],
+  traeger: [['Baumeister Quader', 'Das Hochhaus wächst weiter.'], ['Brückenamt', 'Die alte Brücke wackelt.'], ['Stadtfest', 'Die große Bühne muss halten.']],
+  maschine: [['Weberei Faden', 'Von Hand dauert alles ewig.'], ['Molkerei Sahne', 'Die Abfüllung soll schneller gehen.'], ['Technikschule', 'Zum Lernen und Zerlegen.']],
+  kran: [['Hafenmeister Ole', 'Die Kisten werden immer schwerer.'], ['Baumeister Quader', 'Der Turm soll höher werden.'], ['Werft Nordlicht', 'Ohne Kran kein Schiff.']],
+  lok: [['Inselbahn', 'Die alte Lok geht in Rente.'], ['Museum der Technik', 'Das Prunkstück fehlt noch.'], ['Gebirgsbahn', 'Der Pass ist steil.']],
   papier: [['Schule am Hafen', 'Die Hefte sind alle voll.'], ['Maler Klecks', 'Er skizziert wieder jeden Morgen.'], ['Rathaus', 'Ohne Formulare geht hier nichts.']],
   karton: [['Postbotin Elsa', 'Alle verschicken Pakete.'], ['Umzug Hansen', 'Morgen zieht eine ganze Straße um.'], ['Bäckerei Krume', 'Torten reisen nicht gern lose.']],
   buch: [['Bücherei', 'Die Regale haben noch Lücken.'], ['Leuchtturmwärter Ole', 'Lange Nächte, wenig Lektüre.'], ['Familie Linde', 'Gute Nacht ohne Geschichte gibt es nicht.']],
@@ -548,12 +588,12 @@ function flyStep(s, dt) {
 }
 const priceOf = (s, k) => ITEMS[k].price * (1 + fame(rank(s).lvl) + 0.03 * cityAt(s).lvl + 0.04 * tech(s, 'handel'));
 // Kann die Fabrik diese Ware gerade herstellen, einschließlich aller Zutaten?
-const canMake = (s, k) => s.buildings.some(b => TYPES[b.type].out === k && Object.keys(TYPES[b.type].in).every(q => canMake(s, q)));
+const canMake = (s, k) => s.buildings.some(b => makes(TYPES[b.type], k) && Object.keys(TYPES[b.type].in).every(q => canMake(s, q)));
 // Aufträge, die sich mit den heutigen Gebäuden nicht erfüllen lassen, gegen machbare tauschen
 function fixOrders(s) { let n = 0; if (Object.keys(ITEMS).some(k => canMake(s, k))) s.orders.forEach((o, i) => { if (o && missing(o).some(k => !canMake(s, k) && !s.stock[k])) { swapOrder(s, i); n++; } }); return n; }
 function makeOrder(s, slot) {
   const rnd = () => (s.seed = (s.seed * 16807) % 2147483647) / 2147483647, L = rank(s).lvl;
-  const open = Object.keys(ITEMS).filter(k => Object.keys(TYPES).some(t => TYPES[t].out === k && isOpen(s, t))), made = open.filter(k => canMake(s, k)), base = made.length ? made : open;
+  const open = Object.keys(ITEMS).filter(k => Object.keys(TYPES).some(t => makes(TYPES[t], k) && isOpen(s, t))), made = open.filter(k => canMake(s, k)), base = made.length ? made : open;
   const dear = base.filter(k => !(ITEMS[k].price < 5 && L > 4)), can = dear.length ? dear : base;   // nur, was die Fabrik wirklich herstellt
   const others = s.orders.filter((o, i) => o && i !== slot).map(o => Object.keys(o.items)[0]);
   const fresh = can.filter(k => !others.includes(k)), pool = fresh.length ? fresh : can;
@@ -635,7 +675,7 @@ function rate(s, kind, k) { const q = s.stat, sec = q.log.length * STAT_T + q.t;
 const worker1 = b => { const T = TYPES[b.type]; return !!T.out; };
 function useStep(b, on, dt) { b.ut = Math.min(60, (b.ut || 0) + dt); b.use = (b.use || 0) + (on - (b.use || 0)) * Math.min(1, dt / b.ut); }
 const many = k => ITEMS[k].plural !== ITEMS[k].name || k === 'moebel' || k === 'fenster', lack = k => ITEMS[k].plural + (many(k) ? ' fehlen' : ' fehlt');
-const makerOf = k => Object.keys(TYPES).find(t => TYPES[t].out === k);
+const makerOf = k => Object.keys(TYPES).find(t => makes(TYPES[t], k));
 // Kann Ware von p nach b gelangen: Band (auch über Lager), gemeinsame Straße oder Drohnenhof
 function feeds(s, p, b, deep = 0) {
   const n = net(s), a = (n.gates.get(p.id) || []).map(q => n.part[q.c]), k = outOf(p); if ((n.gates.get(b.id) || []).some(q => a.includes(n.part[q.c]))) return true;
@@ -649,14 +689,14 @@ function advice(s) {
   const lost = work1.filter(b => st.get(b) === 'ohneband'); if (lost.length) out.push({ w: 9, icon: lost[0].type, go: lost[0].id, text: lost.length === 1 ? TYPES[lost[0].type].name + ' ist nicht angeschlossen. Eine Straße oder ein Band fehlt.' : lost.length + ' Gebäude sind nicht angeschlossen. Eine Straße oder ein Band fehlt.' });
   for (const k in ITEMS) {
     const wait = work1.filter(b => TYPES[b.type].in[k] && st.get(b) === 'wartet:' + k && (b.use || 0) < 0.8); if (!wait.length) continue;
-    const from = work1.filter(b => TYPES[b.type].out === k), name = TYPES[makerOf(k)].name, heavy = wait.length * 2 + 2;
+    const from = work1.filter(b => makes(TYPES[b.type], k)), name = TYPES[makerOf(k)].name, heavy = wait.length * 2 + 2;
     if (!from.length) { out.push({ w: heavy + 4, icon: k, go: wait[0].id, text: lack(k) + '. Dafür brauchst du: ' + name + '.' }); continue; }
     const cut = wait.find(b => !from.some(p => feeds(s, p, b))); if (cut) { out.push({ w: heavy + 5, icon: cut.type, go: cut.id, text: lack(k) + '. Es gibt keine Verbindung ' + name + ' ➜ ' + TYPES[cut.type].name + '.' }); continue; }
     const idle = from.filter(b => b.out >= outCap(b)); if (idle.length) { out.push({ w: heavy + 2, icon: k, go: idle[0].id, text: ITEMS[k].plural + (many(k) ? ' liegen' : ' liegt') + ' bereit, ' + (many(k) ? 'kommen' : 'kommt') + ' aber nicht an. Prüfe Straße oder Band: ' + name + '.' }); continue; }
     if (from.some(b => !st.get(b).startsWith('wartet'))) out.push({ w: heavy, icon: k, go: from[0].id, text: lack(k) + '. Mehr davon oder eine höhere Stufe hilft: ' + name + '.' });
   }
   const dry = work1.filter(b => st.get(b) === 'keinwald' || st.get(b) === 'wenigwald'); if (dry.length) out.push({ w: 6 + dry.length, icon: 'baum', go: dry[0].id, text: 'Der Wald wird knapp. Eine Försterei oder Setzlinge helfen.' });
-  const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => TYPES[b.type].out === q)); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
+  const od = s.orders[s.act], miss = od && !goalAt(s) ? missing(od).find(k => !canMake(s, k) && !s.stock[k]) : null; if (miss) { const w = Object.keys(ITEMS).filter(q => leadsTo(q, miss)).find(q => !s.buildings.some(b => makes(TYPES[b.type], q))); out.push({ w: 12, icon: miss, go: 1, text: 'Der Auftrag von ' + od.who + ' braucht ' + ITEMS[miss].plural + '. Dafür fehlt dir noch: ' + TYPES[makerOf(w || miss)].name + '.' }); }
   const yard = stockSum(s), cap = s.fleet.reduce((n, v) => n + loadCap(s, FLEET[v.type].cap), 0); if (yard > Math.max(40, cap * 1.5)) out.push({ w: 7, icon: 'lkw', go: 1, text: 'Am Verkaufshof warten ' + yard + ' Waren. Ein weiteres Fahrzeug hilft.' });
   const port = s.buildings.filter(b => b.ship).sort((a, b) => sumOf(b.stock) - sumOf(a.stock))[0], full = port ? Math.round(sumOf(port.stock)) : 0; if (full > 400) out.push({ w: 6, icon: 'hafen', go: port.id, text: 'Im Hafen warten ' + full + ' Waren. ' + (upCost(port) ? 'Ein Ausbau macht die Schiffe größer.' : 'Mehr Fahrzeuge am Verkaufshof helfen.') });
   { let top = null; for (const l of s.rails || []) { const q = queueOf(s, l), i = q[0] > q[1] ? 0 : 1; if (q[i] > Math.max(60, railCap(s, l) * 0.8) && (!top || q[i] > top.n)) top = { n: q[i], l, i }; }
@@ -697,6 +737,8 @@ const ACHIEVE = [
   { id: 'strom', name: 'Unter Strom', text: 'Verkaufe 150 Lampen oder Radios', n: 150, of: s => s.sold.lampe + s.sold.radio, icon: 'lampe' },
   { id: 'oel', name: 'Schwarzes Gold', text: 'Verkaufe 300 Reifen, Spielzeug oder Fernseher', n: 300, of: s => s.sold.reifen + s.sold.spielzeug + s.sold.fernseher, icon: 'oel' },
   { id: 'auto', name: 'Volle Fahrt', text: 'Verkaufe 250 Autos', n: 250, of: s => s.sold.auto, icon: 'auto' },
+  { id: 'lok', name: 'Volldampf', text: 'Verkaufe 100 Lokomotiven', n: 100, of: s => s.sold.lok, icon: 'lok' },
+  { id: 'chemie', name: 'Alles reagiert', text: 'Verkaufe 1.000 Dünger, Lack oder Medizin', n: 1000, of: s => s.sold.duenger + s.sold.lack + s.sold.medizin, icon: 'saeure' },
   { id: 'land', name: 'Landgewinner', text: 'Schütte 50 Felder Neuland auf', n: 50, of: s => Object.keys(s.land || {}).length, icon: 'neuland' },
   { id: 'buch', name: 'Bücherwurm', text: 'Verkaufe 1.000 Bücher', n: 1000, of: s => s.sold.buch, icon: 'buch' },
   { id: 'wind', name: 'Frischer Wind', text: 'Stelle 10 Windräder auf', n: 10, of: s => count(s, 'windrad'), icon: 'windrad' },
@@ -724,7 +766,7 @@ function wanted(s) {
 }
 // Was die übrigen Aufträge noch brauchen: kommt nach dem gewählten, aber vor allem anderen
 function asked(s) { return s.prio === false ? [] : [...new Set(s.orders.flatMap((o, i) => o && i !== s.act ? missing(o) : []))]; }
-const leadsTo = (k, item) => k === item || Object.values(TYPES).some(T => T.out && T.in[k] && leadsTo(T.out, item));
+const LEADS = new Map(), leadsTo = (k, item) => { if (k === item) return true; if (!k) return false; const q = k + '>' + item; let r = LEADS.get(q); if (r === undefined) LEADS.set(q, r = Object.values(TYPES).some(T => T.out && T.in[k] && wares(T).some(w => leadsTo(w, item)))); return r; };
 // Ein Lagerhaus hilft, wenn dahinter jemand hängt, der hilft
 const helps = (s, B, k, items) => TYPES[B.type].store ? s.routes.some(r => r.from === B.id && helps(s, byId(s, r.to), k, items)) : items.some(q => TYPES[B.type].sink ? k === q : leadsTo(TYPES[B.type].out, q));
 // Ausgehende Bänder eines Herstellers, getrennt nach Vorrang und Rest (nur wenn es beides gibt)
@@ -837,12 +879,25 @@ function rise(x, z) {
 const LAND_COST = 3000, LAND_X = 60, landIsle = (s, x, y) => { for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy; if (terrain(a, b) !== 'wasser' && terrain(a, b) !== 'bruecke' && inGrid(a, b) && mine(s, a, b)) return isleOf(a, b); } return -1; };
 function landSpot(s, x, y) {
   if (terrain(x, y) !== 'wasser') return terrain(x, y) === 'bruecke' ? 'Zu nah an der Brücke' : 'Hier ist schon Land'; if (!inGrid(x, y)) return 'Zu weit draußen';
+  if (coastOf(x, y) > 9) return 'Zu weit draußen';
   const c = idx(x, y), p = [x - M0 + 0.5, y - M0 + 0.5]; if (landIsle(s, x, y) < 0) return 'Neuland braucht eigenes Land daneben'; const k = Object.keys(s.land || {}).length; if (k >= 600) return 'Mehr als 600 Felder Neuland gehen nicht';
   if (s.buildings.some(b => (b.x === x && b.y === y) || (atSea(b) && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 1))) return 'Hier steht ein Windrad';
   if (LINKS.some(L => p[0] > L.box[0] - 1 && p[0] < L.box[1] + 1 && p[1] > L.box[2] - 1 && p[1] < L.box[3] + 1) || (p[0] > 1 && p[0] < 5 && p[1] < -10)) return 'Zu nah an der Brücke';
   if (Math.hypot(p[0] - TOWN[0], p[1] - TOWN[1]) < 9.5) return 'Zu nah an der Stadt';
-  for (const b of s.buildings) { const m = center(b); if (b.rig) { const r = rigAt(b.x, b.y, b.rig); if (Math.hypot(r[0] - p[0], r[1] - p[1]) < 2.2 || segDist(p, m, r) < 1) return 'Hier liegt eine Bohrinsel'; } if (b.ship && (inLane(p, b) || segDist(p, m, portLane(b)[0]) < 1.8)) return 'Hier fahren die Schiffe'; }
+  for (const b of s.buildings) { const m = center(b); if (b.rig) { const r = rigAt(b.x, b.y, b.rig); if (Math.hypot(r[0] - p[0], r[1] - p[1]) < 2.2 || segDist(p, m, r) < 1) return 'Hier liegt eine Bohrinsel'; } if (b.ship) { const L = portLane(b), O = L[1] || L[0]; if (L.some((q, i) => i && segDist(p, L[i - 1], q) < 3) || segDist(p, m, L[0]) < 2.2 || Math.hypot(p[0] - O[0], p[1] - O[1]) < 4) return 'Hier fahren die Schiffe'; } }
   return null;
+}
+// Abstand zur ursprünglichen Küste, ohne Neuland
+const coastOf = (x, y) => { const n = LAND.n; LAND.n = 0; const d = sea(x - M0 + 0.5, y - M0 + 0.5); LAND.n = n; return d; };
+const shutPorts = s => s.buildings.filter(b => b.ship && shipRoute(b).shut);
+// Ist ein Hafen durch Neuland eingeschlossen, werden leere Felder davor wieder abgetragen und erstattet, bis Schiffe durchkommen
+function freePorts(s) {
+  const gone = [];
+  for (const b of shutPorts(s)) for (let i = 0; i < 60 && shipRoute(b).shut; i++) {
+    const o = occupancy(s), [x, z] = center(b), l = Object.keys(s.land || {}).map(Number).filter(c => !o[c] || o[c].tree).sort((p, q) => Math.hypot(colOf(p) - M0 - x, rowOf(p) - M0 - z) - Math.hypot(colOf(q) - M0 - x, rowOf(q) - M0 - z)).slice(0, 6); if (!l.length || !digLand(s, l)) break; l.forEach(c => gone.push(c));
+  }
+  // was neben der Fahrrinne liegen darf, kommt zurück
+  for (let l = [0]; gone.length && l.length;) { l = gone.filter(c => s.land[c] === undefined && !landSpot(s, colOf(c), rowOf(c))); if (!l.length) break; const land = { ...s.land }; for (const c of l) { s.money -= LAND_COST + LAND_X * Object.keys(land).length; land[c] = landIsle(s, colOf(c), rowOf(c)); } s.land = land; useLand(s); touch(s); }
 }
 function fillLand(s, x, y) { const c = idx(x, y); s.land = { ...s.land, [c]: landIsle(s, x, y) }; useLand(s); touch(s); }
 // Abtragen geht nur, wo nichts steht. Bezahlt wird zurück, was die letzten Felder gekostet haben
@@ -1030,7 +1085,7 @@ function routeFrom(ex, ez, d, len) {
 // Fahrweg eines Hafens als Punktliste [x, z] vom Liegeplatz bis zum Anleger der Stadt, dazu die Länge
 function shipRoute(b) {
   const P = pier(b.x, b.y), ex = b.x + 1 - M0, ez = b.y + 1 - M0, q = P && routeFrom(ex, ez, P.d, P.len);
-  if (!q) return { pts: [[ex, ez], [13.4, -20], [12.2, -24.6]], len: 50 };
+  if (!q) return { pts: [[ex, ez], [13.4, -20], [12.2, -24.6]], len: 50, shut: true };
   const m = chart(), pts = [q.B, q.O], xz = c => [c % m.W - m.R, Math.floor(c / m.W) - m.R]; let c = q.start, k = 0, last = null;
   while (c >= 0) { if (k++ % 3 === 2 && m.next[c] >= 0) pts.push(xz(c)); last = xz(c); c = m.next[c]; }
   pts.push(last[0] > 0 ? [12.2, -24.6] : [-6.2, -24.6]);
@@ -1183,7 +1238,7 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
   s.buildings.splice(s.buildings.indexOf(b), 1);
   if (TYPES[b.type].rail) { syncCome(b); for (const k in b.come) s.stock[k] += b.come[k]; b.stock = cargoSum(b.stock); }
   if (b.stock) for (const q of [b.stock, ...shipsOf(b).map(v => v.phase === 'laden' ? v.load : {})]) for (const k in q) s.stock[k] += q[k];   // Lager zieht zum Verkaufshof um
-  if (TYPES[b.type].store) { const g = goodsOf(b); for (const k in g) s.stock[k] += g[k]; }
+  if (TYPES[b.type].store || TYPES[b.type].also) { const g = goodsOf(b); for (const k in g) s.stock[k] += g[k]; }
   groundDrones(s, b); if (b.have) for (const k in b.have) s.stock[k] += b.have[k]; if (b.type === 'labor') stopLab(s);
   s.money += b.paid;
   // Andere Hersteller, die in ein Band dieses Gebäudes mündeten, werden neu angeschlossen
@@ -1195,7 +1250,10 @@ function removeBuilding(s, id) {     // volle Erstattung, damit man sich nie fes
 
 // ---- Bänder: kürzester Weg, wenige Ecken, Kreuzungen als Brücke ----
 // Ein Band endet am Zielgebäude oder mündet in ein Band, das dorthin führt (into = Band, at = Stelle darauf).
-const outOf = b => TYPES[b.type].store || TYPES[b.type].rail ? b.item || null : TYPES[b.type].out || null;
+// Fabriken mit zwei Waren (also) sammeln wie ein Bahnhof: b.come zählt beide, b.item ist die, die gerade hinausgeht
+const makes = (T, k) => T.out === k || !!(T.also && T.also[k]), wares = T => T.out ? [T.out, ...Object.keys(T.also || {})] : [];
+const heap = b => { if (!TYPES[b.type].also) return b.out; syncCome(b); let m = 0; for (const k in b.come) m = Math.max(m, b.come[k]); return m; };
+const outOf = b => TYPES[b.type].store || TYPES[b.type].rail || TYPES[b.type].also ? b.item || null : TYPES[b.type].out || null;
 // Lagerhaus: viele Waren nebeneinander. b.come zählt den Bestand, b.item und b.out die Ware, die gerade herausgegeben wird
 const storeCap = b => Math.round(200 * power(b)), goodsOf = b => { if (!b.come) b.come = {}; if (b.item) b.come[b.item] = b.out; return b.come; }, storeSum = b => sumOf(goodsOf(b));
 const storeRoom = b => Math.max(0, storeCap(b) - storeSum(b));
@@ -1205,7 +1263,7 @@ function reserveOf(s, b, k) { return b.min && b.min[k] !== undefined ? b.min[k] 
 function setReserve(s, b, k, dir) { const v = reserveOf(s, b, k), i = STORE_STEPS.findIndex(q => q >= v), j = Math.max(0, Math.min(STORE_STEPS.length - 1, (i < 0 ? STORE_STEPS.length - 1 : i) + dir)); b.min = { ...b.min, [k]: STORE_STEPS[j] }; return STORE_STEPS[j]; }
 function takes(b, item) { const T = TYPES[b.type]; if (T.store) return !!ITEMS[item]; return !!T.sink || !!(T.in && T.in[item]); }
 function canLink(s, A, B) {
-  if (!A || !B || A === B || (TYPES[A.type].store ? !(TYPES[B.type].sink || Object.keys(TYPES[B.type].in || {}).length) : !outOf(A) || !takes(B, outOf(A))) || (TYPES[A.type].store && TYPES[B.type].store)) return false;
+  if (!A || !B || A === B || TYPES[A.type].also || (TYPES[A.type].store ? !(TYPES[B.type].sink || Object.keys(TYPES[B.type].in || {}).length) : !outOf(A) || !takes(B, outOf(A))) || (TYPES[A.type].store && TYPES[B.type].store)) return false;
   return !s.routes.some(r => r.from === A.id && r.to === B.id);
 }
 function findPath(s, A, B, goalCell = -1, only = 0, high = false) {   // only: nur in dieses Band einmünden, möglichst nah an goalCell
@@ -1392,7 +1450,7 @@ function slimRoads(s, low = WIDE_OFF, wait = WATCH) {
 }
 // Hängt der Hersteller an einer Straße, die zu einem Abnehmer führt?
 function onRoad(s, b) {
-  const n = net(s), g = n.gates.get(b.id), st = TYPES[b.type].store, k = st ? 'alles' : outOf(b); if (!g || !k) return false; const m = n.ok[b.id]; if (m && m.k === k && s.time - m.t < 2 && s.time >= m.t) return m.v;
+  const n = net(s), g = n.gates.get(b.id), st = TYPES[b.type].store, k = st ? 'alles' : TYPES[b.type].also ? TYPES[b.type].out : outOf(b); if (!g || !k) return false; const m = n.ok[b.id]; if (m && m.k === k && s.time - m.t < 2 && s.time >= m.t) return m.v;
   const parts = new Set(g.map(q => n.part[q.c])), v = s.buildings.some(B => B !== b && (st ? !TYPES[B.type].store : takes(B, k)) && (n.gates.get(B.id) || []).some(q => parts.has(n.part[q.c]))); n.ok[b.id] = { k, v, t: s.time }; return v;
 }
 function layCells(s, cells) { for (const c of cells) if (!s.road[c]) s.road[c] = 1; dropTrees(s, t => cells.includes(t)); s.stumps = s.stumps.filter(q => !cells.includes(q.c)); settle(s); }
@@ -1469,7 +1527,7 @@ function settle(s) {
 }
 const pathCost = p => p.tun ? p.fresh * ROAD_COST : p.cells.length * (p.high ? HIGH_COST : BELT_COST);
 // Band legen; ist dafür kein Platz, als Straße
-const connect = (s, A, B) => canLink(s, A, B) ? link(s, A, B) || layPath(s, A, B) : null;
+const connect = (s, A, B) => A && TYPES[A.type].also && B && A !== B ? layPath(s, A, B) : canLink(s, A, B) ? link(s, A, B) || layPath(s, A, B) : null;
 // Straße von A nach B bauen. Ergebnis ist nur der Weg für die Vorschau, es entsteht keine feste Verbindung
 // Stichstraße: Gebäude A an die Straße bei Feld c anschließen, ohne c an die nächste. Hängt A schon an einer, werden die beiden Netze verbunden
 function findStub(s, A, c = -1) {
@@ -1872,8 +1930,8 @@ function dropLine(s, id) {
   if (pairs(c) < was) return { err: 'Ohne diese Strecke wäre ein Bahnhof vom Netz getrennt' }; pairStations(c); return { s: c, cost: s.money - c.money, routes: [], lost: [] };
 }
 const railCap = (s, l) => loadCap(s, trainLen(s, l) * TRAIN.cap * Math.min(power(byId(s, l.from)), power(byId(s, l.to))));
-const syncCome = b => { if (b.item) b.come[b.item] = b.out; };   // b.out zählt die Ware, die gerade ausgegeben wird
-function railPut(b, k, n) { if (b.item === k) b.out += n; else b.come[k] = (b.come[k] || 0) + n; }
+const syncCome = b => { if (!b.come) b.come = {}; if (b.item) b.come[b.item] = b.out; };   // b.out zählt die Ware, die gerade ausgegeben wird
+function railPut(b, k, n) { if (!b.come) b.come = {}; if (b.item === k) b.out += n; else b.come[k] = (b.come[k] || 0) + n; }
 // In b.stock und l.load steht die Ware mit ihrem Zielbahnhof: "Ziel|Ware"
 const cargo = k => { const i = k.indexOf('|'); return i < 0 ? { dest: 0, k } : { dest: +k.slice(0, i), k: k.slice(i + 1) }; };
 function cargoSum(o) { const r = {}; for (const q in o) if (o[q] >= 1) { const { k } = cargo(q); r[k] = (r[k] || 0) + o[q]; } return r; }
@@ -2071,6 +2129,8 @@ function roadStep(s, dt, hold) {
     if (TYPES[b.type].store && n.gates.has(b.id) && !loads[b.id]) pickStore(s, b, dt, k => aimFor(s, n, b, k));
     if (TYPES[b.type].rail && n.gates.has(b.id)) {       // Bahnhof gibt angekommene Ware aus: zuerst die, die einer Fabrik am meisten fehlt
       for (const q in b.stock) if (!(n.table.next[b.id] || {})[cargo(q).dest]) { if (b.stock[q] >= 1) railPut(b, cargo(q).k, b.stock[q]); delete b.stock[q]; }
+    }
+    if ((TYPES[b.type].rail || TYPES[b.type].also) && n.gates.has(b.id)) {
       if (!loads[b.id] && ((b.pickT = (b.pickT || 0) - dt) <= 0)) { b.pickT = 0.15; syncCome(b); const had = b.item; b.item = null; let top = -1e9; for (const q of Object.keys(b.come)) { if (b.come[q] < 1) continue; const a = aimFor(s, n, b, q), v = a ? a.v + (a.dry ? 40 : 0) + Math.min(5, b.come[q] / 20) : -1e9; if (v > top) { top = v; b.item = q; } } b.out = b.item ? b.come[b.item] : 0; b.wait = b.item || !sumOf(b.come) ? 0 : (b.wait || 0) + 0.15; }
     }
     const k = outOf(b); b.keep = b.keep || 0; if (!k || !n.gates.has(b.id)) { b.keep = 0; continue; }
@@ -2162,14 +2222,14 @@ function step(s, dt) {
       if (!b.busy && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) { for (const k in T.in) { b.inb[k] -= T.in[k]; note(s, 'used', k, T.in[k]); } b.busy = true; } continue;
     }
     if (T.store && !net(s).gates.has(b.id)) pickStore(s, b, dt, null);
-    const out = outOf(b);
+    const out = T.also ? T.out : outOf(b);
     if (!out) continue;
     if (T.store) b.busy = false;
     const speed = T.forest ? forestAt(s, b.type, b.x, b.y, b.lv || 1) : 1;
     b.speed = speed;
     if (T.out) useStep(b, b.busy ? speed : 0, dt);
-    if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.over = b.p - 1; b.p = 0; b.busy = false; b.out++; note(s, 'made', out, 1); if (T.forest) chop(s, b); } }
-    if (!T.store && !b.busy && b.out < outCap(b) && speed > 0 && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) {
+    if (b.busy) { b.p += dt * speed * work(s, b) / T.t; if (b.p >= 1) { b.over = b.p - 1; b.p = 0; b.busy = false; if (T.also) { railPut(b, out, 1); note(s, 'made', out, 1); for (const k in T.also) { railPut(b, k, T.also[k]); note(s, 'made', k, T.also[k]); } } else { b.out++; note(s, 'made', out, 1); } if (T.forest) chop(s, b); } }
+    if (!T.store && !b.busy && heap(b) < outCap(b) && speed > 0 && Object.keys(T.in).every(k => (b.inb[k] || 0) >= T.in[k])) {
       b.save = (b.save || 0) + 0.05 * know(s, 'recycl'); if (b.save >= 1) b.save -= 1; else for (const k in T.in) { b.inb[k] -= T.in[k]; note(s, 'used', k, T.in[k]); }   // Recycling: jedes n-te Stück ist umsonst
       b.busy = true; b.p = Math.min(0.9, b.over || 0); b.over = 0;
     }
@@ -2280,8 +2340,8 @@ function status(s, b) {
   if (!hasOut && !flown(s, b) && !onRoad(s, b)) return 'ohneband';
   if (T.forest && b.speed !== undefined && b.speed < 0.45) return b.speed === 0 ? 'keinwald' : 'wenigwald';
   if (b.stuck > 4) return 'stau';
-  if (!b.busy && b.out < outCap(b)) { for (const k in T.in) if ((b.inb[k] || 0) < T.in[k]) return 'wartet:' + k; }
-  return b.out >= outCap(b) ? 'stau' : 'ok';
+  if (!b.busy && heap(b) < outCap(b)) { for (const k in T.in) if ((b.inb[k] || 0) < T.in[k]) return 'wartet:' + k; }
+  return heap(b) >= outCap(b) ? 'stau' : 'ok';
 }
 function save(s) { return JSON.stringify({ ...s, ev: [], routes: s.routes.map(({ dirs, ...r }) => r) }); }
 // Ältere Spielstände: drei neue Ziele wurden eingeschoben, laufende Ziele behalten ihren Platz
@@ -2319,7 +2379,7 @@ function upgrade(s) {
     for (const l of r.rails) for (const k in l.load) r.stock[k] += l.load[k]; r.rails = []; for (const b of r.buildings) if (TYPES[b.type].rail) { syncCome(b); for (const o of [b.stock, b.come]) for (const k in o) if (ITEMS[k]) r.stock[k] += o[k]; b.stock = {}; b.come = {}; b.item = null; b.out = 0; }
     r.carts = r.carts.filter(c => { const b = byId(r, c.to); if (b && !TYPES[b.type].rail) return true; if (c.n) r.stock[c.k] += c.n; return false; }); pairStations(r); const m = r.money; r.money += 1e6; for (const b of r.buildings) if (TYPES[b.type].rail) hookStation(r, b); r.money = m;
   }
-  if (r.links && r.links.length) joinLinks(r);
+  if (r.links && r.links.length) joinLinks(r); if (LAND.n) freePorts(r);
   if (!(old >= 11)) r.city = { lvl: 0, base: { ...r.sold } };
   return r;
 }
@@ -2450,6 +2510,19 @@ const itemGeo = {
   computer: (() => { const k = kit(); k.box(.36, .26, .05, '#3b4650', -.03, .1, -.05); k.box(.32, .21, .01, '#5fc4dc', -.03, .13, -.02); k.box(.12, .05, .01, '#c9f1f8', -.09, .25, -.012); k.box(.05, .1, .05, '#8d969e', -.03, .01, -.05); k.box(.18, .02, .14, '#8d969e', -.03, 0, -.05); k.box(.32, .025, .11, '#f3eee0', -.03, 0, .12); k.box(.12, .3, .24, '#f3eee0', .22, 0, 0); k.box(.08, .02, .01, '#59656f', .22, .23, .122); k.box(.025, .025, .01, '#3fae5a', .22, .17, .122); return k.build(); })(),
   bauxit: (() => { const k = kit(); k.rock(.15, '#b5523c', -.08, .11, .05, 1); k.rock(.14, '#c9663f', .1, .1, -.05, 2); k.rock(.12, '#a8432f', .02, .24, .02, 3); k.rock(.06, '#f0c9a0', .13, .21, .08, 4); return k.build(); })(),
   alu: (() => { const k = kit(); for (const [x, y] of [[-.11, 0], [.11, 0], [0, .1]]) { k.box(.19, .09, .36, '#dfe8ec', x, y, 0); k.box(.13, .012, .3, '#ffffff', x, y + .09, 0); } k.box(.44, .012, .04, '#4cc3f0', 0, .07, .1); return k.build(); })(),
+  salz: (() => { const k = kit(); k.geo(new THREE.ConeGeometry(.2, .22, 14), '#ffffff', 0, .11, 0); for (const [x, z, r] of [[-.12, .1, .06], [.13, .08, .07], [.04, -.13, .06]]) k.geo(new THREE.BoxGeometry(r, r, r), '#f3dfe6', x, .05, z, .4, x * 9, .3); return k.build(); })(),
+  stickstoff: (() => { const k = kit(); for (const [x, z, h] of [[-.1, .02, .3], [.1, -.03, .24]]) { k.cyl(.085, .085, h, '#2f95e0', x, 0, z, 14); k.geo(new THREE.SphereGeometry(.085, 12, 8), '#2f95e0', x, h, z); k.cyl(.03, .03, .1, '#59656f', x, h + .06, z, 8); k.cyl(.087, .087, .07, '#ffffff', x, h * .4, z, 14); } return k.build(); })(),
+  sauerstoff: (() => { const k = kit(); for (const [x, z, h] of [[-.1, .02, .3], [.1, -.03, .24]]) { k.cyl(.085, .085, h, '#f4f8fa', x, 0, z, 14); k.geo(new THREE.SphereGeometry(.085, 12, 8), '#f4f8fa', x, h, z); k.cyl(.03, .03, .1, '#d6452f', x, h + .06, z, 8); k.cyl(.087, .087, .07, '#ffffff', x, h * .4, z, 14); } return k.build(); })(),
+  saeure: (() => { const k = kit(); k.geo(new THREE.ConeGeometry(.17, .3, 16), '#ffe14a', 0, .15, 0); k.cyl(.05, .05, .14, '#dff3f8', 0, .24, 0, 12); k.cyl(.07, .07, .03, '#59656f', 0, .38, 0, 12); k.cyl(.172, .172, .02, '#dff3f8', 0, 0, 0, 16); return k.build(); })(),
+  lauge: (() => { const k = kit(); k.cyl(.14, .14, .28, '#5fc4dc', 0, 0, 0, 16); k.cyl(.145, .145, .03, '#2b4a7a', 0, .03, 0, 16); k.cyl(.145, .145, .03, '#2b4a7a', 0, .22, 0, 16); k.cyl(.06, .06, .05, '#2b4a7a', 0, .28, 0, 12); return k.build(); })(),
+  lack: (() => { const k = kit(); for (const [x, z, c] of [[-.1, .06, '#e0457b'], [.11, .03, '#2f95e0'], [0, -.12, '#ffc629']]) { k.cyl(.095, .095, .17, '#dfe7ea', x, 0, z, 16); k.cyl(.08, .08, .012, c, x, .17, z, 16); k.cyl(.097, .097, .06, c, x, .05, z, 16); } return k.build(); })(),
+  duenger: (() => { const k = kit(); for (const [x, y, r, c] of [[-.05, 0, .1, '#7fc04a'], [.04, .13, -.15, '#5fa838']]) { k.box(.36, .13, .24, c, x, y, 0, r); k.box(.16, .005, .12, '#fff8e0', x, y + .13, 0, r); } k.ball(.03, '#58a83f', .04, .28, 0); return k.build(); })(),
+  medizin: (() => { const k = kit(); k.box(.34, .2, .24, '#ffffff', 0, 0, 0); k.box(.345, .035, .245, '#2b9c95', 0, .02, 0); k.box(.16, .012, .05, '#e0342f', 0, .2, 0); k.box(.05, .012, .16, '#e0342f', 0, .2, 0); k.box(.12, .04, .005, '#e0342f', 0, .1, .121); k.box(.04, .12, .005, '#e0342f', 0, .06, .121); return k.build(); })(),
+  kohle: (() => { const k = kit(); for (const [x, y, z, r] of [[-.1, .08, .04, .12], [.1, .08, .06, .11], [0, .08, -.1, .12], [0, .2, 0, .1]]) k.rock(r, y > .1 ? '#3c3f48' : '#25272d', x, y, z, x * 20); return k.build(); })(),
+  traeger: (() => { const k = kit(), I = (y, z) => { k.box(.46, .025, .13, '#b5533c', 0, y, z); k.box(.46, .09, .03, '#9c4532', 0, y + .02, z); k.box(.46, .025, .13, '#c4634a', 0, y + .1, z); }; I(0, -.09); I(0, .09); I(.13, 0); return k.build(); })(),
+  maschine: (() => { const k = kit(); k.box(.38, .07, .28, '#59656f', 0, 0, 0); k.box(.2, .22, .2, '#2b9c95', -.06, .07, 0); k.geo(new THREE.CylinderGeometry(.09, .09, .1, 16), '#ffc629', .1, .2, 0, 0, 0, Math.PI / 2); k.geo(new THREE.CylinderGeometry(.035, .035, .16, 10), '#59656f', .12, .2, 0, 0, 0, Math.PI / 2); k.box(.08, .06, .01, '#c9f1f8', -.06, .19, .105); k.cyl(.02, .02, .12, '#8d969e', -.12, .29, -.05, 8); return k.build(); })(),
+  kran: (() => { const k = kit(); k.box(.2, .05, .2, '#59656f', -.08, 0, 0); k.box(.06, .4, .06, '#ffc629', -.08, .05, 0); k.box(.44, .045, .05, '#ffc629', .04, .4, 0); k.box(.08, .08, .08, '#d6452f', -.16, .34, 0); k.box(.012, .14, .012, '#3b4650', .2, .26, 0); k.box(.07, .06, .07, '#8a5a30', .2, .2, 0); k.box(.03, .1, .03, '#ffc629', -.08, .43, 0); return k.build(); })(),
+  lok: (() => { const k = kit(); k.box(.5, .06, .2, '#2b3036', 0, .05, 0); k.geo(new THREE.CylinderGeometry(.085, .085, .3, 16), '#1f7a4a', .08, .2, 0, 0, 0, Math.PI / 2); k.box(.16, .24, .2, '#1f7a4a', -.16, .1, 0); k.box(.2, .03, .24, '#d6452f', -.16, .34, 0); k.box(.09, .08, .205, '#bfe9f5', -.16, .22, 0); k.cyl(.03, .025, .1, '#2b3036', .17, .27, 0, 10); k.ball(.03, '#ffc629', .05, .29, 0); k.ball(.025, '#fff2a8', .24, .2, 0); for (const x of [-.17, 0, .15]) for (const z of [-.1, .1]) k.geo(new THREE.CylinderGeometry(.055, .055, .025, 12), '#d6452f', x, .055, z, Math.PI / 2); return k.build(); })(),
   papier: (() => { const k = kit(); for (let i = 0; i < 5; i++) k.box(.34, .035, .25, i % 2 ? '#ffffff' : '#eceadf', (i % 2) * .012, i * .038, 0, (i - 2) * .04); k.box(.36, .015, .05, '#2f95e0', 0, .19, 0); k.box(.05, .2, .27, '#2f95e0', 0, .0, 0); return k.build(); })(),
   karton: (() => { const k = kit(); k.box(.34, .24, .28, '#c99a5e', 0, 0, 0); k.box(.345, .245, .05, '#e8cf9e', 0, 0, 0); k.geo(new THREE.BoxGeometry(.17, .015, .28), '#d9ab6e', -.2, .28, 0, 0, 0, .7); k.geo(new THREE.BoxGeometry(.17, .015, .28), '#d9ab6e', .2, .28, 0, 0, 0, -.7); k.box(.1, .07, .005, '#d6452f', .09, .05, .141); return k.build(); })(),
   buch: (() => { const k = kit(); for (const [x, y, r, c] of [[0, 0, .15, '#a8405c'], [.01, .085, -.12, '#2f6f8f'], [-.01, .17, .28, '#3f8a4a']]) { k.box(.32, .08, .23, c, x, y, 0, r); k.box(.3, .055, .235, '#fff8ea', x + .015, y + .012, 0, r); } k.box(.13, .005, .1, '#ffc629', -.01, .251, 0, .28); return k.build(); })(),
@@ -2501,7 +2574,9 @@ const GROW = {
   motorenwerk: { cut: .82, box: [1.55, 1.0, -.05, -.38], wall: '#7a8791', trim: '#d6452f', n: 4 }, karosserie: { cut: .84, box: [1.6, 1.0, -.05, -.38], wall: '#dfe5e8', trim: '#2f6f8f', n: 4 },
   autowerk: { cut: 1.0, box: [2.7, 1.5, 0, -.6], wall: '#f3eee0', trim: '#d6452f', n: 7 },
   zementwerk: { cut: .72, box: [1.0, .95, .35, -.4], wall: '#c9c2b4', trim: '#59656f', n: 3, keep: 9 }, fertighaus: { cut: .95, box: [2.7, 1.4, 0, -.65], wall: '#e9d3a4', trim: '#3f7f6a', n: 7 },
-  chipfabrik: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#f3f7f9', trim: '#3f7f4a', n: 5 }, computerwerk: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#4a5f73', trim: '#5fc4dc', n: 4 }, papierwerk: { cut: .82, box: [1.1, 1.05, -.3, -.36], wall: '#eef1e6', trim: '#2f95e0', n: 3, keep: .28 }, kartonwerk: { cut: .82, box: [1.6, 1.05, -.05, -.36], wall: '#e3bd86', trim: '#8a5a30', n: 4 },
+  chipfabrik: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#f3f7f9', trim: '#3f7f4a', n: 5 }, computerwerk: { cut: .86, box: [1.6, 1.05, -.05, -.36], wall: '#4a5f73', trim: '#5fc4dc', n: 4 }, lackwerk: { cut: .82, box: [1.1, 1.05, -.3, -.36], wall: '#fbeff4', trim: '#e0457b', n: 3, keep: .28 }, pharmawerk: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#f5fbfa', trim: '#2b9c95', n: 5 }, duengerwerk: { cut: .82, box: [1.1, 1.05, -.3, -.36], wall: '#e6efcf', trim: '#5fa838', n: 3, keep: .28 }, chemiewerk: { cut: .82, box: [1.0, 1.0, -.38, -.4], wall: '#e4e9ee', trim: '#e8a52c', n: 3, keep: .16 },
+  walzwerk: { cut: 1.0, box: [2.7, 1.45, 0, -.6], wall: '#8c5a48', trim: '#3b4650', n: 7 }, maschinenwerk: { cut: 1.0, box: [2.7, 1.45, 0, -.6], wall: '#cfdcd8', trim: '#2b9c95', n: 7 }, kranwerk: { cut: 1.0, box: [2.7, 1.45, 0, -.6], wall: '#f0dc9a', trim: '#59656f', n: 7 }, lokwerk: { cut: 1.0, box: [2.7, 1.45, 0, -.6], wall: '#b5533c', trim: '#1f7a4a', n: 7 }, salzmine: { cut: 1.15, h: .24 }, kohlemine: { cut: 1.15, h: .24 },
+  papierwerk: { cut: .82, box: [1.1, 1.05, -.3, -.36], wall: '#eef1e6', trim: '#2f95e0', n: 3, keep: .28 }, kartonwerk: { cut: .82, box: [1.6, 1.05, -.05, -.36], wall: '#e3bd86', trim: '#8a5a30', n: 4 },
   druckerei: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#f3e9d6', trim: '#a8405c', n: 5 }, spieleverlag: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#8a7fe0', trim: '#ffc629', n: 4 }, handywerk: { cut: .84, box: [1.6, 1.05, -.05, -.36], wall: '#fbeff4', trim: '#e0457b', n: 5 },
   aluhuette: { cut: .92, box: [1.15, 1.2, -.32, -.3], wall: '#8fa3ad', trim: '#4cc3f0', n: 3, keep: .28 }, flugzeugwerk: { cut: 1.05, box: [2.7, 1.45, 0, -.65], wall: '#dfe8ec', trim: '#2f95e0', n: 7 }
 };
@@ -2551,6 +2626,17 @@ function growUp(b, g) {
 // Baugerüst um eine Baustelle
 function geruest(k, w, h) { for (const x of [-w / 2, w / 2]) for (const z of [-w / 2, w / 2]) k.box(.05, h, .05, '#c9a878', x, .05, z); for (let y = .5; y < h; y += .55) for (const s of [-1, 1]) { k.box(w, .04, .12, '#a8652f', 0, y, s * w / 2); k.box(.12, .04, w, '#a8652f', s * w / 2, y, 0); } k.box(.5, .3, .5, '#d9a860', 1.05, .05, 1.05); k.box(.07, .5, .07, '#ffc629', -1.2, .05, 1.2); k.box(.5, .25, .05, '#ffc629', -1.05, .45, 1.24); }
 function worker(shirt, hat) { const k = kit(); k.cyl(.075, .1, .17, '#3f5d8a', 0, 0, 0, 8); k.cyl(.07, .1, .16, shirt, 0, .16, 0, 8); k.ball(.085, '#f2c094', 0, .4, 0); k.cyl(.06, .1, .07, hat, 0, .44, 0, 10); return k.mesh(false); }
+// Vorlagen: Förderturm am Fels und große Werkshalle
+function shaft(rock, dark, col, item) {
+  const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#a99f92', 0, 0, 0); for (const [x, z, r] of [[-.7, -.65, .3], [-.35, -.78, .24], [-.8, -.2, .22], [-.1, -.7, .18]]) k.rock(r, rock, x, r * .75, z, x * 7); k.box(.55, .5, .5, '#5a4636', -.45, .05, -.3); k.box(.36, .36, .03, dark === '#ffffff' ? '#3a2417' : '#15161a', -.45, .05, -.04); k.box(.62, .07, .57, col, -.45, .55, -.3);
+  for (const x of [.42, .92]) for (const z of [.12, .5]) k.box(.07, 1.35, .07, '#59656f', x, .05, z, 0, 0, 0); for (let y = .4; y < 1.3; y += .38) for (const z of [.12, .5]) { k.box(.5, .035, .035, '#6b7781', .67, y, z); k.box(.62, .03, .03, '#8d969e', .67, y - .16, z, 0, 0, .62); } k.box(.66, .07, .54, col, .67, 1.4, .31); k.box(1.0, .05, .06, '#8d969e', 0, .08, .55); k.box(1.0, .05, .06, '#8d969e', 0, .08, .75); g.add(k.mesh());
+  const q = kit(); q.geo(new THREE.TorusGeometry(.2, .035, 8, 22), col, 0, 0, 0); for (let i = 0; i < 3; i++) q.geo(new THREE.BoxGeometry(.38, .03, .03), col, 0, 0, 0, 0, 0, i * Math.PI / 3); const wh = q.mesh(false); wh.position.set(.67, 1.68, .31); g.add(wh); const c = kit(); c.box(.36, .18, .26, '#59656f', 0, .05, 0); for (const x of [-.11, .11]) for (const z of [-.14, .14]) c.geo(new THREE.CylinderGeometry(.05, .05, .03, 10), '#2b3036', x, .05, z, Math.PI / 2); const cart = c.mesh(false), o = new THREE.Mesh(itemGeo[item], solid); o.position.y = .2; cart.add(o); g.add(cart);
+  g.userData = { anim(t, on, p) { wh.rotation.z = on ? t * 4 : 0; cart.position.set(on ? -.45 + p * .85 : -.45, .08, .65); } }; return g;
+}
+function hall(wall, trim, roof) {
+  const g = new THREE.Group(), k = kit(); k.box(2.9, .05, 2.9, '#b3b0a8', 0, 0, 0); k.box(2.7, 1.0, 1.45, wall, 0, .05, -.6); k.box(2.74, .14, 1.49, trim, 0, .05, -.6); k.box(2.78, .09, 1.53, trim, 0, 1.05, -.6);
+  for (let i = 0; i < 4; i++) { k.box(.62, .22, 1.4, roof, -1.0 + i * .67, 1.14, -.6); k.geo(new THREE.BoxGeometry(.64, .04, 1.4), '#bfe9f5', -1.0 + i * .67, 1.44, -.6, 0, 0, .38); } for (const x of [-1.05, .75, 1.1]) k.win(x, .45, .135, 0, .22, .3); k.box(.02, .75, .5, trim, 1.36, .05, -.6); return { g, k };
+}
 const MODELS = {
   forst() {
     const g = new THREE.Group(), k = kit();
@@ -2906,6 +2992,57 @@ const MODELS = {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9c2c9', 0, 0, 0); k.box(1.6, .84, 1.05, '#4a5f73', -.05, .05, -.36); for (let i = 0; i < 4; i++) k.box(1.62, .02, 1.07, '#5fc4dc', -.05, .22 + i * .2, -.36); k.box(1.66, .08, 1.11, '#24333c', -.05, .89, -.36); for (const x of [-.55, -.05, .45]) k.win(x, .36, .17, 0, .24, .24); k.box(.8, .55, .08, '#24333c', -.3, 1.02, -.1); k.box(.12, .1, .12, '#8d969e', -.3, .97, -.1); for (const z of [-.7, -.4]) { k.box(.3, .3, .2, '#dfe5e8', .45, .97, z); k.cyl(.1, .1, .02, '#59656f', .45, 1.27, z, 14); }
     k.box(1.2, .06, .4, '#8d969e', -.15, .24, .64); for (const x of [-.68, .38]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh()); const sm = new THREE.MeshBasicMaterial({ color: '#5fc4dc' }), sc = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45), sm); sc.position.set(-.3, 1.3, -.055); g.add(sc); const bars = [0, 1, 2, 3].map(i => { const o = new THREE.Mesh(new THREE.PlaneGeometry(.1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' })); o.position.set(-.52 + i * .15, 1.15, -.05); g.add(o); return o; }), row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.computer, solid); o.scale.setScalar(.85); g.add(o); return o; }), w = worker('#2f6f8f', '#ffc629'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w);
     g.userData = { anim(t, on, p) { sm.color.set(on ? '#2f95e0' : '#3b5560'); bars.forEach((o, i) => { const h = on ? .1 + Math.abs(Math.sin(t * 1.5 + i)) * .24 : .05; o.scale.y = h; o.position.y = 1.12 + h / 2; }); row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); } }; return g;
+  },
+  salzmine() { return shaft('#efe6ea', '#ffffff', '#e8743a', 'salz'); },
+  kohlemine() { return shaft('#4a4d57', '#25272d', '#ffc629', 'kohle'); },
+  luftwerk(b) {
+    const up = .16 * tierOf((b && b.lv) || 1), g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#c5ced4', 0, 0, 0); for (const [x, z, r, h, c] of [[-.55, -.5, .2, 1.7, '#2f95e0'], [0, -.55, .17, 1.35, '#d6452f'], [.45, -.5, .14, 1.05, '#2f95e0']]) { k.cyl(r, r, h + up, '#f4f8fa', x, .05, z, 18); k.ball(r, '#f4f8fa', x, h + up + .05, z, .7); for (let y = .35; y < h + up; y += .36) k.cyl(r + .012, r + .012, .04, c, x, y, z, 18); k.box(.03, h + up, .05, '#8d969e', x + r, .05, z + .06); }
+    for (const [x, c] of [[-.5, '#2f95e0'], [.2, '#d6452f']]) { k.geo(new THREE.CylinderGeometry(.17, .17, .5, 16), '#f4f8fa', x, .3, .5, 0, 0, 1.57); k.geo(new THREE.CylinderGeometry(.176, .176, .08, 16), c, x, .3, .5, 0, 0, 1.57); for (const q of [-.15, .15]) k.box(.05, .16, .24, '#59656f', x + q, .05, .5); } k.box(.36, .4, .36, '#dfe7ea', .72, .05, .1); k.cyl(.02, .02, .4, '#8d969e', .72, .45, .1, 6); g.add(k.mesh());
+    const f = kit(); f.cyl(.03, .03, .05, '#59656f', 0, 0, 0, 8); for (let i = 0; i < 4; i++) f.box(.26, .015, .07, '#ffffff', Math.cos(i * 1.57) * .13, .02, Math.sin(i * 1.57) * .13, -i * 1.57); const fan = f.mesh(false); fan.position.set(.72, .85, .1); g.add(fan); g.userData = { smoke: [-.55, 1.95 + up, -.5], anim(t, on) { fan.rotation.y = on ? t * 9 : t * .4; } }; return g;
+  },
+  chemiewerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#b9b4a8', 0, 0, 0); k.box(1.0, .8, 1.0, '#e4e9ee', -.38, .05, -.4); k.box(1.05, .1, 1.05, '#e8a52c', -.38, .85, -.4); k.box(1.04, .1, 1.04, '#e8a52c', -.38, .05, -.4); for (const x of [-.65, -.12]) k.win(x, .38, .105, 0, .2, .26);
+    for (const [z, c, l] of [[-.55, '#ffe14a', '#e8a52c'], [.12, '#5fc4dc', '#2b4a7a']]) { k.cyl(.27, .27, .7, c, .55, .1, z, 20); k.geo(new THREE.SphereGeometry(.27, 18, 10), c, .55, .8, z, 0, 0, 0, 1, .5, 1); for (const y of [.25, .6]) k.cyl(.28, .28, .04, l, .55, y, z, 20); k.box(.5, .05, .05, '#8d969e', .22, .72, z); } k.box(1.5, .05, .06, '#d6452f', -.05, .5, .62); for (const x of [-.7, 0, .6]) k.box(.05, .5, .05, '#59656f', x, .05, .62); g.add(k.mesh());
+    const a = new THREE.Mesh(itemGeo.saeure, solid), l = new THREE.Mesh(itemGeo.lauge, solid); a.position.set(-.6, .05, .4); l.position.set(-.15, .05, .4); g.add(a, l); const bub = [0, 1, 2, 3].map(i => { const o = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? '#5fc4dc' : '#ffe14a', transparent: true })); g.add(o); return o; });
+    g.userData = { smoke: [-.6, 1.1, -.6], anim(t, on, p) { bub.forEach((o, i) => { const u = (t * .6 + i / 4) % 1; o.visible = on; o.position.set(.55 + Math.sin(i * 4 + t) * .08, .95 + u * .5, i % 2 ? .12 : -.55); o.material.opacity = 1 - u; }); a.scale.setScalar(on ? .7 + p * .3 : 1); l.scale.setScalar(on ? .7 + p * .3 : 1); } }; return g;
+  },
+  lackwerk() {
+    const g = new THREE.Group(), k = kit(), C = ['#e0457b', '#ffc629', '#2f95e0']; k.box(1.9, .05, 1.9, '#d9cdd3', 0, 0, 0); k.box(1.1, .82, 1.05, '#fbeff4', -.3, .05, -.36); k.box(1.14, .1, 1.09, '#e0457b', -.3, .05, -.36); k.box(1.16, .08, 1.11, '#e0457b', -.3, .87, -.36); for (let i = 0; i < 3; i++) { k.win(-.66 + i * .36, .38, .17, 0, .2, .26); k.box(.3, .3 - i * .06, .012, C[i], -.66 + i * .36, .57 + i * .06, .175); }
+    for (let i = 0; i < 3; i++) { const z = -.65 + i * .42; k.cyl(.17, .17, .62, '#dfe7ea', .62, .05, z, 18); k.cyl(.175, .175, .2, C[i], .62, .25, z, 18); k.cyl(.14, .14, .02, C[i], .62, .67, z, 18); } k.box(1.1, .06, .36, '#8d969e', -.25, .24, .64); for (const x of [-.7, .2]) for (const z of [.52, .76]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh());
+    const st = [0, 1, 2].map(i => { const q = kit(); q.box(.02, .4, .02, '#59656f', 0, 0, 0); q.box(.2, .03, .04, '#59656f', 0, .02, 0); const m = q.mesh(false); m.position.set(.62, .58, -.65 + i * .42); g.add(m); return m; }), row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.lack, solid); g.add(o); return o; });
+    g.userData = { anim(t, on, p) { st.forEach((m, i) => { m.rotation.y = on ? t * 6 + i : i; }); row.forEach((o, i) => o.position.set(-.68 + i * .36 + (on ? p * .36 : 0), .3, .64)); } }; return g;
+  },
+  duengerwerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#a98c5a', 0, 0, 0); k.box(1.1, .82, 1.05, '#e6efcf', -.3, .05, -.36); k.box(1.14, .1, 1.09, '#5fa838', -.3, .05, -.36); k.roof(1.05, .36, 1.1, '#e6efcf', -.3, .87, -.36, Math.PI / 2); k.tiles(1.1, .38, 1.18, '#5fa838', '#4f9430', -.3, .87, -.36, Math.PI / 2); for (const x of [-.6, 0]) k.win(x, .38, .17, 0, .2, .26);
+    for (const z of [-.6, -.05]) { k.cyl(.24, .24, .85, '#dfe7ea', .62, .25, z, 18); k.geo(new THREE.ConeGeometry(.24, .22, 18), '#8d969e', .62, .15, z, Math.PI); k.geo(new THREE.ConeGeometry(.27, .2, 18), '#5fa838', .62, 1.2, z); } for (const [x, y, z] of [[-.7, .05, .62], [-.3, .05, .66], [-.5, .18, .64], [.62, .05, .7]]) { k.box(.34, .13, .24, y > .1 ? '#5fa838' : '#7fc04a', x, y, z, y); k.box(.15, .135, .12, '#fff8e0', x, y, z, y); } g.add(k.mesh());
+    const s = kit(); s.cyl(.012, .012, .2, '#4f9430', 0, 0, 0, 6); for (const q of [-1, 1]) s.geo(new THREE.SphereGeometry(.07, 10, 6), '#6cbf4a', q * .07, .2, 0, 0, 0, q * .5, 1, .35, .7); const pl = [0, 1, 2].map(i => { const m = s.mesh(false); m.position.set(.1 + i * .2, .05, .72); g.add(m); return m; }), w = worker('#5fa838', '#f2b632'); w.position.set(.12, .05, .45); g.add(w);
+    g.userData = { anim(t, on, p) { pl.forEach((m, i) => m.scale.setScalar(on ? .5 + .8 * ((p + i / 3) % 1) : .8)); w.rotation.y = on ? Math.sin(t * 1.4) * .7 : 0; } }; return g;
+  },
+  pharmawerk() {
+    const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#d3dedc', 0, 0, 0); k.box(1.6, .82, 1.05, '#f5fbfa', -.05, .05, -.36); k.box(1.64, .1, 1.09, '#2b9c95', -.05, .05, -.36); k.box(1.66, .09, 1.11, '#2b9c95', -.05, .87, -.36); k.box(1.45, .32, .02, '#9fdfe6', -.05, .34, .175); for (let i = 0; i < 6; i++) k.box(.03, .32, .03, '#f5fbfa', -.75 + i * .28, .34, .18);
+    k.box(.7, .7, .1, '#ffffff', -.05, 1.0, -.36); k.box(.46, .15, .12, '#e0342f', -.05, 1.275, -.36); k.box(.15, .46, .12, '#e0342f', -.05, 1.12, -.36); k.box(1.3, .06, .4, '#8d969e', -.12, .24, .64); for (const x of [-.7, .46]) for (const z of [.5, .78]) k.box(.05, .2, .05, '#59656f', x, .05, z); g.add(k.mesh());
+    const row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.medizin, solid); g.add(o); return o; }), w = worker('#ffffff', '#9fdfe6'); w.position.set(.75, .05, .5); w.rotation.y = -1.4; g.add(w); g.userData = { anim(t, on, p) { row.forEach((o, i) => o.position.set(-.62 + i * .4 + (on ? p * .4 : 0), .3, .64)); w.position.y = .05 + (on ? Math.abs(Math.sin(t * 6)) * .03 : 0); } }; return g;
+  },
+  walzwerk() {
+    const { g, k } = hall('#8c5a48', '#3b4650', '#6f4438'); for (const x of [-1.05, -.55]) { k.cyl(.13, .17, 1.5, '#a5674f', x, 1.1, -1.05, 14); k.cyl(.15, .15, .08, '#3b4650', x, 2.55, -1.05, 14); } for (const x of [-1.0, -.5, 0, .5, 1.0]) { k.geo(new THREE.CylinderGeometry(.06, .06, .5, 12), '#8d969e', x, .28, .75, Math.PI / 2); for (const z of [.46, 1.04]) k.box(.07, .3, .06, '#3b4650', x, .05, z); } k.box(.12, .75, .8, '#59656f', .25, .05, .75); k.box(.14, .1, .84, '#ffc629', .25, .78, .75); g.add(k.mesh());
+    const hot = new THREE.MeshBasicMaterial({ color: '#ff8a2a' }), bar = new THREE.Mesh(new THREE.BoxGeometry(1, .09, .2), hot); g.add(bar); const rolls = [.52, .2].map(y => { const q = kit(); q.geo(new THREE.CylinderGeometry(.12, .12, .5, 16), '#cfd8dd', 0, 0, 0, Math.PI / 2); q.box(.06, .06, .51, '#8d969e', .1, -.03, 0); const m = q.mesh(false); m.position.set(.25, y + .02, .75); g.add(m); return m; }), o = new THREE.Mesh(itemGeo.traeger, solid); o.position.set(1.1, .05, 1.25); g.add(o);
+    g.userData = { smoke: [-1.05, 2.7, -1.05], anim(t, on, p) { bar.visible = on; const L = .7 + p * .9; bar.scale.x = L; bar.position.set(-.95 + p * 1.7, .37, .75); hot.color.setHSL(.06 + .02 * Math.sin(t * 9), 1, .62 - p * .17); rolls[0].rotation.z = on ? -t * 6 : 0; rolls[1].rotation.z = on ? t * 6 : 0; } }; return g;
+  },
+  maschinenwerk() {
+    const { g, k } = hall('#cfdcd8', '#2b9c95', '#7fb3ab'); k.box(2.3, .07, .5, '#8d969e', 0, .24, .8); for (const x of [-1, -.3, .4, 1.05]) for (const z of [.62, .98]) k.box(.06, .2, .06, '#59656f', x, .05, z); g.add(k.mesh());
+    // Zahnräder an der Wand greifen ineinander
+    const gear = (r, n, c) => { const q = kit(); q.geo(new THREE.CylinderGeometry(r, r, .08, 24), c, 0, 0, 0, Math.PI / 2); q.geo(new THREE.CylinderGeometry(r * .3, r * .3, .1, 14), '#59656f', 0, 0, 0, Math.PI / 2); for (let i = 0; i < n; i++) { const a = i / n * 6.283; q.geo(new THREE.BoxGeometry(.075, .09, .08), c, Math.cos(a) * (r + .02), Math.sin(a) * (r + .02), 0, 0, 0, a); } const m = q.mesh(false); g.add(m); return m; }, A = gear(.3, 12, '#ffc629'), B = gear(.2, 8, '#e8743a'); A.position.set(-.55, .72, .19); B.position.set(-.0, .72, .19);
+    const row = [0, 1, 2].map(() => { const o = new THREE.Mesh(itemGeo.maschine, solid); o.scale.setScalar(1.25); g.add(o); return o; }), w = worker('#2b9c95', '#ffc629'); w.position.set(1.2, .05, 1.2); w.rotation.y = -2.2; g.add(w); g.userData = { smoke: [1.0, 1.35, -.9], anim(t, on, p) { A.rotation.z = on ? t * 1.6 : .1; B.rotation.z = on ? -t * 2.4 : .3; row.forEach((o, i) => o.position.set(-.95 + i * .68 + (on ? p * .68 : 0), .31, .8)); w.position.y = .05 + (on ? Math.abs(Math.sin(t * 6)) * .03 : 0); } }; return g;
+  },
+  kranwerk() {
+    const { g, k } = hall('#f0dc9a', '#59656f', '#c9b36a'); for (const x of [-1.2, 1.2]) { k.box(.12, 1.25, .12, '#e8a52c', x, .05, .35); k.box(.12, 1.25, .12, '#e8a52c', x, .05, 1.2); k.box(.14, .1, 1.05, '#e8a52c', x, 1.3, .78); } for (const [x, z] of [[-.8, 1.2], [-.55, 1.25]]) k.box(.5, .12, .14, '#b5533c', x, .05, z); g.add(k.mesh());
+    const br = kit(); br.box(2.5, .12, .16, '#ffc629', 0, 0, 0); br.box(.26, .12, .26, '#d6452f', 0, -.12, 0); const B = br.mesh(false); B.position.set(0, 1.4, .78); g.add(B); const rope = new THREE.Mesh(new THREE.BoxGeometry(.03, 1, .03), new THREE.MeshLambertMaterial({ color: '#3b4650' })), o = new THREE.Mesh(itemGeo.kran, solid); o.scale.setScalar(2.1); g.add(rope, o); const w = worker('#e8a52c', '#d6452f'); w.position.set(1.0, .05, 1.0); w.rotation.y = -1.5; g.add(w);
+    g.userData = { smoke: [1.0, 1.35, -.9], anim(t, on, p) { const y = on ? .1 + .25 * Math.sin(p * Math.PI) : .06; B.position.z = .78; o.position.set(.05, y, .8); o.scale.set(2.1, 2.1 * (on ? .35 + .65 * Math.min(1, p * 1.4) : 1), 2.1); rope.visible = on; rope.position.set(0, 1.12, .78); rope.scale.y = .35; w.position.y = .05 + (on ? Math.abs(Math.sin(t * 6)) * .03 : 0); } }; return g;
+  },
+  lokwerk() {
+    const { g, k } = hall('#b5533c', '#1f7a4a', '#7d3a2a'); for (const z of [.62, .98]) k.box(2.8, .04, .05, '#cfd8dd', 0, .08, z); for (let i = 0; i < 9; i++) k.box(.12, .04, .62, '#7c4720', -1.25 + i * .31, .045, .8); k.cyl(.12, .16, 1.0, '#a5674f', 1.05, 1.1, -1.0, 14); k.geo(new THREE.CylinderGeometry(.26, .26, .05, 24), '#fff8e6', 0, 1.0, .16, Math.PI / 2); k.box(.02, .14, .02, '#2b3036', 0, 1.0, .19); k.box(.1, .02, .02, '#2b3036', .04, 1.0, .19); g.add(k.mesh());
+    const o = new THREE.Mesh(itemGeo.lok, solid); o.scale.setScalar(2.5); o.castShadow = true; g.add(o); const sp = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3a0' })); g.add(sp); const w = worker('#1f7a4a', '#ffc629'); w.position.set(-1.15, .05, 1.25); g.add(w);
+    g.userData = { smoke: [1.05, 2.2, -1.0], anim(t, on, p) { const s = on ? .3 + .7 * Math.min(1, p * 1.25) : 1; o.scale.set(2.5 * s, 2.5, 2.5); o.position.set(on && p > .85 ? (p - .85) * 2 : 0, .07, .8); sp.visible = on && Math.sin(t * 23) > .2; sp.position.set(Math.sin(t * 1.7) * .5, .45 + Math.sin(t * 3) * .15, 1.0); w.rotation.y = Math.sin(t) * .5 + .6; } }; return g;
   },
   papierwerk() {
     const g = new THREE.Group(), k = kit(); k.box(1.9, .05, 1.9, '#cfd6c4', 0, 0, 0); k.box(1.1, .82, 1.05, '#eef1e6', -.3, .05, -.36); k.box(1.14, .1, 1.09, '#2f95e0', -.3, .05, -.36); k.box(1.16, .08, 1.11, '#2f95e0', -.3, .87, -.36); for (let i = 0; i < 3; i++) k.win(-.66 + i * .36, .38, .17, 0, .2, .26);
@@ -3347,17 +3484,17 @@ function drawShip(dt) {
   ports.forEach((b, n) => { if (!seas.has(b.id)) seas.set(b.id, []); drawPort(dt, b, seas.get(b.id), n); });
 }
 function drawPort(dt, b, fleetSea, n) {
-  const list = shipsOf(b), key = b.x + ',' + b.y, cap = shipCap(S, b);
+  const list = shipsOf(b), key = b.x + ',' + b.y + '/' + LAND.rev, cap = shipCap(S, b);
   for (let i = 0; i < Math.max(list.length, fleetSea.length); i++) {
     let o = fleetSea[i]; const v = list[i]; if (!v) { o.g.visible = false; continue; }
     if (!o) { o = fleetSea[i] = { g: VEHICLES.schiff(), key: '', u: 0 }; scene.add(o.g); } const g = o.g; g.visible = true; g.scale.setScalar(1 + .06 * Math.min(4, (b.lv || 1) - 1) + .025 * Math.max(0, (b.lv || 1) - 5));
-    if (o.key !== key) { o.key = key; o.path = shipPath(b); o.fresh = true; }
+    if (o.key !== key) { o.key = key; o.path = shipPath(b); o.shut = shipRoute(b).shut; o.fresh = true; } if (o.shut) { g.visible = false; continue; }
     // Wer auf den Kai wartet, liegt ein Stück davor
     const wait = .16, f = v.phase === 'fahrt' ? v.t / (v.sail || 40) : 0; let u = v.phase === 'warten' ? wait : f < .5 ? smooth(Math.min(1, f / .45)) : 1 - smooth(Math.max(0, (f - .55) / .45));
     if (f >= .5 && list.some(q => q !== v && q.phase === 'laden')) u = Math.max(u, wait); o.u = o.fresh || Math.abs(u - o.u) > .4 ? u : o.u + Math.max(-dt * .06, Math.min(dt * .06, u - o.u)); if (v.phase === 'fahrt' && f < .5) o.u = Math.max(u, o.u * (f < .1 ? 1 : 0));
     const p = o.path.getPointAt(o.u), q = o.path.getTangentAt(o.u), back = v.phase === 'warten' || (f >= .5 && o.u > .02) || (v.phase === 'laden' && o.u > .02), a = Math.atan2(q.x, q.z) + (back ? Math.PI : 0);
     let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += o.fresh ? e : e * Math.min(1, dt * .9); o.fresh = false;
-    g.position.set(p.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2.2 * o.u * o.u, -.8 + Math.sin(T * 1.4 + i * 2 + n) * .035, p.z);   // vor der Stadt fahren die Schiffe der Häfen nebeneinander
+    g.position.set(p.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2.2 * Math.pow(Math.max(0, (o.u - .86) / .14), 2), -.8 + Math.sin(T * 1.4 + i * 2 + n) * .035, p.z);   // vor der Stadt fahren die Schiffe der Häfen nebeneinander
     g.rotation.z = Math.sin(T * 1.1 + i) * .02;
     g.userData.box.forEach((w, k) => { w.visible = k < Math.ceil(v.n / cap * 12); });
     if (v.phase === 'fahrt' && (o.sm = (o.sm || 0) + dt) > .5) { o.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
@@ -3664,7 +3801,7 @@ function statUi(dt) {
   if ($('stat').hidden || (statT -= dt) > 0) return; statT = 1; let x = '';
   const num = (v, red) => v < .05 ? '<span class="leer">0</span>' : `<span${red ? ' class="rot"' : ''}>${v < 9.95 ? (Math.round(v * 10) / 10).toLocaleString('de-DE') : fmt(Math.round(v))}</span>`;
   if (statTab === 0) {
-    const a = advice(S).slice(0, 3), ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => TYPES[b.type].out === k || TYPES[b.type].in[k]));
+    const a = advice(S).slice(0, 3), ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => makes(TYPES[b.type], k) || TYPES[b.type].in[k]));
     x = a.length ? a.map(q => `<button class="tip" data-go="${q.go}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}</span></button>`).join('') : S.buildings.length > 1 ? '<div class="tip gut"><img src="' + thumbs.markt + '" alt=""><span>Alles läuft rund, kein Engpass in Sicht.</span></div>' : '';
     x += ks.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${ks.map(k => { const m = rate(S, 'made', k), u = rate(S, 'used', k), v = rate(S, 'sold', k); return `<tr><td><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}${S.stock[k] >= 1 ? `<small>${fmt(S.stock[k])} am Hof</small>` : ''}</span></td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; }).join('')}</tbody></table>` : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
   } else if (statTab === 1) {
@@ -3873,6 +4010,8 @@ const GROUPS = [
   ['Auto', ['motorenwerk', 'karosserie', 'autowerk']],
   ['Bau', ['zementwerk', 'fertighaus']],
   ['Hightech', ['chipfabrik', 'computerwerk', 'bauxitmine', 'aluhuette', 'handywerk', 'flugzeugwerk']],
+  ['Chemie', ['salzmine', 'luftwerk', 'chemiewerk', 'lackwerk', 'duengerwerk', 'pharmawerk']],
+  ['Schwer', ['kohlemine', 'walzwerk', 'maschinenwerk', 'kranwerk', 'lokwerk']],
   ['Papier', ['papierwerk', 'kartonwerk', 'druckerei', 'spieleverlag']],
   ['Strom', ['windrad', 'solar', 'biowerk', '#strom']],
   ['Zukunft', ['labor', '#fors', '#stadt', 'leuchtturm', 'riesenrad', 'flughafen', 'rakete']],
@@ -4124,7 +4263,7 @@ function infoUi() {
   else if (sel) {
     const T = TYPES[sel.type]; t = T.name + ((sel.lv || 1) > 1 ? ', Stufe ' + sel.lv : ''); im = sel.type; x = T.text;
     if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
-      f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + pic(T.out, sel.out) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
+      f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + (T.also ? (heap(sel), wares(T).map(k => pic(k, sel.come[k] || 0)).join('')) : pic(T.out, sel.out)) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (T.store) {
       const g = goodsOf(sel), c = storeCap(sel), sum = Math.round(storeSum(sel)); p = sum / c; x = sum || net(S).gates.has(sel.id) ? 'Kunden holen Auftragsware direkt hier ab. Den Vorrat bekommt eine Fabrik, wenn ihr etwas fehlt.' : 'Schließe es an eine Straße an, dann füllt es sich von selbst.';
       if (!storeUi || storeUi.id !== sel.id || now1() - storeUi.t > 1) { const l = Object.keys(ITEMS).filter(k => g[k] >= 1 || (sel.min && sel.min[k]) || (reserveOf(S, sel, k) && canMake(S, k))).sort((a, b) => (g[b] || 0) - (g[a] || 0)); storeUi = { id: sel.id, t: now1(), f: `<span class="chip pad">${sum} von ${c} Plätzen belegt</span><div class="fleet">` + l.map(k => `<div class="car lag"><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}<small>${Math.round(g[k] || 0)} da</small></span><button class="stp" data-min="${k}" data-dir="-1" aria-label="Weniger Vorrat">−</button><em>${reserveOf(S, sel, k)}<small>Vorrat</small></em><button class="stp" data-min="${k}" data-dir="1" aria-label="Mehr Vorrat">+</button></div>`).join('') + '</div>' }; } f = storeUi.f;
@@ -4263,7 +4402,7 @@ function beltMove(x, y) {
   if (B) {
     const [f, t] = canLink(S, A, B) ? [A, B] : canLink(S, B, A) ? [B, A] : [null, null];
     if (!f) { setGhost(null); hint(S.routes.some(r => r.from === A.id && r.to === B.id || r.from === B.id && r.to === A.id) ? 'Diese beiden sind schon verbunden' : outOf(A) ? TYPES[B.type].name + ' kann ' + ITEMS[outOf(A)].plural + ' nicht verarbeiten' : 'Ziehe vom Hersteller zum Abnehmer', true); return; }
-    const p = findPath(S, f, t) || findRoad(S, f, t); if (!p) { const r = clearWay(S, f.id, t.id); setGhost(null); if (r.err) { hint(r.err, true); return; } drag.w = [f.id, t.id]; setGhost(r.routes[0], true); hint('Bänder im Weg, Loslassen zeigt Umbau ' + coin(r.cost)); return; } setGhost(p, pathCost(p) <= S.money);
+    const p = (!TYPES[f.type].also && findPath(S, f, t)) || findRoad(S, f, t); if (!p) { const r = clearWay(S, f.id, t.id); setGhost(null); if (r.err) { hint(r.err, true); return; } drag.w = [f.id, t.id]; setGhost(r.routes[0], true); hint('Bänder im Weg, Loslassen zeigt Umbau ' + coin(r.cost)); return; } setGhost(p, pathCost(p) <= S.money);
     if (pathCost(p) > S.money) { hint('Zu wenig Münzen: ' + coin(pathCost(p)), true); return; }
     drag.p = [f, t, 0, -1, !!p.tun]; hint((p.tun ? 'Kein Platz für ein Band, Loslassen baut Straße ' : p.into ? 'Loslassen, Bänder laufen zusammen ' : 'Loslassen zum Bauen ') + coin(pathCost(p)));
   } else if (road >= 0) {                                // Finger liegt auf einer Straße: Gebäude dort anschließen
@@ -4389,7 +4528,7 @@ function update(dt) {
   const pulse = .5 + .5 * Math.sin(T * 6); targetRings.forEach(r => { r.material.opacity = .55 + pulse * .4; });
   if (ghost) ghost.position.y = .1 + pulse * .07;
   beltTops.forEach((q, i) => { q.map.offset.x = -(T * BELTS[i].v * 1.5) % 1; });
-  water.material.uniforms.t.value = T; const a = T * .02 + 1.9; boat.position.set(Math.cos(a) * 42, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 45 + 1); boat.rotation.set(Math.sin(T * 1.1) * .04, -a, Math.sin(T * 1.3) * .06);
+  water.material.uniforms.t.value = T; const a = T * .02 + 1.9; boat.position.set(16 + Math.cos(a) * 66, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 52 + 3); boat.rotation.set(Math.sin(T * 1.1) * .04, Math.atan2(-Math.sin(a) * 66, Math.cos(a) * 52), Math.sin(T * 1.3) * .06);
   hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
   if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }

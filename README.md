@@ -55,6 +55,9 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Papier und Druck: Papier aus Stroh, daraus Kartons, Bücher und mit Spielzeug Brettspiele; bis zu 900 Karren statt 600
 - Neuland: an eigenen Ufern Land aufschütten und wieder abtragen, Fahrrinnen bleiben frei
 - Ostland: Kontinent mit 777 Feldern Bauland, Hochbrücke und Bahnhof kommen mit, dunkle Kohlefelsen und helle Salzfelsen
+- Chemie: Salz, Luftzerlegung und Chemiewerk mit zwei Waren je Fabrik, daraus Lack, Dünger und Medizin
+- Schwerindustrie: Kohle, Walzwerk, Maschinenfabrik, Kranwerk und Lokomotivwerk
+- Häfen behalten neben Neuland immer eine freie Fahrrinne, eingeschlossene Häfen werden beim Laden wieder frei
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
