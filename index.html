@@ -2660,11 +2660,19 @@ function railPoint(l, u) {
 // Spitze der Lok auf dem Umlauf: hält hinter der Schleife und fährt immer vorwärts
 const railHead = (l, v = l) => (v.end ? railHalf(l) : 0) + (v.mode === 'fährt' ? v.d / (l.way.length + 1) * railHalf(l) : 0);
 // Höhe der Gleise über dem Bahnsteig je Feld: über kreuzende Strecken und hohe Bänder hinweg, mit sanften Rampen
+let SEAWAY = { key: '', set: new Set() };
+function seaWays(s) {                                     // Wasserfelder, über denen Schiffe fahren: dort steigen die Gleise hoch genug
+  const ports = s.buildings.filter(b => b.ship), key = ports.map(b => b.x + ',' + b.y).join() + '/' + LAND.rev; if (SEAWAY.key === key) return SEAWAY.set; const set = new Set();
+  for (const b of ports) { const l = portLane(b); for (let i = 1; i < l.length; i++) { const [x0, z0] = l[i - 1], [x1, z1] = l[i], n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 2) || 1; for (let j = 0; j <= n; j++) { const x = x0 + (x1 - x0) * j / n, z = z0 + (z1 - z0) * j / n; for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = Math.floor(x + u) + M0, b2 = Math.floor(z + v) + M0; if (inGrid(a, b2) && terrain(a, b2) === 'wasser') set.add(idx(a, b2)); } } } }
+  SEAWAY = { key, set }; return set;
+}
+const SHIP_H = 1.2;
 function railLift(s) {
+  const lanes = seaWays(s);
   const r = {}, at = {}, belts = new Set(s.routes.flatMap(q => (q.cells || []).filter((c, i) => q.over && q.over[i])));
   const M = {};                                          // Höhe je Gleisgruppe: gemeinsame Gleise liegen auf gleicher Höhe, kreuzende darüber
   for (const l of s.rails || []) {
-    const n = l.way.length, mine = l.way.map((c, i) => sidesOf(l, i)), same = l.way.map((c, i) => (M[c] || []).find(q => q.mask & mine[i])), want = l.way.map((c, i) => Math.max(same[i] || at[c] === undefined ? 0 : at[c] + 0.64, belts.has(c) ? 0.22 : 0));
+    const n = l.way.length, mine = l.way.map((c, i) => sidesOf(l, i)), same = l.way.map((c, i) => (M[c] || []).find(q => q.mask & mine[i])), want = l.way.map((c, i) => Math.max(same[i] || at[c] === undefined ? 0 : at[c] + 0.64, belts.has(c) ? 0.22 : 0, lanes.has(c) ? SHIP_H : 0));
     let h = want.map((w, i) => Math.min(Math.max(0, ...want.map((v, j) => v - 0.28 * Math.max(0, Math.abs(i - j) - 0.5))), 0.4 * Math.min(i + 0.5, n - i - 0.5)));
     if (same.some(Boolean)) h = h.map((w, i) => { if (same[i]) return same[i].h; let lo = w, hi = 9; same.forEach((q, j) => { if (q) { const d = Math.abs(i - j); lo = Math.max(lo, q.h - 0.34 * d); hi = Math.min(hi, q.h + 0.4 * d); } }); return Math.min(lo, hi); });
     r[l.id] = h; l.way.forEach((c, i) => { at[c] = Math.max(at[c] || 0, h[i]); if (same[i]) same[i].mask |= mine[i]; else (M[c] = M[c] || []).push({ mask: mine[i], h: h[i] }); });
@@ -4476,7 +4484,7 @@ const boats = [['#d6452f', '#fff8e6'], ['#2f6f8f', '#ffd98a'], ['#3f8a4a', '#f7b
 let ring = null, ringKey = '', ringT = 0;
 function drawBoats(dt) {
   if ((ringT -= dt) <= 0) { ringT = 4; const key = S.map + '/' + LAND.rev + '/' + S.rails.map(l => l.id).join() + '/' + Object.keys(S.road).length + '/' + S.buildings.length; if (key !== ringKey) { ringKey = key; ring = new THREE.CatmullRomCurve3(sailRing(S).map(([x, z]) => new THREE.Vector3(x, 0, z)), true); ring.len = ring.getLength(); } }
-  boats.forEach((o, i) => { const u = (T * 1.25 / ring.len + i / 3 + .3) % 1, p = ring.getPointAt(u), q = ring.getTangentAt(u), k = o.set ? Math.min(1, dt * .8) : 1; o.set = 1; o.position.x += (p.x - o.position.x) * k; o.position.z += (p.z - o.position.z) * k; o.position.y = -.62 + Math.sin(T * 1.6 + i * 2) * .04; o.rotation.set(Math.sin(T * 1.1 + i) * .04, Math.atan2(q.x, q.z), Math.sin(T * 1.3 + i) * .06); });
+  boats.forEach((o, i) => { const u = (T * 1.25 / ring.len + i / 3 + .3) % 1, p = ring.getPointAt(u), q = ring.getTangentAt(u), k = o.at ? Math.min(1, dt * .8) : 1; if (!o.at) o.at = { x: p.x, z: p.z }; o.at.x += (p.x - o.at.x) * k; o.at.z += (p.z - o.at.z) * k; o.position.x = o.at.x; o.position.z = o.at.z; keepOff(vessels, o, 1); o.position.y = -.62 + Math.sin(T * 1.6 + i * 2) * .04; o.rotation.set(Math.sin(T * 1.1 + i) * .04, Math.atan2(q.x, q.z), Math.sin(T * 1.3 + i) * .06); });
 }
 
 // ---------- Lieferfahrzeuge ----------
@@ -4541,7 +4549,7 @@ function drawDrones(dt) {
   for (const b of S.buildings) if (b.drones) for (const [j, d] of b.drones.entries()) {
     let g = flock[i]; if (!g) { g = flock[i] = makeDrone(); g.userData.y = 1; scene.add(g); } i++; g.visible = true; const u = g.userData, [hx, hz] = center(b), home = d.mode === 'ruht' && Math.hypot(d.x - hx, d.z - hz) < .1;
     // im Stand auf dem Dach der Station, unterwegs in Flughöhe
-    const w = j * 2.4 + b.id, rr = .22 + .17 * Math.sqrt(j), px = home ? hx - .5 + (j % 3) * .5 : d.x + Math.cos(w) * rr, pz = home ? hz - .5 + (Math.floor(j / 3) % 3) * .5 : d.z + Math.sin(w) * rr, y = home ? .98 + riseOf(b) : 3.3 + (j + b.id) % 4 * .4 + Math.sin(T * 3 + j) * .05, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
+    const w = j * 2.4 + b.id, rr = .22 + .17 * Math.sqrt(j), px = home ? hx - .5 + (j % 3) * .5 : d.x + Math.cos(w) * rr, pz = home ? hz - .5 + (Math.floor(j / 3) % 3) * .5 : d.z + Math.sin(w) * rr, y = home ? .98 + riseOf(b) : Math.max(3.3, Math.max(tallAt(px, pz), tallAt(px + (px - g.position.x) * 3, pz + (pz - g.position.z) * 3)) + .7) + (j + b.id) % 4 * .4 + Math.sin(T * 3 + j) * .05, k = Math.min(1, dt * 6), dx = px - g.position.x, dz = pz - g.position.z;
     if (Math.hypot(dx, dz) > 6) g.position.set(px, y, pz); g.position.x += dx * Math.min(1, dt * 12); g.position.z += dz * Math.min(1, dt * 12); u.y += (y - u.y) * k; g.position.y = u.y; if (Math.hypot(dx, dz) > .05) { const e = Math.atan2(-dz, dx) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(e), Math.cos(e)) * k; }
     if (home && j > 8 && Math.abs(u.y - y) < .1) g.visible = false;   // auf dem Dach ist Platz für neun
     if (!home) for (const o of u.rot) o.rotation.y += dt * 40; u.item.visible = d.mode === 'bringt'; if (u.item.visible) u.item.geometry = itemGeo[d.k];
@@ -4557,10 +4565,10 @@ const copters = []; function makeHeli() {
 }
 function drawHelis(dt) {
   let i = 0; for (const b of S.buildings) if (b.helis) for (const [j, d] of b.helis.entries()) {
-    let g = copters[i]; if (!g) { g = copters[i] = makeHeli(); g.userData.y = 1; g.userData.l = 0; scene.add(g); } i++; const u = g.userData, [hx, hz] = center(b), home = d.mode === 'ruht' && Math.hypot(d.x - hx, d.z - hz) < .1, pad = j % 2 ? [.72, .62] : [-.62, -.62]; if (home && j > 1) { g.visible = u.sh.visible = false; continue; } g.visible = true;
-    const px = home ? hx + pad[0] : d.x, pz = home ? hz + pad[1] : d.z, y = home ? .32 : d.land ? 2.7 + riseOf(b) * .2 : 5.1 + (j + b.id) % 4 * .55, k = Math.min(1, dt * 2.4), dx = px - g.position.x, dz = pz - g.position.z; if (Math.hypot(dx, dz) > 9) g.position.set(px, y, pz); const e = Math.min(1, dt * 9); g.position.x += dx * e; g.position.z += dz * e; u.y += (y + (home ? 0 : Math.sin(T * 1.7 + j) * .05) - u.y) * k; g.position.y = u.y;
+    let g = copters[i]; if (!g) { g = copters[i] = makeHeli(); g.userData.y = 1; g.userData.l = 0; scene.add(g); } i++; const u = g.userData, [hx, hz] = center(b), home = d.mode === 'ruht' && Math.hypot(d.x - hx, d.z - hz) < .1, pad = j % 2 ? [.72, .62] : [-.62, -.62]; if (home && j > 1) { g.visible = u.sh.visible = false; continue; } g.visible = true; if (u.bx !== undefined) { g.position.x = u.bx; g.position.z = u.bz; }
+    const px = home ? hx + pad[0] : d.x, pz = home ? hz + pad[1] : d.z, y = home ? .32 : d.land ? Math.max(2.7 + riseOf(b) * .2, tallAt(px, pz) + 1.3) : Math.max(5.1, tallAt(px, pz) + 1.6) + (j + b.id) % 4 * .55, k = Math.min(1, dt * 2.4), dx = px - g.position.x, dz = pz - g.position.z; if (Math.hypot(dx, dz) > 9) g.position.set(px, y, pz); const e = Math.min(1, dt * 9); g.position.x += dx * e; g.position.z += dz * e; u.bx = g.position.x; u.bz = g.position.z; u.y += (y + (home ? 0 : Math.sin(T * 1.7 + j) * .05) - u.y) * k; g.position.y = u.y;
     const sp = Math.hypot(dx, dz); if (sp > .03) { const a = Math.atan2(-dz, dx) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4); } u.l += (Math.min(.2, sp * .25) - u.l) * k; u.body.rotation.z = -u.l; u.r = (u.r || 0) + dt * (home ? 1.5 : 26) * (tempo ? 1 : 0); u.rot[0].rotation.y = u.r; u.rot[1].rotation.y = -u.r;
-    const c = d.n > 0 ? Math.max(1, Math.min(8, Math.ceil(d.n / heliCap(S, b) * 8))) : 0; u.net.visible = !home; u.net.rotation.z = u.l * 1.6; u.load.forEach((o, q) => { o.visible = q < c; if (o.visible) o.geometry = itemGeo[d.k]; }); u.sh.visible = true; u.sh.position.set(g.position.x + .5, .07, g.position.z - .3); u.sh.rotation.y = g.rotation.y;
+    const c = d.n > 0 ? Math.max(1, Math.min(8, Math.ceil(d.n / heliCap(S, b) * 8))) : 0; u.net.visible = !home; u.net.rotation.z = u.l * 1.6; u.load.forEach((o, q) => { o.visible = q < c; if (o.visible) o.geometry = itemGeo[d.k]; }); if (!home) keepOff(copterL, g, 1, d); u.sh.visible = true; u.sh.position.set(g.position.x + .5, .07, g.position.z - .3); u.sh.rotation.y = g.rotation.y;
   }
   for (; i < copters.length; i++) copters[i].visible = copters[i].userData.sh.visible = false;
 }
@@ -4586,6 +4594,8 @@ function drawShip(dt) {
   for (const [id, l] of seas) if (!ports.some(b => b.id === id)) { for (const o of l) if (o) scene.remove(o.g); seas.delete(id); }
   ports.forEach((b, n) => { if (!seas.has(b.id)) seas.set(b.id, []); drawPort(dt, b, seas.get(b.id), n); });
 }
+// Liegeplätze vor der Stadt: im Bogen um die Stadtinsel, jedes Schiff hat seinen eigenen
+function cityBerth(s, x, u) { const q = Math.pow(Math.max(0, (u - .78) / .22), 1.5); if (!q) return [0, 0]; s %= 9; const dz = (s % 2 ? 1 : -1) * Math.ceil(s / 2) * 1.75, dx = (Math.sqrt(10.4 * 10.4 - dz * dz) - 9.2) * Math.min(1, s) * (x > TOWN[0] ? 1 : -1); return [dx * q, dz * q]; }
 function drawPort(dt, b, fleetSea, n) {
   const list = shipsOf(b), key = b.x + ',' + b.y + '/' + LAND.rev, cap = shipCap(S, b);
   for (let i = 0; i < Math.max(list.length, fleetSea.length); i++) {
@@ -4597,12 +4607,28 @@ function drawPort(dt, b, fleetSea, n) {
     if (f >= .5 && list.some(q => q !== v && q.phase === 'laden')) u = Math.max(u, wait); o.u = o.fresh || Math.abs(u - o.u) > .4 ? u : o.u + Math.max(-dt * .06, Math.min(dt * .06, u - o.u)); if (v.phase === 'fahrt' && f < .5) o.u = Math.max(u, o.u * (f < .1 ? 1 : 0));
     const p = o.path.getPointAt(o.u), q = o.path.getTangentAt(o.u), back = v.phase === 'warten' || (f >= .5 && o.u > .02) || (v.phase === 'laden' && o.u > .02), a = Math.atan2(q.x, q.z) + (back ? Math.PI : 0);
     let e = a - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += o.fresh ? e : e * Math.min(1, dt * .9); o.fresh = false;
-    g.position.set(p.x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 2.2 * Math.pow(Math.max(0, (o.u - .86) / .14), 2), -.8 + Math.sin(T * 1.4 + i * 2 + n) * .035, p.z);   // vor der Stadt fahren die Schiffe der Häfen nebeneinander
-    g.rotation.z = Math.sin(T * 1.1 + i) * .02;
+    const B = cityBerth(n + i * seas.size, p.x, o.u); g.position.set(p.x + B[0], -.8 + Math.sin(T * 1.4 + i * 2 + n) * .035, p.z + B[1]);   // vor der Stadt fahren die Schiffe der Häfen nebeneinander
+    g.rotation.z = Math.sin(T * 1.1 + i) * .02; keepOff(vessels, g, 1.25 * g.scale.x);
     g.userData.box.forEach((w, k) => { w.visible = k < Math.ceil(v.n / cap * 12); });
     if (v.phase === 'fahrt' && (o.sm = (o.sm || 0) + dt) > .5) { o.sm = 0; if (puffs.length < 140) puffs.push({ x: p.x - Math.sin(g.rotation.y) * 1.18, y: .75, z: p.z - Math.cos(g.rotation.y) * 1.18, t: 0, s: .8, w: Math.random() }); }
   }
 }
+// Fahrzeuge auf dem Wasser und in der Luft weichen einander aus, jedes nach rechts. Wer liegt oder fest steht, wird umfahren
+const b_fix = new Map(); let sdtLast = 0; const SIDE = new WeakMap(), vessels = [], copterL = [];
+const keepOff = (list, g, r, key = g) => { list.push({ g, r, key, x: g.position.x, z: g.position.z }); };
+function giveWay(list, dt, land) {
+  const soft = 1.7, step = Math.min(1, dt * 1.1); for (const a of list) { let q = SIDE.get(a.key); if (!q) SIDE.set(a.key, q = { x: 0, z: 0, px: a.x, pz: a.z, vx: 0, vz: 0 }); const jump = Math.hypot(a.x - q.px, a.z - q.pz) > 3; if (dt > 0) { const k = Math.min(1, dt * 4); q.vx += ((jump ? 0 : (a.x - q.px) / dt) - q.vx) * k; q.vz += ((jump ? 0 : (a.z - q.pz) / dt) - q.vz) * k; } q.px = a.x; q.pz = a.z; if (jump) q.x = q.z = 0; a.q = q; a.v = a.still ? 0 : Math.hypot(q.vx, q.vz); a.tx = 0; a.tz = 0; }
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j], far = (a.r + b.r) * soft; if (Math.abs(a.x - b.x) > far + 2 || Math.abs(a.z - b.z) > far + 2 || (a.v < .12 && b.v < .12)) continue; const dx = a.x + a.q.x - b.x - b.q.x, dz = a.z + a.q.z - b.z - b.q.z, d = Math.hypot(dx, dz) || .01; if (d >= far) continue;
+    const w = (far - d) * 1.25, sa = a.v < .12 ? 0 : b.v < .12 ? 1 : .55, sb = b.v < .12 ? 0 : a.v < .12 ? 1 : .55; for (const [p, s, sg] of [[a, sa, 1], [b, sb, -1]]) { if (!s) continue; const l = p.v || 1, rx = -p.q.vz / l, rz = p.q.vx / l; let nx = dx / d * sg, nz = dz / d * sg; const side = nx * rx + nz * rz, t = Math.abs(side) < .25 ? 1 : Math.sign(side); nx = nx * .35 + rx * t; nz = nz * .35 + rz * t; const m = Math.hypot(nx, nz) || 1; p.tx += nx / m * w * s; p.tz += nz / m * w * s; }
+  }
+  for (const a of list) { const q = a.q; if (a.fix) continue; let tx = a.v < .12 ? q.x * .6 : a.tx, tz = a.v < .12 ? q.z * .6 : a.tz; if (!a.tx && !a.tz && a.v >= .12) tx = tz = 0; const l = Math.hypot(tx, tz), top = a.r * 2.4; if (l > top) { tx *= top / l; tz *= top / l; } q.x += (tx - q.x) * step; q.z += (tz - q.z) * step; if (Math.abs(q.x) + Math.abs(q.z) > .02) { if (land && sea(a.x + q.x, a.z + q.z) < .9) { q.x *= .9; q.z *= .9; } a.g.position.x = a.x + q.x; a.g.position.z = a.z + q.z; } }
+  list.length = 0;
+}
+// Wie hoch ist die Bebauung? Drohnen und Hubschrauber fliegen darüber hinweg statt hindurch
+const TALL = new Map(); let tallKey = ''; const box3 = new THREE.Box3();
+function tallStep() { const key = S.buildings.length + '/' + S.buildings.reduce((n, b) => n + (b.lv || 1) * 7 + b.x * 31 + b.y, 0); if (key === tallKey) return; tallKey = key; TALL.clear(); for (const b of S.buildings) { const v = views.get(b.id), t = TYPES[b.type]; if (!v || t.deco) continue; if (v.tall === undefined || v.tallLv !== (b.lv || 1)) { let h = 0; v.g.updateMatrixWorld(true); for (const o of v.g.children) if (o.geometry && o.geometry.userData.parts) { box3.setFromObject(o); h = Math.max(h, box3.max.y); } v.tall = Math.min(7.5, h); v.tallLv = b.lv || 1; } for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) TALL.set(idx(b.x + i, b.y + j), v.tall); } }
+const tallAt = (x, z) => { const a = Math.floor(x) + M0, b = Math.floor(z) + M0; return inGrid(a, b) ? TALL.get(idx(a, b)) || 0 : 0; };
 // Containerschiff der Werft: liegt am Ufer, fährt zur Stadt und zurück
 const boxShips = new Map();
 function drawBoxShip() {
@@ -4613,7 +4639,7 @@ function drawBox(b) {
   if (!boxShip) { const g = boxModel(1).mesh(); g.castShadow = true; scene.add(g); boxShips.set(b.id, boxShip = { g, key: '' }); } const key = b.x + ',' + b.y + '/' + LAND.rev, o = boxShip;
   if (o.key !== key) { o.key = key; const d = dockAt(b.x, b.y); o.path = d && !shipRoute(d).shut ? shipPath(d) : null; } o.g.visible = !!o.path; if (!o.path) return;
   const f = Math.min(1, (b.fly || 0) / BOX_RUN), out = f < .5, u = Math.min(.999, smooth(f < .06 ? 0 : out ? Math.min(1, (f - .06) / .4) : 1 - Math.max(0, Math.min(1, (f - .53) / .4)))), p = o.path.getPointAt(u), q = o.path.getTangentAt(u), s = f < .5 && u > 0 ? 1 : -1;
-  let a = Math.atan2(q.x, q.z) + (s < 0 ? Math.PI : 0), e = a - o.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); o.g.rotation.y += e * .03; o.g.position.set(p.x, -.82 + Math.sin(T * 1.1) * .03, p.z); o.g.rotation.z = Math.sin(T * .9) * .012;
+  let a = Math.atan2(q.x, q.z) + (s < 0 ? Math.PI : 0), e = a - o.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); o.g.rotation.y += e * .03; const B = cityBerth(7 + b.id % 2, p.x, u); o.g.position.set(p.x + B[0], -.82 + Math.sin(T * 1.1) * .03, p.z + B[1]); o.g.rotation.z = Math.sin(T * .9) * .012; keepOff(vessels, o.g, 2.1);
 }
 // Satelliten und Raumstation ziehen hoch über den Inseln ihre Bahn
 const sats = []; let station = null;
@@ -4713,7 +4739,7 @@ const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, clean, 13
 // LKWs: Kabine vorn, lange Ladefläche. Auf Asphalt größer und mit Plane über der Kabine
 const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
 const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, clean, 500); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
-const slack = new WeakMap(), sway = new WeakMap();
+const slack = new WeakMap(), sway = new WeakMap(), QUEUE = 2.9;   // so lang wird eine sichtbare Warteschlange, der Rest wartet im Hof
 // In einer Kurve der Hauptstraße laufen die Spuren als Kreisbögen um die innere Ecke
 function onBend(x, z, side = null, c = -1) {
   const cx = Math.floor(x + M0), cz = Math.floor(z + M0), b = net(S).bend[inGrid(cx, cz) ? idx(cx, cz) : -1]; if (!b) return null; const u = (x - b.x) * b.sx, v = (z - b.z) * b.sz, l = Math.hypot(u, v) || 1;
@@ -4727,11 +4753,12 @@ function drawCarts(dt) {
   const all = []; for (const c of S.carts) if (c.mode !== 'steht' && show(c)) all.push({ r: c, L: routeLen(c), d: c.mode === 'laedt' ? .4 : Math.min(routeLen(c), ahead(c)), me: c, big: !!c.big, park: c.mode === 'laedt', k: c.n ? c.k : null, n: c.n || 1, s: 1 });
   for (const c of all) { const q = routePoint(c.r, c.s > 0 ? c.d : c.L - c.d); c.x = q[0]; c.z = q[1]; c.tx = q[3] * c.s; c.tz = q[4] * c.s; c.back = 0; c.left = laneOf(c, net(S).wide) < 0; }
   // Treffen sich Karren verschiedener Verbindungen, fällt der hintere etwas zurück
-  const near = new Map(), key = (x, z) => Math.floor(x / 1.1) * 4096 + Math.floor(z / 1.1);   // nur Nachbarn vergleichen, sonst wird es bei vielen Karren langsam
-  for (const a of all) { if (a.park) continue; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const b of near.get(key(a.x + u * 1.1, a.z + v * 1.1)) || []) { const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; if (f >= 0) a.back = Math.min(1.7, Math.max(a.back, gap - f + b.back)); else b.back = Math.min(1.7, Math.max(b.back, gap + f + a.back)); } const q = key(a.x, a.z); (near.get(q) || near.set(q, []).get(q)).push(a); }
+  const pairs = [], near = new Map(), key = (x, z) => Math.floor(x / 1.1) * 4096 + Math.floor(z / 1.1);   // nur Nachbarn vergleichen, sonst wird es bei vielen Karren langsam
+  for (const a of all) { if (a.park) continue; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const b of near.get(key(a.x + u * 1.1, a.z + v * 1.1)) || []) { const dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || a.park || b.park || a.left !== b.left) continue; const gap = .56 + (a.big + b.big) * .25; if ( a.tx * b.tx + a.tz * b.tz < .8) continue; const f = dx * a.tx + dz * a.tz; if (Math.abs(dx * a.tz - dz * a.tx) > .2 || Math.abs(f) >= gap) continue; pairs.push(f >= 0 ? a : b, f >= 0 ? b : a, gap - Math.abs(f)); } const q = key(a.x, a.z); (near.get(q) || near.set(q, []).get(q)).push(a); }
+  for (let k = 0; k < 4; k++) { let moved = false; for (let i = 0; i < pairs.length; i += 3) { const late = pairs[i], v = pairs[i + 2] + pairs[i + 1].back; if (v <= late.back + .01) continue; if (v > QUEUE) { if (pairs[i + 2] > .3) late.hide = true; if (late.back < QUEUE) { late.back = QUEUE; moved = true; } } else { late.back = v; moved = true; } } if (!moved) break; }   // der Abstand wandert durch die ganze Schlange
   const n = [0, 0, 0], m = [0, 0], WD = net(S).wide;
   for (const c of all) {
-    let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d); let tx = q[3] * c.s, tz = q[4] * c.s; const aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), bow = onBend(q[0], q[1], side); if (bow) { const f = bow[2] * tx + bow[3] * tz < 0 ? -1 : 1, l = Math.hypot(bow[2], bow[3]) || 1; tx = bow[2] * f / l; tz = bow[3] * f / l; } const x = bow ? bow[0] : q[0] - tz * side, z = bow ? bow[1] : q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
+    if (c.hide) { slack.set(c.me, c.back); continue; } let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d); let tx = q[3] * c.s, tz = q[4] * c.s; const aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), bow = onBend(q[0], q[1], side); if (bow) { const f = bow[2] * tx + bow[3] * tz < 0 ? -1 : 1, l = Math.hypot(bow[2], bow[3]) || 1; tx = bow[2] * f / l; tz = bow[3] * f / l; } const x = bow ? bow[0] : q[0] - tz * side, z = bow ? bow[1] : q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
     if (c.big) {
       const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 500) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), up = rise(x, z), y = .04 + up + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006), rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
       if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + Math.tan(rz) * a + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
@@ -5466,7 +5493,7 @@ function cutterWay(b) { const [x, z] = center(b); let best = null; for (let i = 
 function drawCutters(dt) {
   for (const [id, o] of cutters) if (!S.buildings.some(b => b.id === id && b.type === 'fischerei')) { scene.remove(o.g); cutters.delete(id); }
   for (const b of S.buildings) { if (b.type !== 'fischerei') continue; let o = cutters.get(b.id); if (!o) { const k = kit(); k.box(.42, .18, .95, '#2f6f8f', 0, 0, 0); k.geo(new THREE.ConeGeometry(.21, .36, 4), '#2f6f8f', 0, .09, .64, Math.PI / 2, 0, 0, 1.4, 1, .6); k.box(.36, .03, .9, '#e2b878', 0, .18, 0); k.box(.26, .26, .26, '#ffffff', 0, .2, -.2); k.box(.3, .04, .32, '#d6452f', 0, .46, -.2); k.cyl(.02, .02, .7, '#8a5a30', 0, .2, .12, 6); k.box(.02, .02, .5, '#8a5a30', 0, .8, .35, 0, .35); k.box(.2, .1, .2, '#8fb3c4', 0, .2, .3); const g = k.mesh(false); scene.add(g); cutters.set(b.id, o = { g, key: '' }); }
-    const key = b.x + ',' + b.y + '/' + LAND.rev; if (o.key !== key) { o.key = key; o.way = cutterWay(b); } o.g.visible = !!o.way; if (!o.way) continue; const u = ((T + b.id * 3) % 30) / 30, q = u < .38 ? smooth(u / .38) : u < .55 ? 1 : u < .93 ? 1 - smooth((u - .55) / .38) : 0, [x, z] = center(b), r = o.way.r + (o.way.e - o.way.r) * q, back = u > .5; o.g.position.set(x + Math.cos(o.way.a) * r, -.62 + Math.sin(T * 1.7 + b.id) * .03, z + Math.sin(o.way.a) * r); let a = Math.atan2(Math.cos(o.way.a), Math.sin(o.way.a)) + (back ? Math.PI : 0) - o.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); o.g.rotation.y += a * Math.min(1, dt * 1.5); o.g.rotation.z = Math.sin(T * 1.2 + b.id) * .04; }
+    const key = b.x + ',' + b.y + '/' + LAND.rev; if (o.key !== key) { o.key = key; o.way = cutterWay(b); } o.g.visible = !!o.way; if (!o.way) continue; const u = ((T + b.id * 3) % 30) / 30, q = u < .38 ? smooth(u / .38) : u < .55 ? 1 : u < .93 ? 1 - smooth((u - .55) / .38) : 0, [x, z] = center(b), r = o.way.r + (o.way.e - o.way.r) * q, back = u > .5; o.g.position.set(x + Math.cos(o.way.a) * r, -.62 + Math.sin(T * 1.7 + b.id) * .03, z + Math.sin(o.way.a) * r); let a = Math.atan2(Math.cos(o.way.a), Math.sin(o.way.a)) + (back ? Math.PI : 0) - o.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); o.g.rotation.y += a * Math.min(1, dt * 1.5); o.g.rotation.z = Math.sin(T * 1.2 + b.id) * .04; keepOff(vessels, o.g, .8); }
 }
 // Erntezeiten: kurzer Hinweis, wenn die Jahreszeit wechselt
 let seasonWas = null; function seasonTick() { const q = S.map + '/' + seasonOf(S); if (seasonWas === q) return; const first = seasonWas === null || seasonWas.split('/')[0] !== String(S.map); seasonWas = q; if (first) return; const l = HARVEST[seasonOf(S)].filter(t => count(S, t)); if (l.length) hint(SEASON[seasonOf(S)] + ': ' + l.map(t => TYPES[t].name).join(', ') + ' mit 30 % mehr Ertrag', false, 4500); }
@@ -6056,7 +6083,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 72; $('ver').textContent = 'Version ' + VER;
+const VER = 73; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
@@ -6144,7 +6171,7 @@ function update(dt) {
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
   drawCarts(sdt); drawTrains(sdt); drawGauges();
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
-  drawFleet(sdt); drawShip(sdt); drawBoxShip(); drawSpace(); drawDrones(sdt); drawHelis(sdt || dt * .0001); drawFolk(); drawFlags(); showPiece(); undoUi();
+  sdtLast = sdt; tallStep(); drawFleet(sdt); drawShip(sdt); drawBoxShip(); drawSpace(); drawDrones(sdt); drawHelis(sdt || dt * .0001); giveWay(copterL, sdt, false); drawFolk(); drawFlags(); showPiece(); undoUi();
   crane.visible = !!S.dock2; if (S.dock2) crane.userData.cat.position.x = S.fleet.some(v => v.phase === 'fahrt' && v.town && v.d > LOOP - 4.4) ? Math.sin(T * 1.8) * .42 - .3 : -.45;
   for (let i = floats.length; i--;) { const f = floats[i]; f.t += dt / 1.8; if (f.t >= 1) { f.d.remove(); floats.splice(i, 1); continue; } const p = toScreen(f.x, f.y + f.t * 1.3, f.z); f.d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; f.d.style.opacity = Math.min(1, (1 - f.t) * 3); }
   // Band zum Bildrand gezogen: Ansicht läuft mit
@@ -6153,6 +6180,8 @@ function update(dt) {
   if (ghost) ghost.position.y = .1 + pulse * .07;
   beltTops.forEach((q, i) => { q.map.offset.x = -(TT * BELTS[i].v * 1.5) % 1; });
   water.material.uniforms.t.value = T; drawBoats(dt); drawCutters(dt); seasonTick();
+  for (const b of S.buildings) { const P = b.rig ? rigAt(b.x, b.y, b.rig) : b.type === 'windrad' && terrain(b.x, b.y) === 'wasser' ? center(b) : null; if (P) { b_fix.set(b.id, b_fix.get(b.id) || {}); vessels.push({ g: null, key: b_fix.get(b.id), r: b.rig ? 1.5 : .9, x: P[0], z: P[1], fix: true, still: true }); } }
+  giveWay(vessels, sdtLast, true);
   hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
   if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }

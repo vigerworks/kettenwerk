@@ -102,6 +102,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Patente kosten je Stufe 12 % mehr, der Text nennt jetzt den richtigen Wert.
 - Nahrung: Höfe mit Tieren, Fischerei, Molkerei bis Pizzeria, Supermarkt. 15 neue Waren, ab den ersten Minuten.
 - Mist und Dünger, Rezeptbaum, Speisekarte, Freizeitpark mit Zoo und Achterbahn, Erntezeiten.
+- Schiffe, Boote und Hubschrauber halten Abstand, eigene Liegeplätze vor der Stadt, Gleise steigen über Fahrrinnen.
+- Wartende Karren stehen hintereinander, Drohnen fliegen über hohe Gebäude hinweg.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
