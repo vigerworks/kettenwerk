@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover,interactive-widget=resizes-content">
 <title>Kettenwerk</title>
 <meta name="claude:search" content="Kettenwerk ist ein gemütliches Aufbauspiel im Browser: Auf einer sonnigen 3D-Insel baut man Holzfäller, Sägewerke und Möbelwerkstätten, zieht Förderbänder dazwischen und verkauft die Waren per LKW in die Stadt. Isometrische Ansicht, bunte Gebäude, Ziele mit Belohnung, kein Zeitdruck. Fabrikspiel, Tycoon, Produktionskette, Wirtschaftssimulation.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,7 +40,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #goal .rw{position:absolute;right:10px;top:8px;font-size:15px;font-weight:700;color:#9a6200}
 #gi{float:left;width:42px;height:36px;object-fit:contain;margin:-1px 8px 0 -4px}
 .bar{clear:both}
-#goal.zu p{display:none}
+#pz{display:none}#col.eng{grid-template-columns:minmax(0,1fr) auto;align-items:stretch}#col.eng #goal{padding:6px 11px 7px}#col.eng #goal b{font-size:14px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#col.eng :is(#goal p,.rw,#gi,#pill b,.parts){display:none}#col.eng .bar{height:6px;margin-top:5px}#col.eng #pill{padding:6px 11px 7px;align-content:start}#col.eng #pz{display:block;font-size:14px;line-height:1.2;white-space:nowrap}#pz .bar i{display:block}
 .bar{height:12px;border-radius:8px;background:#e5cfa4;overflow:hidden;margin-top:7px;position:relative}
 .bar i{display:block;height:100%;background:linear-gradient(#7fd35f,#4fa83a);border-radius:8px;width:0}
 #zoom{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(204px + env(safe-area-inset-top));width:46px;border-radius:23px;display:flex;flex-direction:column;align-items:center}
@@ -50,21 +50,23 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #zt b{position:absolute;left:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--go);border:3px solid #fff;box-shadow:0 2px 4px #0005}
 #zt:focus-visible{outline:3px solid #fff;border-radius:10px}
 @media(min-width:460px){#zoom{top:calc(64px + env(safe-area-inset-top))}}
-#dock{position:fixed;left:0;right:0;bottom:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003}
-#tabs{display:flex;justify-content:safe center;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;gap:3px;padding:4px 5px 0;max-width:560px;margin:0 auto}
-#tabs::-webkit-scrollbar{display:none}
-#tabs button{flex:1 0 auto;min-height:36px;padding:0 7px;border-radius:12px 12px 0 0;font-size:15px;color:#ffe9c9;position:relative}
-#tabs button[aria-selected=true]{background:#5f3415;color:#fff}
-#tabs .neu::after{content:"";position:absolute;right:2px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid #7c4720}
-#cards{display:flex;justify-content:safe center;gap:8px;padding:7px 8px 4px;background:#5f3415;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
-#cards::-webkit-scrollbar{display:none}
-.card{flex:none;width:92px;padding:3px 2px 5px;border-radius:14px;background:var(--paper);border:3px solid #e2b878;text-align:center;box-shadow:0 3px 0 #0004;touch-action:pan-x}
+#dock{position:fixed;left:0;right:0;bottom:0;pointer-events:none}#dock>*{pointer-events:auto}
+#bar2{display:flex;gap:10px;width:min(440px,calc(100vw - 16px));margin:0 auto;padding:0 0 calc(12px + env(safe-area-inset-bottom));pointer-events:none}#bar2 .btn{pointer-events:auto;min-height:52px;border:3px solid #fff6e0;box-shadow:0 4px 0 #0004}#bar2 svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#ueo.neu,#bau.neu{position:relative}#bau.neu::after{content:"";position:absolute;right:8px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid #fff}
+#bp{padding:6px 8px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(var(--wood),var(--woodd));border-top:4px solid #d9995a;box-shadow:0 -3px 10px #0003;max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}#bp>*{max-width:560px;margin-left:auto;margin-right:auto}
+#bh{display:flex;align-items:center;gap:8px;color:#fff;min-height:44px}#bh b{flex:1;font-size:19px;white-space:nowrap}#bh button{width:44px;height:44px;display:grid;place-items:center;flex:none}#bh svg{width:25px;height:25px;fill:none;stroke:#ffe9c9;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#bq{width:128px}
+input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px solid #e2b878;border-radius:12px;background:#fffaf0;color:var(--ink);padding:0 10px;min-width:0;user-select:text;-webkit-user-select:text}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#tabs .gh{grid-column:1/-1}
+.gh{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var(--soft)}#bp .gh{color:#ffe2b8;margin-top:5px;margin-bottom:0}#bp>.gh{margin:8px auto 4px}
+#tabs button{position:relative;border-radius:12px;background:#fff6e0;border:2px solid #e2b878;padding:2px 1px 4px;text-align:center}#tabs img{display:block;width:52px;height:38px;object-fit:contain;margin:0 auto}#tabs span{display:block;font-size:13px;line-height:1.1}
+#tabs .neu::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #7c4720}
+#cards,.kach{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.kach{grid-template-columns:repeat(3,minmax(0,1fr))}.kach .card span{min-height:1.1em}.kach .card em{display:block;font-size:13px;font-weight:500;color:var(--soft);letter-spacing:0;margin-top:1px}
+.card{min-width:0;padding:3px 2px 5px;border-radius:14px;background:var(--paper);border:3px solid #e2b878;text-align:center;box-shadow:0 3px 0 #0004;touch-action:pan-y}
 .card:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
-.card img{width:78px;height:54px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
-.card span{display:block;font-size:13px;line-height:1.1;min-height:1.1em;white-space:nowrap;letter-spacing:-.01em}
-.card em{font-style:normal;white-space:nowrap;font-size:15px;font-weight:700}
+.card img{max-width:100%;width:78px;height:54px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
+.card span{display:grid;align-items:center;font-size:13px;line-height:1.08;min-height:2.16em;letter-spacing:-.01em;hyphens:manual}
+.card em{font-style:normal;white-space:nowrap;font-size:14px;font-weight:700;letter-spacing:-.02em}
 .card.arm em{color:var(--bad)}
-.card.zu{background:#d9c8a6}.card.zu img{filter:brightness(0) opacity(.35)}.card.zu em{font-size:13px;color:var(--soft)}
+.card.zu{background:#d9c8a6}.card.zu img{filter:brightness(0) opacity(.35)}.card.zu em{font-size:12px;white-space:normal;line-height:1.05;display:block;color:var(--soft)}
 .sheet{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 16px));padding:12px 14px 14px}
 .sheet h2{margin:0;font-size:20px;line-height:1.1;font-weight:700}
 .sheet p{margin:4px 0 0;font-size:15px;font-weight:500;color:var(--soft)}
@@ -102,7 +104,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .bub.stau{color:var(--bad)}
 .float .coin{margin:0 4px 0 1px}
-#info,#men,#fors,#erf,#isl,#sta,#chef,#wel,#stat{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
+#ueb,#info,#men,#fors,#erf,#isl,#sta,#chef,#wel,#stat{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
 .pips{display:inline-flex;gap:3px;vertical-align:.05em;margin-left:3px}.pips i{width:10px;height:10px;border-radius:50%;background:#d9c39a}.pips i.an{background:var(--go)}
 #erb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ach{background:#f3e6ca;border-radius:12px;padding:8px 9px;line-height:1.2}.ach img{width:52px;height:40px;object-fit:contain;display:block;filter:grayscale(1) opacity(.5)}.ach b{display:block;font-size:15px}.ach small{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-top:2px}.ach .bar{height:8px;margin-top:5px}.ach em{font-style:normal;font-size:14px;color:#2c6a1c}.ach.an{background:#ffe9a8}.ach.an img{filter:none}
 .float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
@@ -111,11 +113,16 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tip{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fdeec0;border:2px solid #e9bf55;border-radius:12px;padding:5px 10px 5px 5px;margin-bottom:6px;font-size:15px;line-height:1.2;min-height:48px}.tip img{width:46px;height:36px;object-fit:contain;flex:none}.tip.gut{background:#e3f2d3;border-color:#a9d48c}
 .tab{width:100%;border-collapse:collapse;font-size:15px}.tab th{font-weight:600;font-size:13px;color:var(--soft);text-align:right;padding:4px 4px 5px}.tab th:first-child{text-align:left}.tab td{text-align:right;padding:2px 4px;border-top:2px solid #f0dfba;font-variant-numeric:tabular-nums}.tab td:first-child{text-align:left}.tab img{width:36px;height:30px;object-fit:contain;vertical-align:middle;margin-right:5px}.tab td span{display:inline-block;vertical-align:middle}.tab small{display:block;font-size:12px;font-weight:500;color:var(--soft);line-height:1}.tab .leer{color:#b8a27f}.tab .rot{color:var(--bad)}
 .wk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 0;border-top:2px solid #f0dfba;min-height:48px}.wk img{width:48px;height:38px;object-fit:contain;flex:none}.wk>span{flex:1;min-width:0;line-height:1.15}.wk small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.wk em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}.wk .bar{width:74px;height:9px;margin:0;flex:none}
-#stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
+#stat .wk.in{padding-left:12px}#stat h3{font-size:15px;margin:12px 0 4px;font-weight:700}#stat h3:first-child{margin-top:2px}.cols{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:2px solid #d9c39a;position:relative;margin-top:6px}.cols button{flex:1;max-width:24px;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:1px}.cols button.an i{background:var(--woodd)}.cols u{position:absolute;left:0;right:0;top:0;border-top:1px dashed #d9c39a;text-decoration:none;font-size:12px;color:var(--soft);pointer-events:none}.ax{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--soft)}
 #flu{position:fixed;left:8px;right:8px;margin:0 auto;max-width:460px;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 10px 9px}#flu p{margin:5px 2px 6px;font-size:14px;color:var(--soft)}#flu .fk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#flu .fk button{flex:none;min-width:50px;height:44px;border:3px solid transparent;border-radius:12px;background:#f3e0b8;color:var(--ink);font:600 15px Fredoka,sans-serif;padding:0 5px}#flu .fk button.on{border-color:var(--go);background:#f3f3cf}#flu .fk img{width:36px;height:31px;object-fit:contain;display:block}#flu .fl{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}#flu .fl span{display:flex;align-items:center;gap:4px;white-space:nowrap}#flu .fl i,.dot{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block;margin-right:3px}#flu .btn{margin-left:auto;flex:none;min-height:42px;font-size:16px;padding:0 14px}
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
 #sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
 .gl{padding-left:12px}
+.zl{display:flex;width:100%;margin-top:7px;padding:8px 12px;min-height:50px;align-items:center;background:#f3e0b8;border-radius:12px;text-align:left;line-height:1.2}.zl span{flex:1}.zl small{display:block;font-size:14px;font-weight:500;color:var(--soft)}.zl::after,.grp>i{content:"";flex:none;width:9px;height:9px;border:solid var(--soft);border-width:3px 3px 0 0;transform:rotate(45deg);margin-left:8px}.ort{padding:4px 12px 4px 6px}.ort img{width:52px;height:40px;object-fit:contain;margin-right:8px}.zl:active{background:#ead09a}
+.grp{display:flex;align-items:center;gap:8px;width:100%;flex-basis:100%;min-height:46px;text-align:left;padding:4px 10px 4px 6px;margin-top:6px;background:#f3e0b8;border-radius:12px;line-height:1.15}.grp>i{margin:0 5px 0 4px;transition:.15s}.grp[aria-expanded=true]>i{transform:rotate(135deg)}.grp>span{flex:1;min-width:0}.grp small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.grp img{width:44px;height:34px;object-fit:contain;flex:none;margin:-2px 0}.grp .bar{width:58px;height:9px;margin:0;flex:none;background:#dfc48f}.grp em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#erb .grp{grid-column:1/-1}.tab .grp{margin:4px 0;min-height:40px;font-size:15px}.tab td:has(>.grp){border:0;padding:0}
+#stc{margin-bottom:8px}.ctl{display:flex;gap:6px;align-items:flex-end}.ctl label{flex:1;min-width:0;font-size:12px;font-weight:500;color:var(--soft);line-height:1.3}.ctl select{display:block;width:100%;font:600 15px Fredoka,sans-serif;min-height:42px;border:2px solid #e2b878;border-radius:11px;background:#fffaf0;color:var(--ink);padding:0 4px}.ctl button{width:42px;height:42px;border-radius:11px;background:#f3e0b8;display:grid;place-items:center;flex:none}.ctl svg{width:22px;height:22px;fill:none;stroke:var(--woodd);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ctl button[aria-pressed=true]{background:var(--woodd)}.ctl button[aria-pressed=true] svg{stroke:#fff}#stq{width:100%;margin-top:7px;min-height:44px}
+.wk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wk .bar i,.grp .bar i{transition:width .5s}
 .seg{display:flex;gap:6px;margin:4px 0 10px}.seg button{flex:1;min-height:42px;border-radius:11px;background:#f3e0b8;font-size:15px}.seg button[aria-pressed=true]{background:var(--woodd);color:#fff}
 .clog{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.clog li{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #e2b87866;padding:3px 0}.clog small{color:var(--soft);white-space:nowrap}
 .car select{font:inherit;font-size:15px;min-height:42px;max-width:190px;border-radius:11px;border:2px solid #e2b878;background:#fffaf0;color:var(--ink);padding:0 6px}
@@ -134,13 +141,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #toast.an{opacity:1;transform:none}
 #toast .coin{font-size:20px}
 #toast small{display:block;font-size:16px;font-weight:600;color:var(--soft)}
-#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dh,90px) + 10px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:22px;background:#3b2a1ce6;color:#fff;font-size:16px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
 #hint.bad{background:#b5341fe6}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#2aa7c0;color:#fff;font-size:30px;font-weight:700;text-align:center;padding:20px}
 #load small{display:block;font-size:16px;font-weight:500}
 [hidden]{display:none!important}
-@media(max-width:400px){#tabs{gap:1px}#tabs button{font-size:14px;padding:0 4px}}
-@media(max-height:520px){#tabs button{min-height:30px}#goal p{display:none}.card img{height:42px}}
+@media(max-height:520px){#goal p{display:none}.card img{height:42px}}
+@media(min-width:760px){#bp{left:50%;width:min(860px,100%);margin:0 auto;border-radius:18px 18px 0 0;box-sizing:border-box}#bp>*{max-width:none}#tabs{grid-template-columns:repeat(8,minmax(0,1fr))}#cards{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -149,7 +156,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c" aria-label="Spielfeld"></canvas>
 <div id="labels"></div>
 <div id="top">
-  <div id="money" class="paper" role="button" tabindex="0" aria-label="Übersicht öffnen"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
+  <div id="money" class="paper" role="button" tabindex="0" aria-label="Statistik öffnen"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
   <div id="sp"></div>
   <button id="turn" class="paper round" aria-label="Ansicht drehen"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
   <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
@@ -161,7 +168,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="zout" aria-label="Weiter weg"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 </div>
 <div id="hint" hidden></div>
-<div id="dock"><div id="tabs" role="tablist"></div><div id="cards"></div></div>
+<div id="dock">
+  <div id="bp" hidden>
+    <div id="bh"><button id="bz" aria-label="Alle Kategorien"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="bt">Bauen</b><input id="bq" type="search" placeholder="Suchen" aria-label="Gebäude oder Ware suchen" autocomplete="off" spellcheck="false"><button id="bx" aria-label="Baumenü schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="tabs" role="tablist"></div><b id="bl" class="gh">Zuletzt gebaut</b><div id="cards"></div>
+  </div>
+  <div id="bar2"><button class="btn" id="bau"><svg viewBox="0 0 24 24"><path d="M14 6l4 4M4 20l9-9M11 5l3-2 7 7-2 3z"/></svg>Bauen</button><button class="btn alt" id="ueo"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Überblick</button></div>
+</div>
+<div id="ueb" class="sheet paper" hidden>
+  <div class="hd"><h2 style="flex:1">Überblick</h2><button class="x" id="uex" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="uebb"></div>
+</div>
 <div id="place" class="sheet paper" hidden>
   <div class="hd"><img id="pi" alt=""><div><h2 id="pn"></h2><p id="pt"></p></div></div>
   <div class="row"><button class="btn alt" id="pno">Fertig</button><button class="btn" id="pok"></button></div>
@@ -212,8 +229,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="erb"></div>
 </div>
 <div id="stat" class="sheet paper" hidden>
-  <div class="hd"><h2 style="flex:1">Übersicht</h2><button class="x" id="sto" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="hd"><h2 style="flex:1">Statistik</h2><button class="x" id="sto" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="stt" role="tablist"><button role="tab" data-s="0">Waren</button><button role="tab" data-s="1">Betriebe</button><button role="tab" data-s="2">Einnahmen</button><button role="tab" data-s="3">Verkehr</button></div>
+  <div id="stc" hidden><div class="ctl"><label>Sortieren<select id="sts"></select></label><label>Gruppieren<select id="stg"></select></label><button id="stn" aria-label="Neu sortieren"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button><button id="stl" aria-label="Suchen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M15.500 15.500L21 21M10.500 17a6.500 6.500 0 1 1 0-13 6.500 6.500 0 0 1 0 13z"/></svg></button></div><input id="stq" type="search" placeholder="Name eingeben" aria-label="Suchen" autocomplete="off" spellcheck="false" hidden></div>
   <div id="stb"></div>
 </div>
 <div id="sav" class="sheet paper" hidden>
@@ -237,20 +255,35 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="flu" class="paper" hidden><div class="fk" id="fluk"></div><p id="fluh"></p><div class="fl"><span><i style="background:#1e8dff"></i>zur Fabrik</span><span><i style="background:#ffb514"></i>zum Verkauf</span><span><i style="background:#e0409a"></i>ins Lager</span><button class="btn" id="fluo">Fertig</button></div></div>
 <div id="leg" class="paper" hidden><span><i style="background:#58b947"></i>frei</span><span><i style="background:#f5b72e"></i>belebt</span><span><i style="background:#d6452f"></i>voll</span><button class="btn" id="lego">Fertig</button></div>
 <div id="men" class="sheet paper" hidden>
-  <h2>Kettenwerk</h2>
-  <p>Ziehe von einem Gebäude auf eine Straße, um es anzuschließen, oder zu einem anderen Gebäude, um ein Band zu legen. Tippe ein Gebäude oder Band an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
-  <p id="mst"></p>
-  <button id="mpr" class="sw" role="switch" aria-checked="true"><span>Auftrag bevorzugen<small>Gesuchte Ware wird zuerst geliefert und verladen</small></span><i></i></button>
-  <button id="mau" class="sw" role="switch" aria-checked="false"><span>Überlauf automatisch bauen<small>Kostet Münzen, sobald sich etwas staut</small></span><i></i></button>
-  <button id="mfu" class="sw" role="switch" aria-checked="true"><span>Füllstände zeigen<small>Röhrchen vor den Fabriken, rot heißt: es fehlt Ware</small></span><i></i></button>
-  <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
-  <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
-  <div class="row"><button class="btn" id="mfb">Förderbänder automatisch bauen</button></div>
-  <div class="row"><button class="btn alt" id="mop">Alle Bänder optimieren</button><button class="btn alt" id="mtu">Umwege zu Straßen</button></div>
-  <div class="row"><button class="btn alt" id="mta">Bänder auf Straßen umstellen</button><button class="btn alt" id="mdi">Straßennetz verdichten</button></div>
-  <div class="row"><button class="btn alt" id="mts">Plätze tauschen</button><button class="btn alt" id="mth">Straßen ausdünnen</button></div>
-  <div class="row"><button class="btn alt" id="msv">Spielstand sichern und übertragen</button></div>
-  <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button><button class="btn" id="mno">Weiterspielen</button></div>
+  <div class="hd"><h2 style="flex:1">Menü</h2><button class="x" id="mno" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg" id="met"><button data-m="0" aria-pressed="true">Verkehr</button><button data-m="1" aria-pressed="false">Einstellungen</button><button data-m="2" aria-pressed="false">Spielstand</button></div>
+  <div id="me0"><p>Vor jedem Umbau siehst du eine Vorschau mit Kosten.</p>
+    <b class="gh">Mehr Durchsatz</b>
+    <button class="zl" id="mfb"><span>Förderbänder automatisch bauen<small>Wo viele Karren direkt zur Fabrik fahren</small></span></button>
+    <button class="zl" id="mdi"><span>Straßennetz verdichten<small>Abkürzungen, wo Karren Umwege fahren</small></span></button>
+    <button class="zl" id="mts"><span>Plätze tauschen<small>Gleich große Gebäude, damit Wege kürzer werden</small></span></button>
+    <b class="gh">Mehr Platz</b>
+    <button class="zl" id="mth"><span>Straßen ausdünnen<small>Entfernt Felder, auf denen kaum jemand fährt</small></span></button>
+    <button class="zl" id="mop"><span>Alle Bänder optimieren<small>Weniger Felder, Brücken und Kurven</small></span></button>
+    <button class="zl" id="mtu"><span>Umwege zu Straßen<small>Nur Bänder, die einen Umweg laufen</small></span></button>
+    <button class="zl" id="mta"><span>Bänder auf Straßen umstellen<small>Karren übernehmen, gute Bänder bleiben</small></span></button>
+  </div>
+  <div id="me1" hidden>
+    <button id="mpr" class="sw" role="switch" aria-checked="true"><span>Auftrag bevorzugen<small>Gesuchte Ware wird zuerst geliefert und verladen</small></span><i></i></button>
+    <button id="mfu" class="sw" role="switch" aria-checked="true"><span>Füllstände zeigen<small>Röhrchen vor den Fabriken, rot heißt: es fehlt Ware</small></span><i></i></button>
+    <button id="mbl" class="sw" role="switch" aria-checked="true"><span>Nur echte Probleme melden<small>Blasen auf der Karte erst, wenn ein Betrieb fast steht</small></span><i></i></button>
+    <button id="mfx" class="sw" role="switch" aria-checked="true"><span>Geräusche</span><i></i></button>
+    <button id="msee" class="sw" role="switch" aria-checked="true"><span>Meer und Vögel</span><i></i></button>
+    <b class="gh">So geht es</b>
+    <p>Ziehe von einem Gebäude auf eine Straße, um es anzuschließen, oder zu einem anderen Gebäude, um ein Band zu legen. Tippe etwas an, um es anzusehen, zu verschieben oder abzureißen. Du bekommst dabei immer alles zurück.</p>
+  </div>
+  <div id="me2" hidden>
+    <p id="mst"></p>
+    <button class="zl" id="msv"><span>Sichern und übertragen<small>Als Datei oder Text, auch für ein anderes Gerät</small></span></button>
+    <b class="gh">Von vorn anfangen</b>
+    <p>Löscht deine Insel auf diesem Gerät.</p>
+    <div class="row"><button class="btn rot" id="mneu">Neues Spiel</button></div>
+  </div>
 </div>
 <div id="toast" class="paper"></div>
 <div id="load"><div>Kettenwerk<small id="lt">Insel wird gebaut …</small></div></div>
@@ -438,14 +471,14 @@ const GOALS = [
   { title: 'Erfülle 3 Kundenaufträge', tip: 'Tippe auf den Auftrag unter dieser Karte, um einen anderen zu wählen.', n: 3, of: s => s.done, reward: 300 },
   { title: 'Baue ein Bergwerk', tip: 'Es muss direkt an den Felsen stehen.', n: 1, of: s => count(s, 'bergwerk'), reward: 150 },
   { title: 'Verkaufe 15 Stahl', tip: 'Zwei Bergwerke versorgen ein Stahlwerk gut.', n: 15, item: 'stahl', of: s => s.sold.stahl, reward: 400 },
-  { title: 'Kaufe eine Nachbarinsel', tip: 'Mehr Platz! Unten in der Gruppe „Insel“ auf „Inseln“ tippen.', n: 1, of: s => s.isles.length, reward: 300 },
+  { title: 'Kaufe eine Nachbarinsel', tip: 'Mehr Platz! Unten auf „Überblick“ tippen, dann auf „Inseln“.', n: 1, of: s => s.isles.length, reward: 300 },
   { title: 'Verkaufe 20 Brote', tip: 'Weizenfeld → Windmühle → Bäckerei. Der Ofen braucht auch Holz.', n: 20, item: 'brot', of: s => s.sold.brot, reward: 600 },
   { title: 'Verkaufe 20 Werkzeuge', tip: 'Die Schmiede braucht Stahl und Bretter, jede Ware auf ihrem eigenen Band.', n: 20, item: 'werkzeug', of: s => s.sold.werkzeug, reward: 1000 },
   { title: 'Erreiche Ansehen 5', tip: 'Jeder Kundenauftrag bringt Sterne. Mehr Ansehen heißt bessere Preise.', n: 5, of: s => rank(s).lvl, reward: 1500 },
   { title: 'Baue einen Hafen', tip: 'Er steht am Ufer und nimmt alle Waren an, genau wie der Verkaufshof.', n: 1, of: s => count(s, 'hafen'), reward: 800 },
   { title: 'Werte ein Band auf Stufe 3 auf', tip: 'Tippe ein volles Band an. Schnellere Bänder schaffen mehr Waren.', n: 1, of: s => s.routes.filter(r => beltLv(r) > 2).length, reward: 500 },
   { title: 'Erreiche Ansehen 10', tip: 'Große Aufträge bringen drei Sterne.', n: 10, of: s => rank(s).lvl, reward: 5000 },
-  { title: 'Erforsche 3 Stufen', tip: 'Du findest sie unten in der Gruppe „Insel“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
+  { title: 'Erforsche 3 Stufen', tip: 'Tippe auf „Überblick“, dann auf „Forschung“. Was du erforschst, wirkt für immer.', n: 3, of: s => sumOf(s.tech), reward: 1000 },
   { title: 'Verkaufe 20 Küchen', tip: 'Das Küchenstudio verbindet Möbel und Stahl.', n: 20, item: 'kueche', of: s => s.sold.kueche, reward: 2500 },
   { title: 'Verkaufe 30 Fahrräder', tip: 'Die wertvollste Ware der Insel: Stahl und Werkzeug.', n: 30, item: 'fahrrad', of: s => s.sold.fahrrad, reward: 8000 },
   { title: 'Schließe 3 Gebäude an eine Straße an', tip: 'Tippe in der Gruppe „Transport“ auf Straßenbau und ziehe an den Gebäuden vorbei. Oder ziehe vom Gebäude auf die nächste Straße.', n: 3, of: s => [...net(s).gates.keys()].filter(id => id !== 1).length, reward: 1500 },
@@ -454,10 +487,10 @@ const GOALS = [
   { title: 'Nimm 100 Waren als Rückfracht mit', tip: 'Leere Karren suchen sich in der Nähe die nächste Ladung. Kurze Wege zwischen Fabriken helfen.', n: 100, of: s => s.back, reward: 3000 },
   { title: 'Verkaufe 20 Geschirr', tip: 'In der Gruppe „Glas“: Tongrube und Holz führen zur Töpferei.', n: 20, of: s => s.sold.geschirr, reward: 1200, item: 'geschirr' },
   { title: 'Verkaufe 25 Fenster', tip: 'Sand vom Strand wird in der Glashütte zu Glas, der Fensterbau braucht dazu Bretter.', n: 25, of: s => s.sold.fenster, reward: 3500, item: 'fenster' },
-  { title: 'Kaufe die Weideinsel', tip: 'Sie liegt hinter der Waldinsel und kostet 50.000 Münzen. Gruppe „Insel“, dann „Inseln“.', n: 1, of: s => +s.isles.includes(4), reward: 5000 },
+  { title: 'Kaufe die Weideinsel', tip: 'Sie liegt hinter der Waldinsel und kostet 50.000 Münzen. Unter „Überblick“ auf „Inseln“ tippen.', n: 1, of: s => +s.isles.includes(4), reward: 5000 },
   { title: 'Verkaufe 30 Kleidung', tip: 'Schafweide auf der Weideinsel, dann Spinnerei und Schneiderei. Eine Straße über den Damm verbindet alles.', n: 30, of: s => s.sold.kleidung, reward: 8000, item: 'kleidung' },
   { title: 'Verkaufe 40 Sofas', tip: 'Die Polsterei braucht Stoff und Möbel.', n: 40, of: s => s.sold.sofa, reward: 12000, item: 'sofa' },
-  { title: 'Kaufe die Kupferinsel', tip: 'Sie liegt hinter der Berginsel und kostet 150.000 Münzen. Gruppe „Insel“, dann „Inseln“.', n: 1, of: s => +s.isles.includes(5), reward: 15000 },
+  { title: 'Kaufe die Kupferinsel', tip: 'Sie liegt hinter der Berginsel und kostet 150.000 Münzen. Unter „Überblick“ auf „Inseln“ tippen.', n: 1, of: s => +s.isles.includes(5), reward: 15000 },
   { title: 'Verkaufe 40 Lampen', tip: 'Kupfermine auf der Kupferinsel, dann Kabelwerk und Lampenwerk. Das Glas kommt aus der Glashütte.', n: 40, of: s => s.sold.lampe, reward: 20000, item: 'lampe' },
   { title: 'Verkaufe 50 Radios', tip: 'Das Radiowerk braucht Kabel und Bretter.', n: 50, of: s => s.sold.radio, reward: 30000, item: 'radio' },
   { title: 'Lass LKWs 500 Waren fahren', tip: 'Sie fahren nur auf Pflaster und Asphalt und übernehmen weite Wege. Werte das ganze Netz auf.', n: 500, of: s => s.hauled || 0, reward: 10000 },
@@ -471,9 +504,9 @@ const GOALS = [
   { title: 'Verkaufe das erste Auto', tip: 'Es braucht Karosserie, Motor, vier Reifen und zwei Kabel.', n: 1, of: s => s.sold.auto, reward: 50000, item: 'auto' },
   { title: 'Verkaufe 100 Autos', tip: 'Reifen sind meist der Engpass. Baue Gummiwerk und Reifenwerk aus.', n: 100, of: s => s.sold.auto, reward: 500000, item: 'auto' },
   { title: 'Baue 3 Gebäude auf Stufe 12 aus', tip: 'Ab Stufe 11 leistet eine Fabrik deutlich mehr auf derselben Fläche. Doppelte kannst du dann abreißen und bekommst alles zurück.', n: 3, of: s => s.buildings.filter(b => b.lv >= 12).length, reward: 250000 },
-  { title: 'Kaufe die Industrieinsel', tip: 'Sie liegt hinter der Waldinsel und kostet 1.500.000 Münzen. Gruppe „Insel“, dann „Inseln“.', n: 1, of: s => +s.isles.includes(6), reward: 100000 },
+  { title: 'Kaufe die Industrieinsel', tip: 'Sie liegt hinter der Waldinsel und kostet 1.500.000 Münzen. Unter „Überblick“ auf „Inseln“ tippen.', n: 1, of: s => +s.isles.includes(6), reward: 100000 },
   { title: 'Erforsche ein Thema im Labor', tip: 'Das Labor steht in der Gruppe „Zukunft“. Es sammelt die Waren von selbst.', n: 1, of: s => sumOf(s.know || {}), reward: 100000 },
-  { title: 'Lass die Stadt zwei Stufen wachsen', tip: 'Gruppe „Zukunft“, Karte „Stadt“. Es zählt, was du verkaufst.', n: 2, of: s => cityAt(s).lvl, reward: 150000 },
+  { title: 'Lass die Stadt zwei Stufen wachsen', tip: 'Den Stand siehst du unter „Überblick“, „Stadt“. Es zählt, was du verkaufst.', n: 2, of: s => cityAt(s).lvl, reward: 150000 },
   { title: 'Vollende ein Großprojekt', tip: 'Leuchtturm oder Riesenrad aus der Gruppe „Zukunft“ bauen und mit Waren versorgen.', n: 1, of: s => s.buildings.filter(b => b.done).length, reward: 250000 },
   { title: 'Verkaufe 50 Fertighäuser', tip: 'Gruppe „Bau“: Betonwerk und Fertighauswerk. Fenster und Stahl hast du schon.', n: 50, of: s => s.sold.haus, reward: 150000, item: 'haus' },
   { title: 'Verkaufe 200 Computer', tip: 'Gruppe „Hightech“: Chipfabrik und Computerwerk.', n: 200, of: s => s.sold.computer, reward: 200000, item: 'computer' },
@@ -481,13 +514,13 @@ const GOALS = [
   { title: 'Verkaufe 20 Flugzeuge', tip: 'Das Flugzeugwerk öffnet sich nach 20 verkauften Autos.', n: 20, of: s => s.sold.flugzeug, reward: 1000000, item: 'flugzeug' },
   { title: 'Verkaufe 300 Bücher', tip: 'Gruppe „Papier“: Papierfabrik und Druckerei. Stoff kommt aus der Spinnerei.', n: 300, of: s => s.sold.buch, reward: 200000, item: 'buch' },
   { title: 'Verkaufe 200 Brettspiele', tip: 'Der Spieleverlag braucht Kartons und Spielzeug.', n: 200, of: s => s.sold.brettspiel, reward: 300000, item: 'brettspiel' },
-  { title: 'Kaufe das Ostland', tip: 'Gruppe „Insel“, dann „Inseln“. Es liegt hinter der Berginsel und kostet 15.000.000 Münzen.', n: 1, of: s => +s.isles.includes(7), reward: 1000000 },
+  { title: 'Kaufe das Ostland', tip: 'Unter „Überblick“ auf „Inseln“ tippen. Es liegt hinter der Berginsel und kostet 15.000.000 Münzen.', n: 1, of: s => +s.isles.includes(7), reward: 1000000 },
   { title: 'Verkaufe 100 Medizin', tip: 'Gruppe „Chemie“: Salz wird Säure und Lauge, dazu kommen Sauerstoff und Glas.', n: 100, of: s => s.sold.medizin, reward: 800000, item: 'medizin' },
   { title: 'Verkaufe 25 Lokomotiven', tip: 'Gruppe „Schwer“: Träger, Maschinen, Lack und Glas.', n: 25, of: s => s.sold.lok, reward: 3000000, item: 'lok' },
   { title: 'Vollende die Werft', tip: 'Gruppe „Zukunft“. Die Teile holt sie sich selbst vom Verkaufshof, aus Häfen und Lagern.', n: 1, of: s => s.buildings.filter(b => b.type === 'werft' && b.done).length, reward: 5000000 },
-  { title: 'Erfülle 3 Großverträge', tip: 'Gruppe „Transport“, Karte „Weltmarkt“. Schicke Häfen, Werft und Flughafen in ein Land.', n: 3, of: s => s.deals || 0, reward: 3000000 },
+  { title: 'Erfülle 3 Großverträge', tip: 'Unter „Überblick“ auf „Weltmarkt“ tippen. Schicke Häfen, Werft und Flughafen in ein Land.', n: 3, of: s => s.deals || 0, reward: 3000000 },
   { title: 'Baue die Konzernzentrale', tip: 'Gruppe „Zukunft“. Dort stellst du Manager ein.', n: 1, of: s => count(s, 'zentrale'), reward: 2000000 },
-  { title: 'Gib drei Inseln ein Fachgebiet', tip: 'Gruppe „Insel“, dann „Inseln“. Passende Fabriken werden dort schneller.', n: 3, of: s => Object.keys(s.focus || {}).length, reward: 3000000 },
+  { title: 'Gib drei Inseln ein Fachgebiet', tip: 'Unter „Überblick“ auf „Inseln“ tippen. Passende Fabriken werden dort schneller.', n: 3, of: s => Object.keys(s.focus || {}).length, reward: 3000000 },
   { title: 'Decke 25 % des Strombedarfs', tip: 'Windräder, Solarfelder und Biokraftwerke stehen in der Gruppe „Strom“.', n: 25, of: s => Math.floor(gridOf(s).part * 100), reward: 300000 },
   { title: 'Decke den ganzen Strombedarf', tip: 'Alle Fabriken arbeiten dann 40 % schneller. Ausbauen spart Platz.', n: 100, of: s => Math.floor(gridOf(s).part * 100), reward: 1500000 }
 ];
@@ -3905,6 +3938,7 @@ function nature() {
 const falling = [];
 function fall(c, id) { const b = byId(S, id), m = new THREE.Mesh(treeGeo[kindOf(c)], solid); placeTree(c); m.position.copy(dummy.position); m.scale.copy(dummy.scale); scene.add(m); const [x, z] = b ? center(b) : [0, 0]; falling.push({ m, t: 0, ax: new THREE.Vector3(m.position.z - z, 0, x - m.position.x).normalize(), r: dummy.rotation.y }); }
 function sync() {
+  S.auto = false;                                        // automatischer Überlauf ist entfallen, Straßen übernehmen das
   useLand(S); layLand(); touch(S);
   const live = new Set(S.buildings.map(b => b.id));
   for (const [id, v] of views) if (!live.has(id)) { scene.remove(v.g); views.delete(id); if (v.bub) v.bub.remove(); }
@@ -3959,11 +3993,41 @@ function isleSync() {                                    // Dämme, Wasser, Rast
 let fly = null;
 function openIsles() { stopPlace(); sel = selR = null; isleKey = ''; sheets('isl'); isleUi(); }
 let isleKey = '', forsKey = '', erfKey = '';
+// ---- Ansicht: Sortierung, Gruppen und eingeklappte Bereiche bleiben auf dem Gerät gespeichert ----
+const view = { bs: 'last', bg: 'art', ws: 'kette', wg: 'branche', zu: {}, last: [], eng: null, ruhe: true };
+try { Object.assign(view, JSON.parse(localStorage.getItem('kettenwerk-ansicht') || '{}')); } catch { /* egal */ }
+const keepView = () => { try { localStorage.setItem('kettenwerk-ansicht', JSON.stringify(view)); } catch { /* egal */ } };
+// Überschrift zum Auf- und Zuklappen; def: offen, solange du nichts anderes gewählt hast
+const isOn = (k, def) => view.zu[k] === undefined ? def : !view.zu[k];
+const grp = (k, def, name, small = '', more = '', img = '') => `<button class="grp" data-fold="${k}" aria-expanded="${isOn(k, def)}"><i></i>${img ? `<img src="${img}" alt="">` : ''}<span>${name}${small ? `<small>${small}</small>` : ''}</span>${more}</button>`;
+const fold = (k, def, name, small, body) => grp(k, def, name, small) + (isOn(k, def) ? body : '');
+document.addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; view.zu[b.dataset.fold] = b.getAttribute('aria-expanded') === 'true' ? 1 : 0; keepView(); play('klick'); statKey = isleKey = forsKey = erfKey = infoKey = ''; storeUi = null; if (!$('stat').hidden) statUi(9); isleUi(); forsUi(); if (!$('info').hidden) infoUi(); dockUi(); });
+// Nur ändern, was sich wirklich geändert hat: Listen springen nicht, Finger und Auswahllisten bleiben, wo sie sind
+function morph(el, html) { const q = document.createElement('template'); q.innerHTML = html; same(el, q.content); }
+function same(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => {
+    const o = A[i]; if (!o) { a.append(n); return; } if (o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+    if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; return; } if (o.nodeType !== 1) return;
+    for (const q of [...o.attributes]) if (!n.hasAttribute(q.name)) o.removeAttribute(q.name); for (const q of n.attributes) if (o.getAttribute(q.name) !== q.value) o.setAttribute(q.name, q.value);
+    same(o, n); if (o.nodeName === 'SELECT' && document.activeElement !== o) { const w = [...o.options].find(q => q.hasAttribute('selected')); if (w) o.value = w.value; }
+  });
+  for (let i = B.length; i < A.length; i++) A[i].remove();
+}
+// Reihenfolge und Gruppen gelten, bis neu sortiert wird
+let order = null;
+function calm(id, list, key, cmp, of = () => '', by = null) {
+  if (!order || order.id !== id) { const l = list.slice().sort(cmp), g = {}, n = {}; for (const q of l) { const k = g[key(q)] = of(q); (n[k] = n[k] || []).push(q); } order = { id, ids: l.map(key), g, gs: by ? Object.keys(n).sort((a, b) => by(a, n[a]) - by(b, n[b])) : Object.keys(n) }; }
+  const m = new Map(list.map(q => [key(q), q])); for (const q of list) if (order.g[key(q)] === undefined) { const k = order.g[key(q)] = of(q); order.ids.push(key(q)); if (!order.gs.includes(k)) order.gs.push(k); }
+  return order.gs.map(k => [k, order.ids.filter(i => order.g[i] === k && m.has(i)).map(i => m.get(i))]).filter(q => q[1].length);
+}
+const sheetList = ['ueb', 'place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu', 'sav', 'sta', 'chef', 'wel'], MENUS = ['ueb', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'sta', 'chef', 'wel'];
+const shutMenus = () => { if (MENUS.some(k => !$(k).hidden)) sheets(null); else setBau(0); };
 let cityKey = '';
 function cityUi() {
   if ($('sta').hidden) return; const c = cityAt(S), N = CITY[c.lvl + 1], key = JSON.stringify([c.lvl, N && Object.keys(N.items).map(k => cityHave(S, k))]); if (key === cityKey) return; cityKey = key;
   const pct = N ? Object.keys(N.items).reduce((a, k) => a + Math.min(1, cityHave(S, k) / N.items[k]), 0) / Object.keys(N.items).length : 1;
-  $('stab').innerHTML = `<div class="ord on"><div class="oh"><b>${CITY[c.lvl].name}</b><span>+${c.lvl * 3} % auf alle Preise</span></div>${N ? `<p>Nächste Stufe: ${N.name}. Es zählt alles, was du ab jetzt verkaufst.</p><div class="flow">${Object.keys(N.items).map(k => { const h = Math.min(N.items[k], cityHave(S, k)); return `<span class="chip${h >= N.items[k] ? ' ok' : ''}"><img src="${thumbs[k]}" alt="${ITEMS[k].plural}">${fmt(h)}/${fmt(N.items[k])}</span>`; }).join('')}</div><div class="bar"><i style="width:${pct * 100}%"></i></div>` : '<p>Größer wird sie nicht. Du hast ein Dorf zur Weltstadt gemacht.</p>'}</div><ol class="cst">${CITY.map((q, i) => `<li class="${i < c.lvl ? 'an' : i === c.lvl ? 'da' : ''}">${q.name}</li>`).join('')}</ol>`;
+  morph($('stab'), `<div class="ord on"><div class="oh"><b>${CITY[c.lvl].name}</b><span>+${c.lvl * 3} % auf alle Preise</span></div>${N ? `<p>Nächste Stufe: ${N.name}. Es zählt alles, was du ab jetzt verkaufst.</p><div class="flow">${Object.keys(N.items).map(k => { const h = Math.min(N.items[k], cityHave(S, k)); return `<span class="chip${h >= N.items[k] ? ' ok' : ''}"><img src="${thumbs[k]}" alt="${ITEMS[k].plural}">${fmt(h)}/${fmt(N.items[k])}</span>`; }).join('')}</div><div class="bar"><i style="width:${pct * 100}%"></i></div>` : '<p>Größer wird sie nicht. Du hast ein Dorf zur Weltstadt gemacht.</p>'}</div><ol class="cst">${CITY.map((q, i) => `<li class="${i < c.lvl ? 'an' : i === c.lvl ? 'da' : ''}">${q.name}</li>`).join('')}</ol>`);
 }
 // ---- Konzernzentrale und Weltmarkt ----
 let chefKey = '', weltKey = '';
@@ -3975,62 +4039,84 @@ function openWelt() { weltKey = ''; sheets('wel'); weltUi(); $('wel').scrollTop 
 const ago = t => { const m = Math.floor((S.time - t) / 60); return m < 1 ? 'eben' : m < 60 ? 'vor ' + m + ' min' : 'vor ' + Math.floor(m / 60) + ' h'; };
 function chefUi() {
   if ($('chef').hidden) return; const B = bossOf(S), key = JSON.stringify([B.hired, B.off, B.share, B.n, Math.floor(S.time / 60)]) + Object.values(CHEFS).map(C => S.money >= C.cost); if (key === chefKey) return; chefKey = key;
-  $('cheb').innerHTML = '<div class="fleet">' + Object.keys(CHEFS).map(k => { const C = CHEFS[k], on = B.hired[k]; return on ? `<button class="sw" role="switch" aria-checked="${!B.off[k]}" data-chef="${k}" style="margin:0"><img src="${thumbs[C.icon]}" alt="" width="46"><span>${C.name}<small>${C.text}</small></span><i></i></button>` : `<div class="car"><img src="${thumbs[C.icon]}" alt=""><span>${C.name}<small>${C.text}</small></span><button class="btn kauf" data-hire="${k}" ${S.money < C.cost ? 'disabled' : ''}>${coin(C.cost)}</button></div>`; }).join('') + '</div>'
+  morph($('cheb'), `<button class="btn alt" data-hin="1" style="width:100%;margin:8px 0;min-height:44px">Auf der Karte zeigen</button>` + '<div class="fleet">' + Object.keys(CHEFS).map(k => { const C = CHEFS[k], on = B.hired[k]; return on ? `<button class="sw" role="switch" aria-checked="${!B.off[k]}" data-chef="${k}" style="margin:0"><img src="${thumbs[C.icon]}" alt="" width="46"><span>${C.name}<small>${C.text}</small></span><i></i></button>` : `<div class="car"><img src="${thumbs[C.icon]}" alt=""><span>${C.name}<small>${C.text}</small></span><button class="btn kauf" data-hire="${k}" ${S.money < C.cost ? 'disabled' : ''}>${coin(C.cost)}</button></div>`; }).join('') + '</div>'
     + '<h3>Budget je Schritt</h3><p>So viel deiner Münzen darf ein Manager auf einmal ausgeben, gerade höchstens ' + coin(Math.round(S.money * B.share / 100)) + '.</p><div class="seg">' + SHARES.map(n => `<button data-share="${n}" aria-pressed="${n === B.share}">${n} %</button>`).join('') + '</div>'
-    + (B.log.length ? '<h3>Zuletzt erledigt</h3><ul class="clog">' + B.log.map(q => `<li><span>${q.text}</span><small>${ago(q.t)}</small></li>`).join('') + '</ul>' : '');
+    + (B.log.length ? '<h3>Zuletzt erledigt</h3><ul class="clog">' + B.log.map(q => `<li><span>${q.text}</span><small>${ago(q.t)}</small></li>`).join('') + '</ul>' : ''));
 }
-$('cheb').addEventListener('click', e => { const h = e.target.closest('[data-hire]'), c = e.target.closest('[data-chef]'), q = e.target.closest('[data-share]'), B = bossOf(S); if (h && hire(S, h.dataset.hire)) { play('ziel'); hint(CHEFS[h.dataset.hire].name + ' fängt gleich an', false, 2200); sync(); } if (c) { const k = c.dataset.chef; if (B.off[k]) delete B.off[k]; else B.off[k] = 1; } if (q) B.share = +q.dataset.share; if (h || c || q) { persist(); chefKey = ''; chefUi(); } });
+$('cheb').addEventListener('click', e => { if (e.target.closest('[data-hin]')) { const z = headOf(S); if (z) goTo(z); return; } const h = e.target.closest('[data-hire]'), c = e.target.closest('[data-chef]'), q = e.target.closest('[data-share]'), B = bossOf(S); if (h && hire(S, h.dataset.hire)) { play('ziel'); hint(CHEFS[h.dataset.hire].name + ' fängt gleich an', false, 2200); sync(); } if (c) { const k = c.dataset.chef; if (B.off[k]) delete B.off[k]; else B.off[k] = 1; } if (q) B.share = +q.dataset.share; if (h || c || q) { persist(); chefKey = ''; chefUi(); } });
 $('cheo').addEventListener('click', () => sheets(null)); $('welo').addEventListener('click', () => sheets(null));
 function weltUi() {
   if ($('wel').hidden || picking('wel')) return; const ex = exporters(S), W = worldOf(S), key = JSON.stringify([ex.map(b => b.land || 0), W.map(q => q && [q.f, q.deal && q.deal.have]), Math.floor(S.time / 20)]); if (key === weltKey) return; weltKey = key;
   const pct = (l, k) => Math.round((worldX(S, l, k) - 1) * 100), tag = (l, k) => { const v = pct(l, k); return `<span class="chip"><img src="${thumbs[k]}" alt="${ITEMS[k].plural}"><b class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}${Math.abs(v)} %</b></span>`; }, chef = bossOf(S).hired.export && !bossOf(S).off.export;
-  $('welb').innerHTML = (ex.length ? '<h3>Wer liefert wohin?</h3>' + (chef ? '<p>Exportleiterin Elif wählt gerade selbst. Schalte sie in der Konzernzentrale aus, wenn du lieber entscheidest.</p>' : '') + '<div class="fleet">' + ex.map(b => `<div class="car gl"><span>${TYPES[b.type].name}<small>${isleName(b)}</small></span><select data-land="${b.id}" aria-label="Ziel">${LANDS.map((L, l) => `<option value="${l}" ${(b.land || 0) === l ? 'selected' : ''}>${L ? L.name : 'Heimat'}</option>`).join('')}</select></div>`).join('') + '</div>' : '<p>Baue einen Hafen, den Flughafen oder die Werft, dann kannst du in alle Welt verkaufen.</p>')
-    + '<h3>Länder</h3><div class="fleet">' + LANDS.map((L, l) => { if (!L) return ''; const q = W[l], D = q.deal, top = Object.keys(ITEMS).filter(k => (S.sold[k] || 0) > 0).sort((a, b) => worldX(S, l, b) - worldX(S, l, a)).slice(0, 3), on = ex.some(b => b.land === l); return `<div class="ord${on ? ' on' : ''}"><div class="oh"><b>${L.name}</b><span>Freundschaft ${q.f} von ${FRIEND_MAX}</span></div><p>${L.text} Zahlt gerade gut für:</p><div class="flow">${top.map(k => tag(l, k)).join('')}</div>${D ? `<p>Großvertrag, bringt ${coin(D.reward)} extra und Freundschaft:</p><div class="flow">${Object.keys(D.items).map(k => part(D, k)).join('')}</div><div class="bar"><i style="width:${jobPart(D) * 100}%"></i></div>` : ''}</div>`; }).join('') + '</div>';
+  morph($('welb'), (ex.length ? '<h3>Wer liefert wohin?</h3>' + (chef ? '<p>Exportleiterin Elif wählt gerade selbst. Schalte sie in der Konzernzentrale aus, wenn du lieber entscheidest.</p>' : '') + '<div class="fleet">' + ex.map(b => `<div class="car gl"><span>${TYPES[b.type].name}<small>${isleName(b)}</small></span><select data-land="${b.id}" aria-label="Ziel">${LANDS.map((L, l) => `<option value="${l}" ${(b.land || 0) === l ? 'selected' : ''}>${L ? L.name : 'Heimat'}</option>`).join('')}</select></div>`).join('') + '</div>' : '<p>Baue einen Hafen, den Flughafen oder die Werft, dann kannst du in alle Welt verkaufen.</p>')
+    + '<h3>Länder</h3><div class="fleet">' + LANDS.map((L, l) => { if (!L) return ''; const q = W[l], D = q.deal, top = Object.keys(ITEMS).filter(k => (S.sold[k] || 0) > 0).sort((a, b) => worldX(S, l, b) - worldX(S, l, a)).slice(0, 3), on = ex.some(b => b.land === l); return `<div class="ord${on ? ' on' : ''}"><div class="oh"><b>${L.name}</b><span>Freundschaft ${q.f} von ${FRIEND_MAX}</span></div><p>${L.text} Zahlt gerade gut für:</p><div class="flow">${top.map(k => tag(l, k)).join('')}</div>${D ? `<p>Großvertrag, bringt ${coin(D.reward)} extra und Freundschaft:</p><div class="flow">${Object.keys(D.items).map(k => part(D, k)).join('')}</div><div class="bar"><i style="width:${jobPart(D) * 100}%"></i></div>` : ''}</div>`; }).join('') + '</div>');
 }
 $('welb').addEventListener('change', e => { const q = e.target.closest('[data-land]'); if (!q) return; const b = byId(S, +q.dataset.land); if (b) { b.land = +q.value; persist(); hint(TYPES[b.type].name + ' verkauft jetzt ' + (b.land ? 'nach: ' + LANDS[b.land].name : 'in der Heimat'), false, 2200); } pickT = -9e9; weltKey = ''; weltUi(); });
-function labUi() {
+function labUi(done) {
   const da = S.buildings.some(b => b.type === 'labor'), L = S.lab, row = k => { const T = LAB[k], l = know(S, k), m = T.need.length, it = labItems(S, k), on = L && L.k === k; return `<div class="car lab${on ? ' on' : ''}"><img src="${thumbs[T.icon]}" alt=""><span>${T.name} <b class="pips">${T.need.map((_, i) => `<i class="${i < l ? 'an' : ''}"></i>`).join('')}</b><small>${T.text}</small>${it ? `<div class="flow">${Object.keys(it).map(q => on ? part(L, q) : `<span class="chip"><img src="${thumbs[q]}" alt="${ITEMS[q].plural}">${fmt(it[q])}</span>`).join('')}</div>` : ''}</span>${l >= m ? '<em>fertig</em>' : on ? `<button class="btn alt kauf" data-labaus="1">Abbrechen</button>` : `<button class="btn kauf" data-lab="${k}" ${!da || L ? 'disabled' : ''}>Los</button>`}</div>`; };
-  return '<h3>Forschungslabor</h3><p>' + (da ? L ? 'Die Waren kommen von selbst vom Verkaufshof, aus den Häfen und Lagerhäusern.' : 'Wähle ein Thema. Es kostet Waren statt Münzen.' : 'Baue zuerst das Labor aus der Gruppe „Zukunft“.') + '</p>' + Object.keys(LAB).map(row).join('');
+  if (done) return Object.keys(LAB).filter(k => know(S, k) >= LAB[k].need.length).map(row);
+  return '<h3>Forschungslabor</h3><p>' + (da ? L ? 'Die Waren kommen von selbst vom Verkaufshof, aus den Häfen und Lagerhäusern.' : 'Wähle ein Thema. Es kostet Waren statt Münzen.' : 'Baue zuerst das Labor aus der Gruppe „Zukunft“.') + '</p>' + Object.keys(LAB).filter(k => know(S, k) < LAB[k].need.length).map(row).join('');
 }
 function forsUi() {
   if (!$('fors').hidden) {
     const R = rank(S).lvl, key = JSON.stringify(S.tech) + R + TECH_COST.map(c => S.money >= c) + JSON.stringify([S.know, S.lab, S.buildings.some(b => b.type === 'labor')]); if (key === forsKey) return; forsKey = key;
-    $('forb').innerHTML = Object.keys(TECH).map(k => { const T = TECH[k], l = tech(S, k), zu = l < 3 && R < TECH_RANK[l]; return `<div class="car"><img src="${thumbs[T.icon]}" alt=""><span>${T.name} <b class="pips">${[0, 1, 2].map(i => `<i class="${i < l ? 'an' : ''}"></i>`).join('')}</b><small>${T.text}</small></span>${l >= 3 ? '<em>fertig</em>' : zu ? `<em>ab Ansehen ${TECH_RANK[l]}</em>` : `<button class="btn kauf" data-tech="${k}" ${S.money < TECH_COST[l] ? 'disabled' : ''}>${coin(TECH_COST[l])}</button>`}</div>`; }).join('') + labUi();
+    const row = k => { const T = TECH[k], l = tech(S, k), zu = l < 3 && R < TECH_RANK[l]; return `<div class="car"><img src="${thumbs[T.icon]}" alt=""><span>${T.name} <b class="pips">${[0, 1, 2].map(i => `<i class="${i < l ? 'an' : ''}"></i>`).join('')}</b><small>${T.text}</small></span>${l >= 3 ? '<em>fertig</em>' : zu ? `<em>ab Ansehen ${TECH_RANK[l]}</em>` : `<button class="btn kauf" data-tech="${k}" ${S.money < TECH_COST[l] ? 'disabled' : ''}>${coin(TECH_COST[l])}</button>`}</div>`; }, ks = Object.keys(TECH), fin = [...ks.filter(k => tech(S, k) >= 3).map(row), ...labUi(true)];
+    morph($('forb'), ks.filter(k => tech(S, k) < 3).map(row).join('') + labUi() + (fin.length ? fold('forsch', false, 'Fertig erforscht', fin.length + (fin.length === 1 ? ' Thema wirkt' : ' Themen wirken') + ' dauerhaft', fin.join('')) : ''));
   }
   if (!$('erf').hidden) {
     const key = S.ach.join() + ACHIEVE.map(a => Math.floor(Math.min(1, a.of(S) / a.n) * 50)); if (key === erfKey) return; erfKey = key;
-    $('erb').innerHTML = ACHIEVE.slice().sort((a, b) => S.ach.includes(b.id) - S.ach.includes(a.id)).map(a => { const on = S.ach.includes(a.id), v = Math.min(a.n, a.of(S)); return `<div class="ach${on ? ' an' : ''}"><img src="${thumbs[a.icon]}" alt=""><b>${a.name}</b><small>${a.text}</small>${on ? '<em>geschafft</em>' : `<div class="bar"><i style="width:${v / a.n * 100}%"></i></div><small>${fmt(v)} von ${fmt(a.n)}</small>`}</div>`; }).join('');
+    const row = a => { const on = S.ach.includes(a.id), v = Math.min(a.n, a.of(S)); return `<div class="ach${on ? ' an' : ''}"><img src="${thumbs[a.icon]}" alt=""><b>${a.name}</b><small>${a.text}</small>${on ? '<em>geschafft</em>' : `<div class="bar"><i style="width:${v / a.n * 100}%"></i></div><small>${fmt(v)} von ${fmt(a.n)}</small>`}</div>`; }, open = ACHIEVE.filter(a => !S.ach.includes(a.id)), fin = ACHIEVE.filter(a => S.ach.includes(a.id));
+    morph($('erb'), open.map(row).join('') + (fin.length ? fold('erfolge', !open.length, 'Geschafft', fin.length + ' von ' + ACHIEVE.length, fin.map(row).join('')) : ''));
   }
 }
 $('forb').addEventListener('click', e => { const l = e.target.closest('[data-lab]'), aus = e.target.closest('[data-labaus]'); if (l && startLab(S, l.dataset.lab)) { play('ziel'); hint('Das Labor sammelt jetzt Waren für: ' + LAB[l.dataset.lab].name, false, 2600); } if (aus) { stopLab(S); hint('Abgebrochen, die Waren liegen wieder am Hof', false, 2400); } if (l || aus) { persist(); forsKey = ''; forsUi(); return; } const b = e.target.closest('[data-tech]'); if (b && research(S, b.dataset.tech)) { play('ziel'); hint(TECH[b.dataset.tech].name + ' erforscht', false, 2200); persist(); forsKey = ''; forsUi(); dockUi(); } });
 // ---- Übersicht: Waren, Betriebe, Einnahmen, Verkehr ----
 let statTab = 0, statKey = '', statT = 0, statCol = -1;
-function openStat() { stopPlace(); sel = selR = null; statKey = ''; statT = statTab = 0; statCol = -1; sheets('stat'); statUi(9); }
-const SHORTST = { ok: 'läuft', stau: 'Lager voll', ohneband: 'nicht angeschlossen', keinwald: 'kein Wald', wenigwald: 'wenig Wald' };
+function openStat() { stopPlace(); sel = selR = null; statKey = ''; tips = null; statT = statTab = 0; statCol = -1; order = null; $('stq').value = ''; $('stq').hidden = true; $('stl').setAttribute('aria-pressed', false); sheets('stat'); ctlUi(); statUi(9); }
+let tips = null;
+const SORTS = [{ kette: 'Herstellung', name: 'Name', menge: 'Menge', mangel: 'Mangel' }, { last: 'Auslastung', name: 'Name', stufe: 'Stufe' }], GRPS = [{ '': 'gar nicht', branche: 'Branche' }, { '': 'gar nicht', art: 'gleiche Art', insel: 'Insel', branche: 'Branche', problem: 'Problem' }], PROB = ['Nicht angeschlossen', 'Es fehlt Ware', 'Zu wenig Wald', 'Lager voll', 'Läuft gut'];
+const branch = t => { const i = groupOf(t); return i < 0 ? 'Sonstiges' : GROUPS[i][0]; }, madeBy = k => Object.keys(TYPES).find(t => makes(TYPES[t], k));
+const probOf = b => { const q = status(S, b), u = b.use || 0; return u >= .8 || q === 'ok' && u >= .6 ? PROB[4] : q === 'ok' ? PROB[Object.keys(TYPES[b.type].in).length ? 1 : 3] : q === 'ohneband' ? PROB[0] : q === 'stau' ? PROB[3] : q.endsWith('wald') ? PROB[2] : PROB[1]; };
+function ctlUi() { $('stc').hidden = statTab > 1; if (statTab > 1) return; const o = (l, v) => Object.entries(l).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''); $('sts').innerHTML = o(SORTS[statTab], view[statTab ? 'bs' : 'ws']); $('stg').innerHTML = o(GRPS[statTab], view[statTab ? 'bg' : 'wg']); }
+function resort() { order = tips = null; statKey = ''; statUi(9); }
+$('sts').addEventListener('change', e => { view[statTab ? 'bs' : 'ws'] = e.target.value; keepView(); resort(); $('stb').scrollTop = 0; }); $('stg').addEventListener('change', e => { view[statTab ? 'bg' : 'wg'] = e.target.value; keepView(); resort(); $('stb').scrollTop = 0; });
+$('stn').addEventListener('click', () => { resort(); $('stb').scrollTop = 0; hint('Neu sortiert', false, 1200); });
+$('stl').addEventListener('click', () => { const on = $('stq').hidden; $('stq').hidden = !on; $('stl').setAttribute('aria-pressed', on); if (on) $('stq').focus(); else { $('stq').value = ''; statUi(9); } }); $('stq').addEventListener('input', () => statUi(9));
+const SHORTST = { keinschrott: 'wartet auf Schrott', ok: 'läuft', stau: 'Lager voll', ohneband: 'nicht angeschlossen', keinwald: 'kein Wald', wenigwald: 'wenig Wald' };
 function statUi(dt) {
-  if ($('stat').hidden || (statT -= dt) > 0) return; statT = 1; let x = '';
+  if ($('stat').hidden || (statT -= dt) > 0) return; statT = 2; let x = ''; const find = statTab < 2 ? $('stq').value.trim().toLowerCase() : '', hit = (...l) => !find || l.some(q => q && q.toLowerCase().includes(find));
   const num = (v, red) => v < .05 ? '<span class="leer">0</span>' : `<span${red ? ' class="rot"' : ''}>${v < 9.95 ? (Math.round(v * 10) / 10).toLocaleString('de-DE') : fmt(Math.round(v))}</span>`;
   if (statTab === 0) {
-    const a = advice(S).slice(0, 3), ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => makes(TYPES[b.type], k) || TYPES[b.type].in[k]));
-    x = a.length ? a.map(q => `<button class="tip" data-go="${q.go}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}</span></button>`).join('') : S.buildings.length > 1 ? '<div class="tip gut"><img src="' + thumbs.markt + '" alt=""><span>Alles läuft rund, kein Engpass in Sicht.</span></div>' : '';
-    x += ks.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${ks.map(k => { const m = rate(S, 'made', k), u = rate(S, 'used', k), v = rate(S, 'sold', k); return `<tr><td><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}${S.stock[k] >= 1 ? `<small>${fmt(S.stock[k])} am Hof</small>` : ''}</span></td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; }).join('')}</tbody></table>` : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
+    if (!tips) tips = { l: advice(S).slice(0, 3) };
+    const a = tips.l, U = k => [rate(S, 'made', k), rate(S, 'used', k), rate(S, 'sold', k)], ks = Object.keys(ITEMS).filter(k => S.sold[k] || S.stock[k] || S.buildings.some(b => makes(TYPES[b.type], k) || TYPES[b.type].in[k])), at = k => Object.keys(ITEMS).indexOf(k);
+    const cmp = { kette: (p, q) => at(p) - at(q), name: (p, q) => ITEMS[p].plural.localeCompare(ITEMS[q].plural, 'de'), menge: (p, q) => U(q)[0] - U(p)[0], mangel: (p, q) => { const g = k => { const [m, u] = U(k); return (m - u) / Math.max(1, u); }; return g(p) - g(q); } }[view.ws] || (() => 0);
+    if (!find) x = a.length ? fold('tipps', true, a.length === 1 ? 'Ein Hinweis' : a.length + ' Hinweise', '', '<div style="height:6px"></div>' + a.map(q => `<button class="tip" data-go="${q.go}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}</span></button>`).join('')) : S.buildings.length > 1 ? '<div class="tip gut"><img src="' + thumbs.markt + '" alt=""><span>Alles läuft rund, kein Engpass in Sicht.</span></div>' : '';
+    const row = k => { const [m, u, v] = U(k); return `<tr><td><img src="${thumbs[k]}" alt=""><span>${ITEMS[k].plural}<small>${fmt(Math.floor(S.stock[k] || 0))} am Hof</small></span></td><td>${num(m)}</td><td>${num(u, u > m * 1.1 + .3)}</td><td>${num(v)}</td></tr>`; };
+    const gs = calm('w' + view.ws + view.wg, ks, k => k, cmp, k => view.wg ? branch(madeBy(k)) : '', view.wg ? g => GROUPS.findIndex(q => q[0] === g) : null).map(([g, l]) => [g, l.filter(k => hit(ITEMS[k].plural, ITEMS[k].name, g))]).filter(q => q[1].length);
+    x += ks.length ? gs.length ? `<table class="tab"><thead><tr><th>pro Minute</th><th>hergestellt</th><th>verbraucht</th><th>verkauft</th></tr></thead><tbody>${gs.map(([g, l]) => (g ? `<tr><td colspan="4">${grp('w-' + g, true, g, '', `<em>${l.length}</em>`)}</td></tr>` : '') + (!g || find || isOn('w-' + g, true) ? l.map(row).join('') : '')).join('')}</tbody></table>` : '<p>Keine Ware gefunden.</p>' : '<p>Baue einen Holzfäller, dann erscheinen hier die ersten Zahlen.</p>';
   } else if (statTab === 1) {
-    const l = S.buildings.filter(b => TYPES[b.type].out).map(b => [b, b.use || 0]).sort((a, b) => a[1] - b[1]);
-    x = l.length ? `<p style="margin:0 0 6px">Auslastung der letzten Minute, schwächste zuerst. Antippen springt hin.</p>` + l.map(([b, u]) => { const q = status(S, b), w = q.startsWith('wartet') ? 'wartet auf ' + ITEMS[q.slice(7)].plural : SHORTST[q] || 'läuft'; return `<button class="wk" data-go="${b.id}"><img src="${thumbs[b.type]}" alt=""><span>${TYPES[b.type].name}<small>Stufe ${b.lv || 1}, ${w}</small></span><div class="bar"><i style="width:${Math.round(u * 100)}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('') : '<p>Noch keine Betriebe gebaut.</p>';
+    const all = S.buildings.filter(b => TYPES[b.type].out), G = view.bg, N = b => TYPES[b.type].name, avg = l => l.reduce((a, b) => a + (b.use || 0), 0) / l.length;
+    const cmp = { last: (p, q) => (p.use || 0) - (q.use || 0), name: (p, q) => N(p).localeCompare(N(q), 'de') || (q.lv || 1) - (p.lv || 1), stufe: (p, q) => (q.lv || 1) - (p.lv || 1) || (p.use || 0) - (q.use || 0) }[view.bs] || (() => 0);
+    const of = { art: N, insel: b => isleName(b), branche: b => branch(b.type), problem: probOf }[G] || (() => ''), names = [...new Set(all.map(N))].sort((a, b) => a.localeCompare(b, 'de'));
+    const by = { art: (g, l) => view.bs === 'name' ? names.indexOf(g) : view.bs === 'stufe' ? -Math.max(...l.map(b => b.lv || 1)) : avg(l), insel: g => ISLES.findIndex(I => I && I.name === g), branche: g => GROUPS.findIndex(q => q[0] === g), problem: g => PROB.indexOf(g) }[G] || null;
+    const bar = u => `<div class="bar"><i style="width:${Math.round(u * 100)}%"></i></div><em>${Math.round(u * 100)} %</em>`, word = b => { const q = status(S, b); return (b.use || 0) >= .8 ? 'läuft' : q.startsWith('wartet') ? 'ohne ' + ITEMS[q.slice(7)].plural : SHORTST[q] || 'läuft'; };
+    const row = (b, inn) => `<button class="wk${inn ? ' in' : ''}" data-go="${b.id}"><img src="${thumbs[b.type]}" alt=""><span>${G === 'art' && inn ? isleName(b) : N(b)}<small>Stufe ${b.lv || 1}, ${word(b)}</small></span>${bar(b.use || 0)}</button>`;
+    const gs = calm('b' + view.bs + G, all, b => b.id, cmp, of, by).map(([g, l]) => [g, l.filter(b => hit(N(b), isleName(b), branch(b.type), ...wares(TYPES[b.type]).map(k => ITEMS[k].plural)))]).filter(q => q[1].length);
+    x = !all.length ? '<p>Noch keine Betriebe gebaut.</p>' : !gs.length ? '<p>Kein Betrieb gefunden.</p>' : gs.map(([g, l]) => !g || G === 'art' && l.length === 1 ? l.map(b => row(b, false)).join('') : grp('b-' + g, false, G === 'art' ? g + ' × ' + l.length : g, G === 'art' ? 'Stufe ' + [...new Set([Math.min(...l.map(b => b.lv || 1)), Math.max(...l.map(b => b.lv || 1))])].join(' bis ') : l.length + (l.length === 1 ? ' Betrieb' : ' Betriebe'), bar(avg(l)), G === 'art' ? thumbs[l[0].type] : '') + (isOn('b-' + g, false) ? l.map(b => row(b, true)).join('') : '')).join('');
   } else if (statTab === 2) {
-    const q = S.stat, l = q.mins.slice(-30), top = Math.max(1, ...l), all = Object.values(q.inc).reduce((a, n) => a + n, 0), parts = Object.entries(q.inc).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]), big = parts.length ? parts[0][1] : 1;
+    const q = S.stat, l = q.mins.slice(-30), top = Math.max(1, ...l), all = Object.values(q.inc).reduce((a, n) => a + n, 0), parts = (calm('inc', Object.entries(q.inc).filter(e => e[1] > 0), e => e[0], (a, b) => b[1] - a[1])[0] || [0, []])[1], big = Math.max(1, ...parts.map(e => e[1]));
     if (statCol >= l.length) statCol = -1; const ago = l.length - statCol;
     x = `<h3>Einnahmen je Minute</h3>` + (l.length > 1 ? `<div class="cols"><u>${fmt(top)}</u>${l.map((n, i) => `<button data-col="${i}" class="${i === statCol ? 'an' : ''}" aria-label="${fmt(n)} Münzen"><i style="height:${n / top * 84}%"></i></button>`).join('')}</div><div class="ax"><span>vor ${l.length} Minuten</span><b>${statCol < 0 ? '' : (ago === 1 ? 'letzte Minute: ' : 'vor ' + ago + ' Minuten: ') + fmt(l[statCol])}</b><span>jetzt</span></div>` : '<p>Der Verlauf beginnt nach zwei Spielminuten.</p>');
     x += `<h3>Womit du verdienst</h3>` + (parts.length ? parts.map(([k, n]) => `<div class="wk"><img src="${thumbs[k === 'extra' ? 'pokal' : k]}" alt=""><span>${k === 'extra' ? 'Aufträge und Ziele' : ITEMS[k].plural}<small>${fmt(Math.round(n))} Münzen</small></span><div class="bar"><i style="width:${n / big * 100}%"></i></div><em>${Math.round(n / all * 100)} %</em></div>`).join('') : '<p>Noch nichts verkauft.</p>') + '<p>Gezählt wird ab diesem Update.</p>';
   } else {
-    const n = Object.keys(S.road).length, c = S.carts.filter(c => !c.big && c.mode === 'voll').length, tr = S.carts.filter(c => c.big && c.mode !== 'steht'), e = S.carts.filter(c => !c.big && c.mode === 'leer').length, v = S.routes.length ? S.routes.map(r => [r, beltLoad(S, r).load]).sort((a, b) => b[1] - a[1]) : [];
-    x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf dem Weg zur nächsten Ladung</td><td>${e}</td></tr><tr><td>LKWs unterwegs</td><td>${tr.length}</td></tr><tr><td>Mit LKWs gefahrene Waren</td><td>${fmt(S.hauled || 0)}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-fluss="1">Materialfluss</button><button class="btn alt" data-karte="1">Verkehrskarte</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
-    if (v.length) x += '<h3>Vollste Bänder</h3>' + v.slice(0, 6).map(([r, u]) => { const A = byId(S, r.from), B = byId(S, r.to); return `<button class="wk" data-band="${r.id}"><img src="${thumbs[outOf(A) || 'brett']}" alt=""><span>${TYPES[A.type].name}<small>nach ${TYPES[B.type].name}</small></span><div class="bar"><i style="width:${u * 100}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('');
+    const n = Object.keys(S.road).length, c = S.carts.filter(c => !c.big && c.mode === 'voll').length, tr = S.carts.filter(c => c.big && c.mode !== 'steht'), e = S.carts.filter(c => !c.big && c.mode === 'leer').length, v = S.routes.length ? calm('band', S.routes.map(r => [r, beltLoad(S, r).load]), q => q[0].id, (a, b) => b[1] - a[1])[0][1] : [];
+    x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf Leerfahrt</td><td>${e}</td></tr><tr><td>LKWs unterwegs</td><td>${tr.length}</td></tr><tr><td>Mit LKWs gefahrene Waren</td><td>${fmt(S.hauled || 0)}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-fluss="1">Materialfluss</button><button class="btn alt" data-karte="1">Verkehrskarte</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
+    if (v.length) x += '<h3>Vollste Bänder</h3>' + v.slice(0, 6).map(([r, u]) => { const A = byId(S, r.from), B = byId(S, r.to); return `<button class="wk" data-band="${r.id}"><img src="${thumbs[outOf(A) || 'brett']}" alt=""><span>${TYPES[A.type].name}<small>nach ${TYPES[B.type].name}, ${isleName(B)}</small></span><div class="bar"><i style="width:${u * 100}%"></i></div><em>${Math.round(u * 100)} %</em></button>`; }).join('');
   }
-  if (x === statKey) return; const old = statKey; statKey = x; const y = $('stb').scrollTop; $('stb').innerHTML = x; if (old) $('stb').scrollTop = y;
+  if (x === statKey) return; statKey = x; morph($('stb'), x);
   [...$('stt').children].forEach((b, i) => b.setAttribute('aria-selected', i === statTab));
 }
-$('stt').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; statTab = +b.dataset.s; statKey = ''; statUi(9); $('stb').scrollTop = 0; });
+$('stt').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; statTab = +b.dataset.s; statKey = ''; order = null; ctlUi(); statUi(9); $('stb').scrollTop = 0; });
 $('stb').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'), c = e.target.closest('[data-col]'), r = e.target.closest('[data-band]');
   if (g) { const b = byId(S, +g.dataset.go); if (b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; } }
@@ -4111,7 +4197,8 @@ function drawGauges() {
 for (const id of ['foro', 'ero']) $(id).addEventListener('click', () => sheets(null));
 function isleUi() {
   if ($('isl').hidden || picking('isl')) return; const key = JSON.stringify(S.focus) + (S.money >= FOCUS_COST) + S.isles.join() + '/' + S.links.join() + ISLES.map(I => I && S.money >= I.cost) + LINKS.map(L => S.money >= L.cost); if (key === isleKey) return; isleKey = key;
-  $('isb').innerHTML = ISLES.map((I, k) => !k ? '' : `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine', 'stahlwerk', 'autowerk'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`).join('') + '<h3>Fachgebiete</h3><p>Lege eine Insel fest. Passende Fabriken arbeiten dort 10 bis 30 % schneller und sparen Rohstoffe, mit der Übung immer mehr. Kosten: ' + coin(FOCUS_COST) + '</p>' + ISLES.map((I, k) => { if (k && !S.isles.includes(k)) return ''; const q = (S.focus || {})[k], n = f => S.buildings.filter(b => isleOf(b.x, b.y) === k && FIELDS[f].types.includes(b.type)).length, l = q ? focusLv(q) : 0; return `<div class="car gl"><span>${I ? I.name : 'Hauptinsel'}<small>${q ? '+' + Math.round(FOCUS_X[l] * 100) + ' %, Stufe ' + (l + 1) + ' von 5' + (l < 4 ? ', ' + fmt(q.n) + ' von ' + fmt(FOCUS_N[l + 1]) + ' Waren' : '') : 'noch kein Fachgebiet'}</small></span><select data-focus="${k}" aria-label="Fachgebiet" ${S.money < FOCUS_COST && !q ? 'disabled' : ''}><option value="">keins</option>${Object.keys(FIELDS).sort((a, b) => n(b) - n(a)).map(f => `<option value="${f}" ${q && q.f === f ? 'selected' : ''}>${FIELDS[f].name} (${n(f)})</option>`).join('')}</select></div>`; }).join('') + '<h3>Brücken zwischen den Inseln</h3>' + LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.bruecke}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? (() => { const e = linkEnds(S, k).find(e => !e.open); return e ? `<button class="btn alt kauf" data-frei="${e.block}">${e.block ? TYPES[byId(S, e.block).type].name + ' im Weg' : 'Ende offen'}</button>` : '<em>gebaut</em>'; })() : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('');
+  const row = (I, k) => `<div class="car"><button class="show" data-show="${k}"><img src="${thumbs[['', 'feld', 'baum', 'bergwerk', 'weide', 'kupfermine', 'stahlwerk', 'autowerk'][k]]}" alt=""><span>${I.name}<small>${I.text}</small></span></button>${S.isles.includes(k) ? '<em>gehört dir</em>' : I.after && !S.isles.includes(I.after) ? `<em>erst ${ISLES[I.after].name}</em>` : `<button class="btn kauf" data-isle="${k}" ${S.money < I.cost ? 'disabled' : ''}>${coin(I.cost)}</button>`}</div>`, mineL = ISLES.map((I, k) => k && S.isles.includes(k) ? row(I, k) : ''), gone = S.links.filter(k => !linkEnds(S, k).some(e => !e.open)).length;
+  const own = S.isles.length; morph($('isb'), ISLES.map((I, k) => k && !S.isles.includes(k) ? row(I, k) : '').join('') + (own ? fold('inseln', own < 4, 'Deine Inseln', own + ' von ' + (ISLES.length - 1) + ' gekauft', mineL.join('')) : '') + fold('fach', true, 'Fachgebiete', Object.keys(S.focus || {}).length + ' von ' + (own + 1) + ' Inseln festgelegt', '<p>Lege eine Insel fest. Passende Fabriken arbeiten dort 10 bis 30 % schneller und sparen Rohstoffe, mit der Übung immer mehr. Kosten: ' + coin(FOCUS_COST) + '</p>' + ISLES.map((I, k) => { if (k && !S.isles.includes(k)) return ''; const q = (S.focus || {})[k], n = f => S.buildings.filter(b => isleOf(b.x, b.y) === k && FIELDS[f].types.includes(b.type)).length, l = q ? focusLv(q) : 0; return `<div class="car gl"><span>${I ? I.name : 'Hauptinsel'}<small>${q ? '+' + Math.round(FOCUS_X[l] * 100) + ' %, Stufe ' + (l + 1) + ' von 5' + (l < 4 ? ', ' + fmt(q.n) + ' von ' + fmt(FOCUS_N[l + 1]) + ' Waren' : '') : 'noch kein Fachgebiet'}</small></span><select data-focus="${k}" aria-label="Fachgebiet" ${S.money < FOCUS_COST && !q ? 'disabled' : ''}><option value="">keins</option>${Object.keys(FIELDS).sort((a, b) => n(b) - n(a)).map(f => `<option value="${f}" ${q && q.f === f ? 'selected' : ''}>${FIELDS[f].name} (${n(f)})</option>`).join('')}</select></div>`; }).join('')) + fold('bruecken', gone < LINKS.length, 'Brücken', gone + ' von ' + LINKS.length + ' fertig angeschlossen', LINKS.map((L, k) => `<div class="car"><button class="show" data-showlink="${k}"><img src="${thumbs.bruecke}" alt=""><span>${L.name}<small>${L.text}</small></span></button>${S.links.includes(k) ? (() => { const e = linkEnds(S, k).find(e => !e.open); return e ? `<button class="btn alt kauf" data-frei="${e.block}">${e.block ? TYPES[byId(S, e.block).type].name + ' im Weg' : 'Ende offen'}</button>` : '<em>gebaut</em>'; })() : !linkOpen(S, k) ? `<em>erst ${ISLES[S.isles.includes(L.a) ? L.b : L.a].name}</em>` : `<button class="btn kauf" data-link="${k}" ${S.money < L.cost ? 'disabled' : ''}>${coin(L.cost)}</button>`}</div>`).join('')));
 }
 $('isb').addEventListener('change', e => { const q = e.target.closest('[data-focus]'); if (!q) return; const k = +q.dataset.focus, f = q.value; if (setFocus(S, k, f)) { play(f ? 'ziel' : 'klick'); hint(f ? (k ? ISLES[k].name : 'Hauptinsel') + ': ' + FIELDS[f].name : 'Fachgebiet aufgehoben', false, 2400); persist(); } else if (f) hint('Zu wenig Münzen', true, 1800); pickT = -9e9; isleKey = ''; isleUi(); });
 $('isb').addEventListener('click', e => { const b = e.target.closest('[data-isle]'), q = e.target.closest('[data-show]'); if (q) { fly = ISLES[+q.dataset.show]; return; } const fr = e.target.closest('[data-frei]'); if (fr) { const b = byId(S, +fr.dataset.frei); if (b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; hint('Versetze dieses Gebäude, dann schließt sich die Brücke von selbst an', false, 5000); } else { sheets(null); hint('Ziehe eine Straße bis an die Auffahrt', false, 4000); } return; } const w = e.target.closest('[data-showlink]'), l = e.target.closest('[data-link]'), at = L => ({ x: (L.box[0] + L.box[1]) / 2, z: 25 }); if (w) { fly = at(LINKS[+w.dataset.showlink]); return; } if (l) { const L = LINKS[+l.dataset.link]; if (buyLink(S, +l.dataset.link)) { ownKey = ''; sync(); persist(); sheets(null); fly = at(L); play('ziel'); const q = linkEnds(S, +l.dataset.link).find(e => !e.open); toast(L.name + ' ist fertig', q ? q.block ? TYPES[byId(S, q.block).type].name + ' steht vor der Auffahrt. Versetze das Gebäude, dann schließt sich die Brücke an' : 'Auf der Insel „' + ISLES[q.isle].name + '“ fehlt noch eine Straße bis zur Auffahrt' : 'Die Straßen beider Inseln sind verbunden', q ? 7000 : 3200); } return; } if (b && buyIsle(S, +b.dataset.isle)) { const I = ISLES[+b.dataset.isle]; sheets(null); play('auftrag'); sync(); persist(); fly = I; toast('Neue Insel!', I.name + ' gehört jetzt dir', 3200); } });
@@ -4211,35 +4298,70 @@ let dockKey = '';
 const needText = (t, short) => { if (TYPES[t].after) return short ? TYPES[TYPES[t].after].name + ' fertig' : 'den ' + TYPES[TYPES[t].after].name; if (TYPES[t].only) return (short ? '' : 'die ') + ISLES[TYPES[t].only].name; if (TYPES[t].isle) return short ? 'Neue Insel' : 'eine Nachbarinsel'; const [k, n] = TYPES[t].need; return (short ? S.sold[k] + '/' : '') + n + ' ' + ITEMS[k].plural; };
 // Leiste in Gruppen: [Name, Karten]; Karten mit # öffnen ein Fenster statt zu bauen
 const GROUPS = [
-  ['Holz', ['forst', 'saege', 'werkstatt', 'foerster']],
-  ['Stahl', ['bergwerk', 'stahlwerk', 'schmiede', 'kuechen', 'radwerk']],
-  ['Brot', ['feld', 'muehle', 'baeckerei']],
-  ['Glas', ['tongrube', 'toepferei', 'sandgrube', 'glashuette', 'fensterbau']],
-  ['Textil', ['weide', 'spinnerei', 'schneiderei', 'polsterei']],
-  ['Elektro', ['kupfermine', 'kabelwerk', 'lampenwerk', 'radiowerk']],
-  ['Erdöl', ['bohrinsel', 'raffinerie', 'gummiwerk', 'spielwerk', 'reifenwerk', 'tvwerk']],
-  ['Auto', ['motorenwerk', 'karosserie', 'autowerk']],
-  ['Bau', ['zementwerk', 'fertighaus', 'recycling']],
-  ['Hightech', ['chipfabrik', 'computerwerk', 'bauxitmine', 'aluhuette', 'handywerk', 'flugzeugwerk']],
-  ['Chemie', ['salzmine', 'luftwerk', 'chemiewerk', 'lackwerk', 'duengerwerk', 'pharmawerk']],
-  ['Schwer', ['kohlemine', 'walzwerk', 'maschinenwerk', 'kranwerk', 'lokwerk']],
-  ['Papier', ['papierwerk', 'kartonwerk', 'druckerei', 'spieleverlag']],
-  ['Strom', ['windrad', 'solar', 'biowerk', 'abwaerme', '#strom']],
-  ['Zukunft', ['labor', '#fors', '#stadt', 'leuchtturm', 'riesenrad', 'flughafen', 'werft', 'zentrale', 'rakete']],
-  ['Transport', ['#welt', '#fluss', '#fleet', 'strasse', '#haupt', '#bruecken', 'bahnhof', 'drohne', 'lager', 'hafen']],
-  ['Garten', ['baum', 'beet']],
-  ['Insel', ['neuland', '#stat', '#isles', '#erf']]
+  ['Holz', ['forst', 'saege', 'werkstatt', 'foerster'], 'holz'],
+  ['Stahl', ['bergwerk', 'stahlwerk', 'schmiede', 'kuechen', 'radwerk'], 'stahl'],
+  ['Brot', ['feld', 'muehle', 'baeckerei'], 'brot'],
+  ['Glas', ['tongrube', 'toepferei', 'sandgrube', 'glashuette', 'fensterbau'], 'fenster'],
+  ['Textil', ['weide', 'spinnerei', 'schneiderei', 'polsterei'], 'sofa'],
+  ['Elektro', ['kupfermine', 'kabelwerk', 'lampenwerk', 'radiowerk'], 'lampe'],
+  ['Erdöl', ['bohrinsel', 'raffinerie', 'gummiwerk', 'spielwerk', 'reifenwerk', 'tvwerk'], 'bohrinsel'],
+  ['Auto', ['motorenwerk', 'karosserie', 'autowerk'], 'auto'],
+  ['Bau', ['zementwerk', 'fertighaus', 'recycling'], 'haus'],
+  ['Hightech', ['chipfabrik', 'computerwerk', 'bauxitmine', 'aluhuette', 'handywerk', 'flugzeugwerk'], 'computer'],
+  ['Chemie', ['salzmine', 'luftwerk', 'chemiewerk', 'lackwerk', 'duengerwerk', 'pharmawerk'], 'medizin'],
+  ['Schwer', ['kohlemine', 'walzwerk', 'maschinenwerk', 'kranwerk', 'lokwerk'], 'lok'],
+  ['Papier', ['papierwerk', 'kartonwerk', 'druckerei', 'spieleverlag'], 'buch'],
+  ['Strom', ['windrad', 'solar', 'biowerk', 'abwaerme', '#strom'], 'windrad'],
+  ['Transport', ['strasse', '#haupt', 'bahnhof', 'hafen', 'lager', 'drohne'], 'lkw'],
+  ['Zukunft', ['labor', 'zentrale', 'leuchtturm', 'riesenrad', 'flughafen', 'werft', 'rakete'], 'rakete'],
+  ['Gelände', ['neuland', 'baum', 'beet'], 'insel']
 ];
+const HEADS = { 0: 'Rohstoffe und Fabriken', 13: 'Energie, Verkehr, Großprojekte und Gelände' };
+const VIEWS = [['Zahlen und Verkehr', ['#stat', '#fluss', '#karte', '#strom', '#fleet', '#auf']], ['Handel und Wachstum', ['#chefs', '#welt', '#stadt', '#isles', '#bruecken', '#fors', '#erf']]];
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
+// Baumenü: 0 zu, 1 alle Kategorien, 2 Gebäude einer Kategorie. Am Anfang bleibt es offen, solange die Fabrik klein ist
+let bauOn = 0, dockW = null; const small = () => S.buildings.length < 6 && S.goal < 8;
+const dockH = () => document.documentElement.style.setProperty('--dh', ($('dock').hidden ? 178 : $('dock').offsetHeight) + 'px');
+function setBau(n) { n = n || (small() ? 2 : 0); if (n === bauOn && dockW === S) return; bauOn = n; dockW = S; if (!n) { $('bq').value = ''; $('bq').blur(); } dockKey = ''; dockUi(); }
+const shy = n => n.length > 11 ? n.replace(/(kraftwerk|fabrik|zerlegung|bergwerk|zentrale|förderung|werk|hof|studio|straße|basis|turm)$/, '\u00AD$1') : n;
+// Besondere Gebäude mit Sprung auf die Karte, damit man sich ihren Platz nicht merken muss
+const FAMOUS = ['zentrale', 'labor', 'flughafen', 'werft', 'leuchtturm', 'riesenrad', 'rakete', 'markt', 'hafen', 'bahnhof', 'lager', 'drohne', 'biowerk', 'abwaerme'];
+const famous = () => { const l = FAMOUS.flatMap(k => S.buildings.filter(b => b.type === k).map(b => `<button class="zl ort" data-ort="${b.id}"><img src="${thumbs[k]}" alt=""><span>${TYPES[k].name}<small>${isleName(b)}${TYPES[k].items && !b.done ? ', im Bau' : (b.lv || 1) > 1 ? ', Stufe ' + b.lv : ''}</small></span></button>`)); return l.length ? fold('orte', false, 'Gebäude finden', l.length + ' besondere Gebäude, Antippen springt hin', l.join('')) : ''; };
+function goTo(b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; }
+const INFO = {
+  '#welt': () => ['Weltmarkt', 'hafen', (S.deals || 0) + ' Verträge'], '#strom': () => ['Stromnetz', 'solar', Math.floor(gridOf(S).part * 100) + ' %'], '#fleet': () => ['Fahrzeuge', 'sattel', S.fleet.length + ' Stück'], '#bruecken': () => ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': () => ['Haupt\u00ADstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))],
+  '#fluss': () => ['Materialfluss', 'strasse', 'Karte'], '#karte': () => ['Verkehr', 'lkw', 'Karte'], '#stat': () => ['Statistik', 'markt', 'Zahlen'], '#auf': () => ['Aufträge', 'karton', fmt(S.done) + ' erfüllt'], '#isles': () => ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#chefs': () => ['Konzern\u00ADzentrale', 'zentrale', headOf(S) ? Object.keys(bossOf(S).hired).length + ' von ' + Object.keys(CHEFS).length + ' Managern' : 'noch nicht gebaut'],
+  '#fors': () => ['Forschung', 'labor', sumOf(S.tech) + sumOf(S.know) + ' von ' + (18 + sumOf(Object.fromEntries(Object.keys(LAB).map(k => [k, LAB[k].need.length]))))], '#stadt': () => ['Stadt', 'stadt', CITY[cityAt(S).lvl].name], '#erf': () => ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length]
+};
+const card = t => { if (t[0] === '#') { const q = INFO[t](); return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[q[1]]}" alt=""><span>${q[0]}</span><em>${q[2]}</em></button>`; } const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${shy(TYPES[t].name)}</span><em>${zu || coin(p)}</em></button>`; };
 function dockUi() {
-  const info = { '#welt': ['Weltmarkt', 'hafen', (S.deals || 0) + ' Verträge'], '#strom': ['Stromnetz', 'solar', Math.floor(gridOf(S).part * 100) + ' %'], '#fleet': ['Fahrzeuge', 'lkw', S.fleet.length + ' Stück'], '#bruecken': ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': ['Hauptstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))], '#fluss': ['Materialfluss', 'strasse', 'Karte'], '#stat': ['Übersicht', 'markt', 'Zahlen'], '#isles': ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#fors': ['Forschung', 'labor', sumOf(S.tech) + sumOf(S.know) + ' von ' + (18 + sumOf(Object.fromEntries(Object.keys(LAB).map(k => [k, LAB[k].need.length]))))], '#stadt': ['Stadt', 'stadt', CITY[cityAt(S).lvl].name], '#erf': ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length] };
-  const card = t => { if (t[0] === '#') return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[info[t][1]]}" alt=""><span>${info[t][0]}</span><em>${info[t][2]}</em></button>`; const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${TYPES[t].name}</span><em>${zu || coin(p)}</em></button>`; };
-  const tabs = GROUPS.map((g, i) => `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}">${g[0]}</button>`).join(''), cards = GROUPS[group][1].map(card).join(''), key = tabs + cards.replace(/src="[^"]*"/g, '');
-  if (key === dockKey) return; dockKey = key; const tp = $('tabs').scrollLeft; $('tabs').innerHTML = tabs; $('tabs').scrollLeft = tp; const pos = $('cards').scrollLeft; $('cards').innerHTML = cards; $('cards').scrollLeft = pos;
+  if (!S) return; if (dockW !== S) { dockW = null; setBau(0); return; }
+  if (!$('ueb').hidden) morph($('uebb'), VIEWS.map(([h, l]) => `<b class="gh">${h}</b><div class="kach">${l.map(card).join('')}</div>`).join('') + famous());
+  $('bau').classList.toggle('neu', fresh.size > 0);
+  const q = $('bq').value.trim().toLowerCase(), all = GROUPS.flatMap(g => g[1].filter(t => t[0] !== '#')), on = q ? 3 : bauOn;
+  const list = on === 3 ? all.filter(t => [TYPES[t].name, ...(TYPES[t].out ? wares(TYPES[t]).map(k => ITEMS[k].plural) : [])].some(n => n.toLowerCase().includes(q))).slice(0, 12) : on === 2 ? GROUPS[group][1] : on === 1 ? view.last.filter(t => all.includes(t)).slice(0, 4) : [];
+  const tabs = GROUPS.map((g, i) => (HEADS[i] ? `<b class="gh">${HEADS[i]}</b>` : '') + `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}"><img src="${thumbs[g[2]]}" alt=""><span>${g[0]}</span></button>`).join(''), cards = list.map(card).join(''), key = on + tabs.length + [...fresh].join() + group + cards.replace(/src="[^"]*"/g, '');
+  if (key === dockKey) return; dockKey = key; $('bp').hidden = !bauOn; $('bar2').hidden = bauOn > 0; $('bau').hidden = bauOn > 0; $('tabs').hidden = on !== 1; $('bl').hidden = on !== 1 || !list.length; $('bz').hidden = on !== 2; $('bx').hidden = small(); $('bt').textContent = on === 2 ? GROUPS[group][0] : on === 3 ? 'Suche' : 'Bauen';
+  morph($('tabs'), tabs); morph($('cards'), on === 3 && !list.length ? '<b class="gh" style="grid-column:1/-1">Nichts gefunden.</b>' : cards); dockH();
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); $('cards').scrollLeft = 0; dockUi(); $('tabs').children[group].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (c.dataset.fors || c.dataset.erf) { stopPlace(); sel = selR = null; forsKey = erfKey = ''; sheets(c.dataset.fors ? 'fors' : 'erf'); forsUi(); return; } if (c.dataset.stat) { openStat(); return; } if (c.dataset.welt) { stopPlace(); sel = selR = null; openWelt(); return; } if (c.dataset.strom) { hint(gridText(), false, 4200); return; } if (c.dataset.stadt) { stopPlace(); sel = selR = null; cityKey = ''; sheets('sta'); cityUi(); return; } if (c.dataset.fluss) { openFlow(); return; } if (c.dataset.bruecken) { openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; } if (c.dataset.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; } if (c.dataset.isles) { openIsles(); return; } if (c.dataset.fleet) { openInfo(S.buildings[0], null); return; } const t = c.dataset.t; if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t); });
+$('bau').addEventListener('click', () => { play('klick'); setBau(1); }); $('bz').addEventListener('click', () => { play('klick'); setBau(1); }); $('bx').addEventListener('click', () => setBau(0)); $('bq').addEventListener('input', () => { dockKey = ''; dockUi(); });
+$('ueo').addEventListener('click', () => { stopPlace(); sel = selR = null; play('klick'); sheets('ueb'); dockUi(); }); $('uex').addEventListener('click', () => sheets(null));
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; group = +b.dataset.g; fresh.delete(group); play('klick'); bauOn = 0; setBau(2); });
+for (const id of ['cards', 'uebb']) $(id).addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openCard(c); const o = e.target.closest('[data-ort]'), b = o && byId(S, +o.dataset.ort); if (b) goTo(b); });
+function openCard(c) {
+  const d = c.dataset, clear = () => { stopPlace(); sel = selR = null; };
+  if (d.fors || d.erf) { clear(); forsKey = erfKey = ''; sheets(d.fors ? 'fors' : 'erf'); forsUi(); return; }
+  if (d.stat) { openStat(); return; } if (d.welt) { clear(); openWelt(); return; } if (d.fluss) { openFlow(); return; } if (d.isles) { openIsles(); return; }
+  if (d.karte) { clear(); sheets('karte'); return; } if (d.auf) { openOrders(); return; }
+  if (d.chefs) { clear(); if (headOf(S)) openChef(); else { sheets(null); hint('Baue zuerst die Konzernzentrale, Kategorie „Zukunft“', false, 3000); } return; }
+  if (d.strom) { if (!$('ueb').hidden) sheets(null); hint(gridText(), false, 4200); return; }
+  if (d.stadt) { clear(); cityKey = ''; sheets('sta'); cityUi(); return; }
+  if (d.bruecken) { view.zu.bruecken = 0; openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; }
+  if (d.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; }
+  if (d.fleet) { view.zu['hof-f'] = 0; openInfo(S.buildings[0], null); return; }
+  const t = d.t; if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t);
+}
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -4250,7 +4372,7 @@ function hud(dt) {
   $('rate').textContent = r > 0 ? '+' + fmt(r) + ' pro Minute' : '';
   const g = goalAt(S), v = g ? Math.min(g.n, Math.max(0, g.of(S))) : 0, key = S.goal + '/' + v;
   if (key !== goalKey) { goalKey = key; $('goal').hidden = !g; if (g) { $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gi').hidden = !g.item; if (g.item) $('gi').src = thumbs[g.item]; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; } }
-  orderUi();
+  engUi(); orderUi();
 }
 // ---- Kundenaufträge ----
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7-6.200-3.500-6.200 3.500 1.400-7L2 9.400l7-.8z"/></svg>';
@@ -4259,16 +4381,18 @@ const part = (o, k) => `<span class="chip${o.have[k] >= o.items[k] ? ' ok' : ''}
 function orderUi() {
   const o = S.orders[S.act]; $('pill').hidden = !o; if (!o) return;
   const key = JSON.stringify([o.have, o.items, o.who]);
-  if (key !== pillKey) { pillKey = key; $('pill').innerHTML = `<b>${o.who}</b><span class="parts">${Object.keys(o.items).map(k => part(o, k)).join('')}</span>`; }
+  if (key !== pillKey) { pillKey = key; $('pill').innerHTML = `<b>${o.who}</b><span class="parts">${Object.keys(o.items).map(k => part(o, k)).join('')}</span><span id="pz">Auftrag ${Math.floor(jobPart(o) * 100)} %<div class="bar"><i style="width:${jobPart(o) * 100}%"></i></div></span>`; }
   if ($('auf').hidden) return;
   const r = rank(S), k2 = JSON.stringify([S.orders, S.act, S.stars]); if (k2 === boardKey) return; boardKey = k2;
   $('ar').innerHTML = `Ansehen ${r.lvl}<small>${r.lvl ? '+' + Math.round(fame(r.lvl) * 100) + ' % auf alle Preise' : 'Sterne heben die Preise'}</small>`; $('ab').style.width = r.have / r.need * 100 + '%'; $('as').innerHTML = STAR + r.have + '/' + r.need;
   $('al').innerHTML = S.orders.map((o, i) => `<div class="ord${i === S.act ? ' on' : ''}"><div class="oh"><b>${o.who}</b><span>+${coin(o.reward)} ${STAR.repeat(o.stars)}</span></div><p>${o.text}</p><div class="flow">${Object.keys(o.items).map(k => part(o, k)).join('')}</div><div class="oa"><button data-swap="${i}">Tauschen</button>${i === S.act ? '<em>Wird bevorzugt</em>' : `<button class="btn" data-act="${i}">Bevorzugen</button>`}</div></div>`).join('');
 }
-$('pill').addEventListener('click', () => { stopPlace(); sel = selR = null; boardKey = ''; sheets('auf'); orderUi(); });
+function openOrders() { stopPlace(); sel = selR = null; boardKey = ''; sheets('auf'); if (!S.orders[S.act]) { sheets(null); hint('Noch keine Kundenaufträge', false, 2000); } orderUi(); }
+$('pill').addEventListener('click', openOrders);
 $('ano').addEventListener('click', () => sheets(null));
 $('al').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.act) S.act = +t.dataset.act; if (t.dataset.swap) { const i = +t.dataset.swap; if (Object.values(S.orders[i].have).some(n => n > 0) && !t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Fortschritt verwerfen?'; return; } swapOrder(S, i); } persist(); orderUi(); });
-$('goal').addEventListener('click', () => $('goal').classList.toggle('zu'));
+const engUi = () => $('col').classList.toggle('eng', view.eng === null ? S.goal > 20 : view.eng);
+$('goal').addEventListener('click', () => { view.eng = !$('col').classList.contains('eng'); keepView(); engUi(); });
 // Zoom-Schieber: oben nah, unten weit; gleichmäßiges Gefühl durch logarithmische Teilung
 const zoomPos = () => Math.log(half / zoomMin) / Math.log(zoomMax() / zoomMin), setZoomPos = q => { half = clampZoom(zoomMin * Math.pow(zoomMax() / zoomMin, Math.min(1, Math.max(0, q)))); };
 let zoomShown = -1;
@@ -4287,7 +4411,7 @@ $('turn').addEventListener('click', () => { rot++; });
 // ---- Bauen ----
 let placing = null, sel = null, selR = null, ghost = null, ghostMats = [];
 let heatOn = false;
-function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); for (const s of ['place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu', 'sav', 'sta', 'chef', 'wel']) $(s).hidden = s !== which; $('leg').hidden = which !== 'karte'; heatOn = which === 'karte'; $('dock').hidden = !!which; if (which) $('toast').classList.remove('an'); }
+function sheets(which) { setRings([]); if (which !== 'opt') endOpt(); if (which && which !== 'place') setBau(0); for (const s of sheetList) $(s).hidden = s !== which; $('leg').hidden = which !== 'karte'; heatOn = which === 'karte'; $('dock').hidden = !!which; dockH(); if (which) $('toast').classList.remove('an'); }
 const isPaint = () => placing && TYPES[placing.type].deco && !placing.move;
 function startPlace(type, move = null) {
   closeInfo(); stopPlace();
@@ -4416,7 +4540,7 @@ function placeUi() {
   const q = mv && placing.plan.cost || 0, h = mv ? (placing.swap && !home ? 'Tauschen' : 'Verschieben') + (q > 0 ? ' ' + coin(q) : q < 0 ? ' +' + coin(-q) : '') : 'Bauen ' + coin(price(S, t)); if ($('pok').innerHTML !== h) $('pok').innerHTML = h;
 }
 function stopPlace() { if (!placing) return; scene.remove(ghost); ghost = null; clearMoveBelts(); if (placing.move) { const v = views.get(placing.move); if (v) v.g.visible = true; for (const id of placing.hide) { const g = belts.get(id); if (g) g.visible = true; } shadowDirty = 2; } placing = null; gridLines.visible = pad.visible = forestRing.visible = false; sheets(null); }
-$('pno').addEventListener('click', stopPlace);
+$('pno').addEventListener('click', () => { const p = isPaint(); stopPlace(); if (p) setBau(0); });
 $('pok').addEventListener('click', () => {
   if (placing && (placing.type === 'strasse' || placing.type === 'neuland')) { placing.off = !placing.off; placeUi(); return; }
   if (placing && placing.move) {
@@ -4425,7 +4549,7 @@ $('pok').addEventListener('click', () => {
     hint(r.cost > 0 ? 'Verschoben, Bänder ' + coin(r.cost) : r.cost < 0 ? 'Verschoben, ' + coin(-r.cost) + ' zurück' : 'Verschoben', false, 2200); return;
   }
   if (!placing) return; const t = placing.type, b = build(S, t, placing.x, placing.y); if (!b) { placeUi(); return; }
-  play('bau'); sync(); persist(); if (b.id) pops.push({ id: b.id, t: 0 });
+  play('bau'); sync(); persist(); view.last = [t, ...view.last.filter(q => q !== t)].slice(0, 8); keepView(); setBau(0); if (b.id) pops.push({ id: b.id, t: 0 });
   { stopPlace(); if (S.routes.length < 3) hint('Ziehe vom Gebäude zum Ziel, um ein Band zu legen', false, 5000); }
 });
 
@@ -4458,7 +4582,7 @@ function upUi() {                                       // Knöpfe zum Aufwerten
     $('ibu').hidden = $('ibu').disabled = false; $('ibu').textContent = 'Zur Straße machen'; $('ibu').dataset.x = ''; $('isp').hidden = true; $('ispl').hidden = false; $('ispl').setAttribute('aria-checked', !!selR.spill);
     set($('iup'), one.list.length && 'Stufe ' + one.lv, one.cost); set($('ifd'), all.list.length > 1 && 'Mit Zubringern', all.cost); return;
   }
-  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; const eng = !!w && !!w.err && !net(S).gates.has(sel.id) && !S.routes.some(r => r.from === sel.id); $('ibu').hidden = !wc && !eng; $('ibu').disabled = S.money < wc; if (eng && $('ibu').dataset.x !== 'eng') { $('ibu').dataset.x = 'eng'; $('ibu').textContent = 'Platz für eine Straße schaffen'; } if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau'); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
+  const c = sel && sel.tree === undefined ? upCost(sel) : 0; const lock = c ? upRank(S, sel) : 0; if (lock) { $('iup').hidden = false; $('iup').disabled = true; $('iup').textContent = 'Stufe ' + ((sel.lv || 1) + 1) + ' ab Ansehen ' + lock; } else set($('iup'), c && 'Stufe ' + ((sel.lv || 1) + 1), c); $('ifd').hidden = true; const w = sel && sel.tree === undefined ? stubFor(sel) : null, wc = w && !w.err ? pathCost(w) : 0; const eng = !!w && !!w.err && !net(S).gates.has(sel.id) && !S.routes.some(r => r.from === sel.id); $('ibu').hidden = !wc && !eng; $('ibu').disabled = S.money < wc; if (eng && $('ibu').dataset.x !== 'eng') { $('ibu').dataset.x = 'eng'; $('ibu').textContent = 'Platz für eine Straße schaffen'; } if (wc) { const x = net(S).gates.has(sel.id) ? 'Straßen verbinden ' : 'An die Straße anschließen '; if ($('ibu').dataset.x !== x + wc) { $('ibu').dataset.x = x + wc; $('ibu').innerHTML = x + coin(wc); } } $('ispl').hidden = true; $('isp').hidden = !(sel && sel.tree === undefined && status(S, sel) === 'stau' && !net(S).gates.has(sel.id)); if (!$('isp').hidden) { $('isp').disabled = false; if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; }
 }
 $('ispl').addEventListener('click', () => { if (!selR) return; const r = S.routes.find(q => q.id === selR.id); r.spill = !r.spill; selR = r; sync(); persist(); infoKey = ''; infoUi(); });
 $('isp').addEventListener('click', () => { if (selR && selR.piece) widenRoads(busyRoad(S)); else { if ($('isp').textContent !== 'Überlauf bauen') $('isp').textContent = 'Überlauf bauen'; if (sel) startSpill(sel.id); } });
@@ -4475,7 +4599,7 @@ function infoUi() {
   if (sel && sel.tree !== undefined) { t = 'Baum'; x = 'Holzfäller in der Nähe arbeiten mit mehr Bäumen schneller.'; im = 'baum'; rm = 'Fällen'; }
   else if (sel) {
     const T = TYPES[sel.type]; t = T.name + ((sel.lv || 1) > 1 ? ', Stufe ' + sel.lv : ''); im = sel.type; x = T.text;
-    if (T.out) { const s = status(S, sel); x = s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
+    if (T.out) { const s = status(S, sel); x = s === 'stau' && net(S).gates.has(sel.id) ? 'Das Lager ist voll, gerade wird weniger gebraucht als hergestellt.' : s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
       f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + (T.also ? (heap(sel), wares(T).map(k => pic(k, sel.come[k] || 0)).join('')) : pic(T.out, sel.out)) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (isPlant(sel)) { const l = partners(S, sel); if (l.length) f += `<span class="chip pad">Industriepark: +${Math.round(parkOf(S, sel) * 100)} % durch ${[...new Set(l.map(q => TYPES[q.type].name))].slice(0, 3).join(', ')}</span>`; }
     if (T.store) {
@@ -4505,10 +4629,11 @@ function infoUi() {
     }
     if (T.plant) { p = Math.min(1, sel.p); const n = served(S, sel).length; x = serves(n) + (n && sel.p >= 1 ? ' Dort stehen genug Bäume.' : ''); }
     if (T.sink) f = Object.keys(ITEMS).filter(k => Math.floor((sel.stock || S.stock)[k] || 0) || (S.sold[k] && Object.values(S.sold).filter(Boolean).length < 15)).map(k => pic(k, (sel.stock || S.stock)[k])).join('');
+    if (T.sink && f) { const o = sel.stock || S.stock, n = Object.keys(ITEMS).filter(k => (o[k] || 0) >= 1).length; f = fold('hof-w', n < 11, 'Waren', fmt(Math.floor(sumOf(o))) + ' Stück, ' + n + (n === 1 ? ' Sorte' : ' Sorten'), f); }
     if (sel.ship) { const l = shipsOf(sel); f += '<div class="fleet">' + l.map((v, i) => `<div class="car"><img src="${thumbs.schiff}" alt=""><span>${l.length > 1 ? 'Frachtschiff ' + (i + 1) : 'Frachtschiff'}<small>${shipCap(S, sel)} Waren pro Fahrt, 10 % mehr Erlös</small></span><em>${v.phase === 'laden' ? v.n ? 'lädt ' + v.n : 'wartet auf Ware' : v.phase === 'warten' ? 'wartet am Kai' : 'unterwegs'}</em></div>`).join('') + '</div>' + ((sel.lv || 1) < 3 ? '<span class="chip pad">Ab Stufe 3 fährt ein zweites Schiff</span>' : ''); }
     if (sel.ship || ((sel.type === 'werft' || sel.type === 'flughafen') && sel.done)) f += `<button class="btn alt" data-openwelt="1" style="flex-basis:100%">Verkauft an: ${sel.land ? LANDS[sel.land].name : 'Heimat'}</button>`;
-    if (T.fixed) f += '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${loadCap(S, F.cap)} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
-      + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`;
+    if (T.fixed) f += fold('hof-f', Object.keys(FLEET).some(k => owned(S, k) < FLEET[k].max) || !S.dock2, 'Fahrzeuge', S.fleet.length + ' im Einsatz', '<div class="fleet">' + Object.keys(FLEET).map(k => { const F = FLEET[k], n = owned(S, k), c = vehicleCost(S, k); return `<div class="car"><img src="${thumbs[k]}" alt=""><span>${F.name}<small>${loadCap(S, F.cap)} Waren pro Fahrt${F.max > 1 || n ? ', ' + n + ' von ' + F.max : ''}</small></span>${n >= F.max ? '<em>vollzählig</em>' : `<button class="btn kauf" data-v="${k}" ${S.money < c ? 'disabled' : ''}>${coin(c)}</button>`}</div>`; }).join('')
+      + `<div class="car"><img src="${thumbs.kran}" alt=""><span>Zweiter Ladeplatz<small>Wartende Fahrzeuge laden schon</small></span>${S.dock2 ? '<em>gebaut</em>' : `<button class="btn kauf" data-dock="1" ${S.money < DOCK_COST ? 'disabled' : ''}>${coin(DOCK_COST)}</button>`}</div></div>`);
     if (net(S).gates.has(sel.id)) { const c = S.carts.filter(c => c.n && c.a !== undefined && c.mode === 'voll'), n = c.filter(c => c.to === sel.id).length; f += `<span class="chip pad">An der Straße${n ? ', ' + n + (n === 1 ? ' Fahrzeug kommt' : ' Fahrzeuge kommen') : ''}</span>`; }
     if (flowV && !T.deco && !T.plant && !T.drone) { const a = sumOf(flowV.get), g = sumOf(flowV.give), all = o => Math.round(o); if (a >= 1) f += `<span class="chip pad"><i class="dot" style="background:#1e8dff"></i>${all(a)} pro Minute kommen</span>`; if (g >= 1) f += `<span class="chip pad"><i class="dot" style="background:#ffb514"></i>${all(g)} pro Minute gehen</span>`; }
     rm = T.fixed ? '' : 'Abreißen';
@@ -4520,13 +4645,15 @@ function infoUi() {
     x += selR.spill ? ' Nimmt nur Überschuss.' : ''; x += q.full ? ' Der Abnehmer ist voll, ein schnelleres Band hilft hier nicht.' : q.load > .85 ? ' Fast voll, Aufwerten lohnt sich.' : ''; rm = 'Abreißen'; }
   $('ib').style.width = Math.max(0, p) * 100 + '%'; $('ibw').hidden = p < 0;
   const key = t + x + f + rm + S.routes.length + (sel ? sel.type && upRank(S, sel) ? '=' : sel.type && upCost(sel) > S.money ? '-' : '+' : (selR.piece ? [roadUpgrade(S, selR.piece), roadUpgrade(S), planWide(S, busyRoad(S, selR.piece)), planWide(S, busyRoad(S))] : [false, true].map(q => beltUpgrade(S, selR, q))).map(u => u.cost > S.money)); if (key === infoKey) return; infoKey = key;
-  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; $('if').innerHTML = f; $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
+  $('in').textContent = t; $('it').textContent = x; $('ii').src = thumbs[im]; morph($('if'), f); $('if').hidden = !f; $('irm').hidden = !rm; $('irm').textContent = rm; $('imv').hidden = !(sel && sel.tree === undefined && rm); $('irow').hidden = !rm; upUi();
   $('iop').hidden = !sel || sel.tree !== undefined || !S.routes.some(r => r.from === sel.id || r.to === sel.id);
 }
-$('menu').addEventListener('click', () => { stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Aufträge erfüllt: ${S.done}`; });
-const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); $('mau').setAttribute('aria-checked', !!S.auto); $('mfx').setAttribute('aria-checked', snd.fx); $('msee').setAttribute('aria-checked', snd.sea); $('mfu').setAttribute('aria-checked', gauges); };
+const menTab = n => { for (const i of [0, 1, 2]) $('me' + i).hidden = i !== n; [...$('met').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); $('mneu').textContent = 'Neues Spiel'; };
+$('met').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) menTab(+b.dataset.m); });
+$('menu').addEventListener('click', () => { if (!$('men').hidden) { sheets(null); return; } stopPlace(); sel = selR = null; sheets('men'); prioUi(); $('mneu').textContent = 'Neues Spiel'; $('mst').innerHTML = `Bisher verdient: ${coin(S.earned)} · Aufträge erfüllt: ${S.done}`; });
+const prioUi = () => { $('mpr').setAttribute('aria-checked', S.prio !== false); $('mbl').setAttribute('aria-checked', view.ruhe); $('mfx').setAttribute('aria-checked', snd.fx); $('msee').setAttribute('aria-checked', snd.sea); $('mfu').setAttribute('aria-checked', gauges); };
 $('mfu').addEventListener('click', () => { gauges = !gauges; try { localStorage.setItem('kettenwerk-fuell', gauges ? '1' : '0'); } catch { /* egal */ } prioUi(); });
-$('mau').addEventListener('click', () => { S.auto = !S.auto; prioUi(); persist(); });
+$('mbl').addEventListener('click', () => { view.ruhe = !view.ruhe; keepView(); prioUi(); });
 for (const [id, k] of [['mfx', 'fx'], ['msee', 'sea']]) $(id).addEventListener('click', () => { snd[k] = !snd[k]; try { localStorage.setItem('kettenwerk-ton', JSON.stringify({ fx: snd.fx, sea: snd.sea })); } catch { /* egal */ } prioUi(); });
 $('mpr').addEventListener('click', () => { S.prio = S.prio === false; prioUi(); persist(); });
 $('mno').addEventListener('click', () => sheets(null));
@@ -4605,7 +4732,7 @@ function roadUnder(g, c) {
 }
 function toRoad(id, c = -1) { const b = byId(S, id), p = b && layStub(S, b, c); if (!p) return; play('band'); sync(); persist(); infoKey = ''; hint(TYPES[b.type].name + ' ist angeschlossen', false, 1800); }
 function beltMove(x, y) {
-  if (!drag) { closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden || !$('stat').hidden || !$('sta').hidden || !$('chef').hidden || !$('wel').hidden) sheets(null); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
+  if (!drag) { closeInfo(); shutMenus(); drag = { A: start.b, B: null, c: -2 }; gridLines.visible = true;
     let i = 0; for (const b of S.buildings) if ((canLink(S, drag.A, b) || canLink(S, b, drag.A)) && i < targetRings.length) { const [cx, cz] = center(b), m = targetRings[i++]; m.position.set(cx, .06, cz); m.scale.setScalar(b.type === 'markt' ? 1.45 : 1); m.visible = true; } }
   const A = drag.A, g = ground(x, y), c = cellOf(g), can = b => canLink(S, A, b) || canLink(S, b, A), near = beltUnder(A, g, c);
   let B = hitBuilding(x, y, 0, b => b !== A && !TYPES[b.type].deco);
@@ -4663,7 +4790,7 @@ function tap(x, y) {
   if (o && o.routes) { const q = o.routes.find(r => r.over) || o.routes[0]; openInfo(null, S.routes.find(r => r.id === q.id)); return; }
   if (o && o.road) { openInfo(null, { id: -1, piece: roadPiece(S, c) }); return; }
   if (o && o.tree) { openInfo({ tree: c }, null); return; }
-  closeInfo(); if (!$('men').hidden || !$('opt').hidden || !$('auf').hidden || !$('isl').hidden || !$('fors').hidden || !$('erf').hidden || !$('stat').hidden || !$('sta').hidden || !$('chef').hidden || !$('wel').hidden) sheets(null);
+  closeInfo(); shutMenus();
 }
 canvas.addEventListener('wheel', e => { e.preventDefault(); grab = ground(e.clientX, e.clientY); half = clampZoom(half * Math.exp(e.deltaY * .0012)); updateCamera(); panTo(e.clientX, e.clientY); }, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -4676,7 +4803,9 @@ const PLUS = '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 function bubble(b, v) {
   const s = status(S, b); let k = s === 'ok' ? '' : s;
   // Kurzes Warten ist normal: Blase erst nach 6 Sekunden zeigen
-  if (k !== v.want) { v.want = k; v.since = S.time; }
+  if (!k !== !v.want || v.want === undefined) v.since = S.time; v.want = k;
+  // In großen Fabriken nur melden, was wirklich steht
+  if (view.ruhe && !small() && S.buildings.length > 20 && (k.startsWith('wartet') || k === 'stau' || k === 'wenigwald') && (S.time - v.since < 25 || (b.use || 0) > (k === 'stau' ? .03 : .15))) k = '';
   if (k && k !== 'ohneband' && S.time - v.since < 6) k = '';
   if (k !== v.st) { v.st = k; if (v.bub) { v.bub.remove(); v.bub = null; } if (k) { const d = v.bub = document.createElement('div'); d.className = 'bub ' + k.split(':')[0]; d.innerHTML = k === 'ohneband' ? PLUS : k.startsWith('wartet') ? `<img src="${thumbs[k.slice(7)]}" alt="">` : k === 'stau' ? '!' : k === 'keinholzer' ? `<img src="${thumbs.forst}" alt="">` : `<img src="${thumbs.baum}" alt="">`; $('labels').append(d); } }
   if (v.bub) { const [cx, cz] = center(b), p = toScreen(cx, 1.55 + riseOf(b), cz); v.bub.style.transform = `translate(${p[0]}px,${p[1] - Math.abs(Math.sin(performance.now() / 300 + b.id)) * 5}px)`; }
@@ -4702,7 +4831,7 @@ function update(dt) {
     if (e.e === 'faellt') { fall(e.c, e.id); nature(); }
     if (e.e === 'pflanzt') { nature(); pops.push({ c: e.c, t: 0 }); }
     if (e.e === 'ziel') { toast('<span>Geschafft! +' + coin(e.reward) + '</span>', e.title, 2200); persist(); }
-    if (e.e === 'neu') { news.push(e.type); const g = groupOf(e.type); if (g !== group) fresh.add(g); }
+    if (e.e === 'neu') { news.push(e.type); const g = groupOf(e.type); if (g !== group || bauOn !== 2) fresh.add(g); }
     if (e.e === 'erfolg') { notes.push(['Erfolg: ' + e.name, '+' + coin(ACH_REWARD)]); erfKey = ''; }
     if (e.e === 'ueberlauf') { sync(); persist(); play('band'); hint('Überlauf gebaut: ' + TYPES[byId(S, e.from).type].name + ' ➜ ' + TYPES[byId(S, e.to).type].name, false, 3500); }
     if (e.e === 'schmal') { sync(); persist(); infoKey = ''; if (selR && selR.piece) closeInfo(); hint('Wenig Verkehr: ' + e.n + (e.n === 1 ? ' Feld' : ' Felder') + ' Hauptstraße zurückgebaut, ' + coin(e.back) + ' zurück', false, 4000); }

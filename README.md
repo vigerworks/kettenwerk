@@ -66,6 +66,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Recyclinghof macht aus Fabrikschrott Rohstoffe, Abwärmekraftwerk macht aus heißen Nachbarn Strom.
 - Fachgebiete: je Insel eines, passende Fabriken werden 10 bis 30 % schneller und sparen Rohstoffe.
 - Forschung Karrenanhänger: bis zu 4 Waren mehr je Karren auf Asphalt.
+- Baumenü zum Einblenden mit 17 Kategorien, Symbolen, Suche und zuletzt gebauten Gebäuden. Alles andere liegt unter Überblick, dort auch „Gebäude finden“.
+- Statistik mit fester Reihenfolge, Sortierung, Gruppen und Suche. Fertiges ist in allen Fenstern eingeklappt, die Auswahl bleibt gespeichert.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
