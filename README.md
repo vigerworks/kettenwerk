@@ -86,6 +86,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Tag und Nacht, Wetter und Jahreszeiten, einzeln abschaltbar.
 - Baumenü, Überblick und alle Fenster nutzen dieselben Kacheln, Überschriften und Symbole.
 - Feste erscheinen mit ihrem Namen in der Anzeige oben.
+- Wege optimieren: Bänder, Abkürzungen, Ausbau und auf Wunsch ein besserer Platz in einem Schritt, für ein Gebäude oder die ganze Insel.
+- Ruhige Anzeigen: Fenster behalten ihre Höhe, Zustände zeigen den Durchschnitt.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
