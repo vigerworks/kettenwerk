@@ -68,6 +68,10 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Forschung Karrenanhänger: bis zu 4 Waren mehr je Karren auf Asphalt.
 - Baumenü zum Einblenden mit 17 Kategorien, Symbolen, Suche und zuletzt gebauten Gebäuden. Alles andere liegt unter Überblick, dort auch „Gebäude finden“.
 - Statistik mit fester Reihenfolge, Sortierung, Gruppen und Suche. Fertiges ist in allen Fenstern eingeklappt, die Auswahl bleibt gespeichert.
+- Raumfahrt: zehn Missionen mit dauerhafter Wirkung, danach Expeditionen. Raummodule und Treibstoff kommen aus zwei neuen Fabriken.
+- Großprojekte: Leuchtturm, Riesenrad und Raketenbasis mit fünf Stufen, bis zu drei Flughäfen und Werften, sechs Häfen mit je bis zu fünf Schiffen.
+- Gebäudestufen 16 bis 20 mit Hightech-Waren, Patente ohne Ende, Vorrang für Aufträge, Forschung, Projekte oder Großverträge.
+- Vorschläge mit passendem Bauplatz, alle Förderbänder auf einmal ausbauen, Bahnchefin legt Strecken an und baut ungenutzte ab.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
