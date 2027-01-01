@@ -576,5 +576,8 @@ const gone = s => s.carts.reduce((n, c) => n + (c.n || 0), 0), got = (s, k) => s
   // Paul hält sich an Vorgaben und lässt eigene Einstellungen in Ruhe
   const s = o.s; C.setRun(s, [o.F.id], 2); C.planOf(s).rules.mehl = { m: 'aus' }; C.planStep(s, true); ok(C.runOf(o.F) === 2 && C.runOf(o.A) === -1, 'Vorgabe „Gar nicht“ gilt, eigene Einstellung bleibt'); C.planOf(s).rules.mehl = { m: 'min', n: 500 }; C.planStep(s, true); ok(C.runOf(o.A) === 2, 'Mindestmenge gibt Vorrang'); C.planOff(s); ok(C.runOf(o.A) === 1 && C.runOf(o.F) === 2, 'Pause hebt nur seine Einstellungen auf');
 }
+{ // Vorschläge: in einem neuen Spiel nie etwas, das noch gesperrt ist
+  const s = C.newState(); let bad = [], n = 0; const look = () => { for (const q of C.suggest(s)) { n++; if (q.kind === 'bau' && !C.isOpen(s, q.t)) bad.push(q.t); } }; look(); s.money = 1e5; s.trees = s.trees; const f = C.build(s, 'forst', ...best(s, 'forst')); let g = null; for (let y = C.LO; y < C.HI && !g; y++) for (let x = C.LO; x < C.HI && !g; x++) if (!C.canPlace(s, 'saege', x, y)) g = C.build(s, 'saege', x, y); C.link(s, f, g); for (let i = 0; i < 6; i++) { for (let j = 0; j < 400; j++) C.step(s, .05); s.money = i % 2 ? 50 : 1e5; look(); } ok(n > 0 && !bad.length, 'Nur Freigeschaltetes vorgeschlagen: ' + n + ' geprüft ' + bad.join());
+}
 console.log(fails ? '\n' + fails + ' Test(s) fehlgeschlagen.' : '\nAlle Tests bestanden.');
 process.exit(fails ? 1 : 0);

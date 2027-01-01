@@ -67,7 +67,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 .card img{max-width:100%;width:78px;height:54px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
 .card span{display:grid;align-items:center;font-size:13px;line-height:1.08;min-height:2.16em;letter-spacing:-.01em;hyphens:manual}
 .card em{font-style:normal;white-space:nowrap;font-size:14px;font-weight:700;letter-spacing:-.02em}
-.card.arm em{color:var(--bad)}
+.card.arm{background:#e4dac4}.card.arm img{filter:grayscale(.85) opacity(.5)}.card.arm span{color:var(--soft)}.card.arm em{color:var(--bad)}#tabs .zu{background:#cdbd9d}#tabs .zu img{filter:grayscale(1) opacity(.4)}#tabs .zu span{color:#6d5b40}.kach .card.zu img{filter:grayscale(1) opacity(.4)}.car.vo.zu{background:#e4dac4}.car.vo.zu img{filter:grayscale(.85) opacity(.5)}
 .card.voll{background:#d5d0c6;border-color:#b5aea0}.card.voll img{filter:grayscale(1) opacity(.55)}.card.voll em,.card.voll span{color:#6d665a}.card small{display:block;font-size:11px;font-weight:500;color:var(--soft)}
 .card.zu{background:#d9c8a6}.card.zu img{filter:brightness(0) opacity(.35)}.card.zu em{font-size:12px;white-space:normal;line-height:1.05;display:block;color:var(--soft)}
 .sheet{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 16px));padding:12px 14px 14px}
@@ -154,7 +154,16 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 [hidden]{display:none!important}
 @media(max-height:520px){#goal p{display:none}.card img{height:42px}}
 @media(min-width:760px){#bp{left:50%;width:min(860px,100%);margin:0 auto;border-radius:18px 18px 0 0;box-sizing:border-box}#bp>*{max-width:none}#tabs{grid-template-columns:repeat(8,minmax(0,1fr))}#cards{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media(min-width:900px){:is(#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#wel,#stat,#auf){left:auto;right:76px;top:12px;bottom:auto;transform:none;width:500px;max-height:calc(100dvh - 24px)}#ueb .kach{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#rail{display:none}
+@media(min-width:900px){
+.sheet{left:auto;right:76px;top:12px;bottom:auto;transform:none;width:500px;max-height:calc(100dvh - 24px);overflow-y:auto}#place{top:auto;bottom:12px;width:440px}
+:is(#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#wel,#stat,#auf){max-height:calc(100dvh - 24px)}#ueb .kach{grid-template-columns:repeat(4,minmax(0,1fr))}#ueb .kach em{font-size:12px;white-space:normal;line-height:1.1}
+#bar2{display:none!important}#bp{position:fixed;left:auto;right:76px;top:12px;bottom:auto;width:500px;max-height:calc(100dvh - 24px);margin:0;border:3px solid #d9995a;border-radius:18px;padding:6px 12px 12px}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#rail{display:flex;gap:4px;position:fixed;left:8px;bottom:10px;padding:5px;max-width:calc(100vw - 16px)}#rail button{position:relative;width:74px;padding:3px 2px 4px;border-radius:12px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1}#rail img{display:block;width:46px;height:34px;object-fit:contain;margin:0 auto 1px}#rail .zu img{filter:grayscale(1) opacity(.4)}#rail .zu{color:var(--soft)}#rail button[aria-pressed=true]{background:var(--woodd);color:#fff}#rail .neu::after{content:"";position:absolute;right:8px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #7c4720}
+#flu,#leg,#hint{bottom:88px!important}#flu{margin:0;width:460px}
+.sheet,#bp{scrollbar-width:thin;scrollbar-color:#c99a5b transparent}}
+@media(min-width:900px) and (max-width:1339px){#rail button{width:50px;font-size:0;padding:5px 2px}#rail img{width:42px}}
+@media(hover:hover){#rail button:hover:not([aria-pressed=true]),.zl:hover,.sw:hover,.grp:hover,.seg button:hover:not([aria-pressed=true]),.pm button:hover:not([aria-pressed=true]),.wk:is(button):hover{background:#ecd29b}.card:not(.zu,.arm,.voll):hover,#tabs button:not(.zu):hover{background:#fffdf6;border-color:#c98a3c}.btn:hover:not(:disabled),.round:hover{filter:brightness(1.07)}}
 #neu{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-shadow:0 4px 14px #0005;min-height:46px;padding:6px 18px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -184,6 +193,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
   </div>
   <div id="bar2"><button class="btn" id="bau"><svg viewBox="0 0 24 24"><path d="M14 6l4 4M4 20l9-9M11 5l3-2 7 7-2 3z"/></svg>Bauen</button><button class="btn alt" id="ueo"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg>Überblick</button></div>
 </div>
+<nav id="rail" class="paper" aria-label="Schnellzugriff"></nav>
 <div id="ueb" class="sheet paper" hidden>
   <div class="hd"><h2 style="flex:1">Überblick</h2><button class="x" id="uex" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="uebb"></div>
@@ -875,7 +885,8 @@ function suggest(s) {
   if (stepOf(s, 'rakete') >= missionAt(s).step && !(s.space && s.space.job) && Object.keys(missionAt(s).items).every(k => canMake(s, k))) out.push({ kind: 'raum', icon: 'rakete', title: 'Mission starten: ' + missionAt(s).name, why: missionAt(s).gain, v: inc * 0.2 });
   const isle = s.sold.auto > 0 ? [0, ...s.isles].find(k => !(s.focus || {})[k] && l.filter(b => isleOf(b.x, b.y) === k).length > 4) : undefined; if (isle !== undefined) out.push({ kind: 'isles', icon: 'autowerk', title: 'Fachgebiet für: ' + (isle ? ISLES[isle].name : 'Hauptinsel'), why: 'Passende Fabriken werden 10 bis 30 % schneller', cost: FOCUS_COST, v: inc * 0.12 });
   const pro = s.buildings.filter(b => TYPES[b.type].steps && upCost(b)).sort((a, b) => upCost(a) - upCost(b))[0]; if (pro && !s.buildings.some(b => b.up && TYPES[b.type].steps)) out.push(up(pro, TYPES[pro.type].gain, inc * 0.05));
-  return out.filter((q, i) => out.findIndex(p => p.title === q.title) === i).sort((a, b) => b.v - a.v).slice(0, 7);
+  const can = q => (q.kind !== 'bau' || (isOpen(s, q.t) && !(TYPES[q.t].max && count(s, q.t) >= TYPES[q.t].max))) , pay = q => (q.cost || 0) <= s.money;   // nur Freigeschaltetes, Bezahlbares zuerst
+  return out.filter((q, i) => can(q) && out.findIndex(p => p.title === q.title) === i).sort((a, b) => pay(b) - pay(a) || b.v - a.v).slice(0, 7);
 }
 function advice(s) {
   const out = [], work1 = s.buildings.filter(worker1), st = new Map(work1.map(b => [b, status(s, b)]));
@@ -4283,14 +4294,14 @@ function cityUi() {
 let chefKey = '', weltKey = '';
 let raumKey = '';
 // Bauvorschläge: Liste bleibt stehen, bis etwas davon erledigt ist oder du sie neu öffnest
-let vor = null, vorKey = ''; const vorList = () => { if (!vor || vor.s !== S || Math.abs(S.time - vor.t) > 20) vor = { s: S, t: S.time, l: suggest(S) }; return vor.l; };
-function openVor() { stopPlace(); sel = selR = null; vor = null; vorKey = ''; sheets('vors'); vorUi(); $('vors').scrollTop = 0; }
+let vor = null, vorKey = null; const vorList = () => { if (!vor || vor.s !== S || Math.abs(S.time - vor.t) > 20) vor = { s: S, t: S.time, l: suggest(S) }; return vor.l; };
+function openVor() { stopPlace(); sel = selR = null; vor = null; vorKey = null; sheets('vors'); vorUi(); $('vors').scrollTop = 0; }
 function vorUi() {
   if ($('vors').hidden) return; const l = vor ? vor.l : vorList(), key = l.map(q => q.title + (S.money >= (q.cost || 0))).join(); if (key === vorKey) return; vorKey = key;
-  morph($('vorb'), l.length ? l.map((q, i) => `<div class="car vo"><img src="${thumbs[q.icon]}" alt=""><span>${q.title}<small>${q.why}</small></span><button class="btn kauf" data-vor="${i}" ${(q.cost || 0) > S.money && q.kind !== 'bau' ? 'disabled' : ''}>${q.kind === 'bau' ? 'Platz zeigen' : q.kind === 'stufe' ? coin(q.cost) : 'Öffnen'}</button></div>`).join('') : '<p>Gerade läuft alles rund. Schau später wieder vorbei.</p>');
+  morph($('vorb'), l.length ? l.map((q, i) => `<div class="car vo${(q.cost || 0) > S.money ? ' zu' : ''}"><img src="${thumbs[q.icon]}" alt=""><span>${q.title}<small>${q.why}${(q.cost || 0) > S.money ? '. Es fehlen noch ' + coin(Math.ceil(q.cost - S.money)) : ''}</small></span><button class="btn kauf" data-vor="${i}" ${(q.cost || 0) > S.money ? 'disabled' : ''}>${q.kind === 'bau' ? 'Platz zeigen' : q.kind === 'stufe' ? coin(q.cost) : 'Öffnen'}</button></div>`).join('') : '<p>Gerade läuft alles rund. Schau später wieder vorbei.</p>');
 }
 $('vorb').addEventListener('click', e => { const b = e.target.closest('[data-vor]'), q = b && vor && vor.l[+b.dataset.vor]; if (!q) return;
-  if (q.kind === 'stufe') { const B = byId(S, q.id); if (B && improve(S, q.id)) { sync(); persist(); pops.push({ id: q.id, t: 0 }); play('bau'); hint(B.up ? TYPES[B.type].name + ' sammelt jetzt die Waren' : TYPES[B.type].name + ' ist jetzt Stufe ' + B.lv, false, 2200); vor = null; vorKey = ''; vorList(); vorUi(); } return; }
+  if (q.kind === 'stufe') { const B = byId(S, q.id); if (B && improve(S, q.id)) { sync(); persist(); pops.push({ id: q.id, t: 0 }); play('bau'); hint(B.up ? TYPES[B.type].name + ' sammelt jetzt die Waren' : TYPES[B.type].name + ' ist jetzt Stufe ' + B.lv, false, 2200); vor = null; vorKey = null; vorList(); vorUi(); } return; }
   if (q.kind === 'bau') { const p = bestSpot(S, q.t); startPlace(q.t); if (p) { moveGhost(p.x, p.y); const T = TYPES[q.t]; look.set(p.x + T.w / 2 - M0, 0, p.y + T.h / 2 - M0 + 2); } return; }
   if (q.kind === 'fors') { forsKey = ''; sheets('fors'); forsUi(); } else if (q.kind === 'raum') openRaum(); else { view.zu.fach = 0; openIsles(); }
 });
@@ -4649,16 +4660,19 @@ const MANY = { windrad: 'Windräder', solar: 'Solarfelder', beet: 'Blumenbeete',
 // Auslastung auch für alles, was keine Ware herstellt: Drohnen unterwegs, Lager gefüllt, Hafen belegt
 function loadOf(b) { const T = TYPES[b.type]; if (T.drone) { const q = b.drones || []; return q.length ? q.filter(d => d.mode !== 'ruht').length / q.length : 0; } if (T.store) return Math.min(1, storeSum(b) / storeCap(b)); if (b.ship) return Math.min(1, sumOf(b.stock) / shipCap(S, b)); return b.use || 0; }
 const inStat = b => { const T = TYPES[b.type]; return !!(T.out || T.drone || T.store || T.burn || b.ship); };
-function goTo(b) { const [x, z] = center(b); openInfo(b, null); fly = { x: x + 1.5, z: z + 1.5 }; }
+function goTo(b) { const [x, z] = center(b); openInfo(b, null); fly = wideUi() ? beside(x, z) : { x: x + 1.5, z: z + 1.5 }; }
 const INFO = {
   '#prod': () => ['Produktion', 'maschinenwerk', (() => { const l = S.buildings.filter(runs), n = v => l.filter(b => runOf(b) === v).length; return n(-1) ? n(-1) + ' aus' : n(2) || n(0) ? n(2) + ' Vorrang' : 'steuern'; })()],
-  '#vor': () => ['Vorschläge', 'kran', vorList().length + ' Ideen'],
+  '#vor': () => ['Vorschläge', 'kran', (n => n + (n === 1 ? ' Idee' : ' Ideen'))(vorList().length)],
   '#raum': () => ['Raumfahrt', 'rakete', built(S, 'rakete') ? (S.space ? S.space.lvl : 0) + ' Missionen' : 'ohne Rakete'],
   '#welt': () => ['Weltmarkt', 'hafen', (S.deals || 0) + ' Verträge'], '#strom': () => ['Stromnetz', 'solar', Math.floor(gridOf(S).part * 100) + ' %'], '#fleet': () => ['Fahrzeuge', 'sattel', S.fleet.length + ' Stück'], '#bruecken': () => ['Brücken', 'bruecke', S.links.length + ' von ' + LINKS.length], '#haupt': () => ['Haupt\u00ADstraße', 'haupt', coin(2 * (ROAD_COST + ROAD_X[3]))],
   '#fluss': () => ['Materialfluss', 'strasse', 'Karte'], '#karte': () => ['Verkehr', 'lkw', 'Karte'], '#stat': () => ['Statistik', 'markt', 'Zahlen'], '#auf': () => ['Aufträge', 'karton', 'Vorrang: ' + FIRST[targets(S).m || 'auftrag']], '#isles': () => ['Inseln', 'insel', S.isles.length + ' von ' + (ISLES.length - 1)], '#chefs': () => ['Konzern\u00ADzentrale', 'zentrale', headOf(S) ? Object.keys(bossOf(S).hired).length + ' von ' + Object.keys(CHEFS).length + ' Managern' : 'noch nicht gebaut'],
   '#fors': () => ['Forschung', 'labor', sumOf(S.tech) + sumOf(S.know) - patents(S) + ' von ' + (18 + sumOf(Object.fromEntries(Object.keys(LAB).map(k => [k, LAB[k].need.length])))) + (patents(S) ? ' und ' + patents(S) : '')], '#stadt': () => ['Stadt', 'stadt', CITY[cityAt(S).lvl].name], '#erf': () => ['Erfolge', 'pokal', S.ach.length + ' von ' + ACHIEVE.length]
 };
-const card = t => { if (t[0] === '#') { const q = INFO[t](); return `<button class="card" data-${t.slice(1)}="1"><img src="${thumbs[q[1]]}" alt=""><span>${q[0]}</span><em>${q[2]}</em></button>`; } const X = TYPES[t], n = X.max ? count(S, t) : 0; if (X.max && n >= X.max) { const b = S.buildings.find(b => b.type === t); return `<button class="card voll" data-t="${t}" data-da="${b.id}"><img src="${thumbs[t]}" alt=""><span>${shy(X.name)}</span><em>${X.max > 1 ? n + ' von ' + X.max : X.items && !b.done ? 'im Bau' : X.steps ? 'Stufe ' + (b.step || 1) + ' von ' + X.steps : 'gebaut'}</em></button>`; }
+// Was noch nicht nutzbar ist, erscheint grau
+const closed = t => { switch (t) { case '#raum': return !built(S, 'rakete'); case '#chefs': return !headOf(S); case '#welt': return !exporters(S).length; case '#strom': return !S.buildings.some(b => TYPES[b.type].watt); case '#bruecken': return !S.isles.length; case '#prod': return !S.buildings.some(runs); case '#haupt': return S.money < 2 * (ROAD_COST + ROAD_X[3]); default: return false; } };
+const openGroup = g => g[1].some(t => t[0] !== '#' && isOpen(S, t));
+const card = t => { if (t[0] === '#') { const q = INFO[t](); return `<button class="card${closed(t) ? ' zu' : ''}" data-${t.slice(1)}="1"><img src="${thumbs[q[1]]}" alt=""><span>${q[0]}</span><em>${q[2]}</em></button>`; } const X = TYPES[t], n = X.max ? count(S, t) : 0; if (X.max && n >= X.max) { const b = S.buildings.find(b => b.type === t); return `<button class="card voll" data-t="${t}" data-da="${b.id}"><img src="${thumbs[t]}" alt=""><span>${shy(X.name)}</span><em>${X.max > 1 ? n + ' von ' + X.max : X.items && !b.done ? 'im Bau' : X.steps ? 'Stufe ' + (b.step || 1) + ' von ' + X.steps : 'gebaut'}</em></button>`; }
   const zu = isOpen(S, t) ? '' : needText(t, true), p = price(S, t); return `<button class="card ${zu ? 'zu' : S.money < p ? 'arm' : ''}" data-t="${t}"><img src="${thumbs[t]}" alt=""><span>${shy(TYPES[t].name)}${n && !zu && X.max < 9 ? `<small>${n} von ${X.max}</small>` : ''}</span><em>${zu || coin(p)}</em></button>`; };
 function dockUi() {
   if (!S) return; if (dockW !== S) { dockW = null; setBau(0); return; }
@@ -4666,7 +4680,7 @@ function dockUi() {
   $('bau').classList.toggle('neu', fresh.size > 0);
   const q = $('bq').value.trim().toLowerCase(), all = GROUPS.flatMap(g => g[1].filter(t => t[0] !== '#')), on = q ? 3 : bauOn;
   const list = on === 3 ? all.filter(t => [TYPES[t].name, ...(TYPES[t].out ? wares(TYPES[t]).map(k => ITEMS[k].plural) : [])].some(n => n.toLowerCase().includes(q))).slice(0, 12) : on === 2 ? GROUPS[group][1] : on === 1 ? view.last.filter(t => all.includes(t)).slice(0, 4) : [];
-  const tabs = GROUPS.map((g, i) => (HEADS[i] ? `<b class="gh">${HEADS[i]}</b>` : '') + `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}"><img src="${thumbs[g[2]]}" alt=""><span>${g[0]}</span></button>`).join(''), cards = list.map(card).join(''), key = on + tabs.length + [...fresh].join() + group + cards.replace(/src="[^"]*"/g, '');
+  const tabs = GROUPS.map((g, i) => (HEADS[i] ? `<b class="gh">${HEADS[i]}</b>` : '') + `<button role="tab" aria-selected="${i === group}" data-g="${i}" class="${fresh.has(i) ? 'neu' : ''}${openGroup(g) ? '' : ' zu'}"><img src="${thumbs[g[2]]}" alt=""><span>${g[0]}</span></button>`).join(''), cards = list.map(card).join(''), key = on + GROUPS.map(g => +openGroup(g)).join('') + [...fresh].join() + group + cards.replace(/src="[^"]*"/g, '');
   if (key === dockKey) return; dockKey = key; $('bp').hidden = !bauOn; $('bar2').hidden = bauOn > 0; $('bau').hidden = bauOn > 0; $('tabs').hidden = on !== 1; $('bl').hidden = on !== 1 || !list.length; $('bvo').hidden = on !== 1; $('bz').hidden = on !== 2; $('bx').hidden = small(); $('bt').textContent = on === 2 ? GROUPS[group][0] : on === 3 ? 'Suche' : 'Bauen';
   morph($('tabs'), tabs); morph($('cards'), on === 3 && !list.length ? '<b class="gh" style="grid-column:1/-1">Nichts gefunden.</b>' : cards); dockH();
 }
@@ -4688,6 +4702,21 @@ function openCard(c) {
   if (d.raum) { clear(); openRaum(); return; } if (d.vor) { openVor(); return; } if (d.prod) { clear(); openProd(); return; }
   const t = d.t; if (d.da) { const b = byId(S, +d.da); if (TYPES[t].max > 1) hint('Mehr als ' + TYPES[t].max + ' ' + TYPES[t].many + ' gehen nicht', false, 2600); if (b) goTo(b); return; } if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t);
 }
+// ---- Notebook und Tablet quer: Leiste mit Direktzugriff, Tasten und freie Karte neben dem offenen Fenster ----
+const wideUi = () => innerWidth >= 900, RAIL = [['bau', 'Bauen', 'kran', 'b', 'bp'], ['ueb', 'Überblick', 'markt', 'u', 'ueb'], ['prod', 'Produktion', 'maschinenwerk', 'p', 'prod'], ['stat', 'Statistik', 'karton', 's', 'stat'], ['vor', 'Vorschläge', 'pokal', 'v', 'vors'], ['auf', 'Aufträge', 'lkw', 'a', 'auf'], ['fluss', 'Waren', 'strasse', 'w', 'flu'], ['isles', 'Inseln', 'insel', 'i', 'isl'], ['chefs', 'Zentrale', 'zentrale', 'z', 'chef'], ['fors', 'Forschung', 'labor', 'f', 'fors']];
+let quickKey = ''; const railOpen = q => q[0] === 'bau' ? bauOn > 0 && !$('dock').hidden : !$(q[4]).hidden;
+function railUi() {
+  if (!wideUi() || !S) return; const key = RAIL.map(q => +railOpen(q) + '' + +(q[0] !== 'bau' && closed('#' + q[0]))).join() + fresh.size + !!thumbs.labor; if (key === quickKey) return; quickKey = key;
+  morph($('rail'), RAIL.map(q => `<button data-rail="${q[0]}" class="${q[0] !== 'bau' && closed('#' + q[0]) ? 'zu' : ''}${q[0] === 'bau' && fresh.size ? ' neu' : ''}" aria-pressed="${railOpen(q)}" aria-label="${q[1]}" title="${q[1]} (Taste ${q[3].toUpperCase()})"><img src="${thumbs[q[2]]}" alt="">${q[1]}</button>`).join(''));
+}
+function railGo(k) {
+  const q = RAIL.find(q => q[0] === k), was = railOpen(q); play('klick'); stopPlace(); sel = selR = null; closeInfo();
+  if (was) { sheets(null); setBau(0); } else if (k === 'bau') { sheets(null); setBau(1); } else if (k === 'ueb') { sheets('ueb'); dockUi(); } else openCard({ dataset: { [k]: '1' } }); railUi();
+}
+$('rail').addEventListener('click', e => { const b = e.target.closest('[data-rail]'); if (b) railGo(b.dataset.rail); });
+window.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = RAIL.find(q => q[3] === k); if (q && wideUi()) railGo(q[0]); else if (k === 'm') $('menu').click(); else if (k === '+') $('zin').click(); else if (k === '-') $('zout').click(); });
+// Das Fenster liegt rechts: gesuchtes Gebäude in die Mitte der freien Fläche holen
+const beside = (x, z) => { if (!wideUi()) return { x, z }; const a = ground(W / 2, H / 2), b = ground(W / 2 + 288, H / 2); return a && b ? { x: x + b.x - a.x, z: z + b.z - a.z } : { x, z }; };
 let shown = -1, goalKey = '';
 const sales = [];
 function hud(dt) {
@@ -4698,7 +4727,7 @@ function hud(dt) {
   $('rate').textContent = r > 0 ? '+' + fmt(r) + ' pro Minute' : '';
   const am = aimInfo(); if (am) { const key = 'V' + am.title + Math.floor(am.part * 200); if (key !== goalKey) { goalKey = key; $('goal').hidden = false; $('gt').textContent = am.title + ' ' + Math.floor(am.part * 100) + ' %'; $('gp').innerHTML = 'Hat Vorrang, es fehlt noch: ' + missing(am.o).map(k => fmt(am.o.items[k] - Math.floor(am.o.have[k])) + ' ' + ITEMS[k].plural).join(', '); $('gi').hidden = true; $('gr').innerHTML = ''; $('gb').style.width = am.part * 100 + '%'; } engUi(); orderUi(); return; }
   const g = goalAt(S), v = g ? Math.min(g.n, Math.max(0, g.of(S))) : 0, key = S.goal + '/' + v;
-  if (key !== goalKey) { goalKey = key; $('goal').hidden = !g; if (g) { $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = g.tip; $('gi').hidden = !g.item; if (g.item) $('gi').src = thumbs[g.item]; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; } }
+  if (key !== goalKey) { goalKey = key; $('goal').hidden = !g; if (g) { $('gt').textContent = g.title + (g.n > 1 ? ' (' + v + '/' + g.n + ')' : ''); $('gp').textContent = wideUi() ? g.tip.replace('Tippe unten auf', 'Klicke rechts oben auf').replace('mit dem Finger', 'mit gedrückter Maustaste') : g.tip; $('gi').hidden = !g.item; if (g.item) $('gi').src = thumbs[g.item]; $('gr').innerHTML = '+' + coin(g.reward); $('gb').style.width = v / g.n * 100 + '%'; } }
   engUi(); orderUi();
 }
 // ---- Kundenaufträge ----
@@ -5136,7 +5165,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 60; $('ver').textContent = 'Version ' + VER;
+const VER = 61; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
@@ -5194,7 +5223,7 @@ function update(dt) {
   if (fly) { const k = Math.min(1, dt * 4); look.x += (fly.x - look.x) * k; look.z += (fly.z - look.z) * k; half += (clampZoom(Math.max(half, 9.5 * Math.max(1, H / W * .75))) - half) * k; if (Math.hypot(fly.x - look.x, fly.z - look.z) < .2) fly = null; }
   updateCamera();
   tags.forEach((d, k) => { if (!d || d.hidden) return; const p = toScreen(ISLES[k].x, .5, ISLES[k].z); d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; });
-  isleUi(); forsUi(); raumUi(); vorUi(); prodUi(dt); cityUi(); townSync(); statUi(dt); drawHeat(dt); drawFlow(dt); ambient(dt);
+  isleUi(); forsUi(); raumUi(); vorUi(); prodUi(dt); railUi(); cityUi(); townSync(); statUi(dt); drawHeat(dt); drawFlow(dt); ambient(dt);
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
     if (u.anim) u.anim(T + b.id, b.ship ? shipsOf(b).some(v => v.phase === 'laden' && v.n > 0) : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);

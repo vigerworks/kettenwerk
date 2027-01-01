@@ -76,6 +76,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Gebäude finden: alle Gebäude nach Kategorie, mit Sprung auf die Karte.
 - Produktion: jede Fabrik auf Vorrang, Normal, Nachrang oder Aus, alles in einer Liste. Koordinator Paul verteilt knappe Waren nach Ziel und Vorgaben.
 - Am Notebook öffnen sich Fenster rechts neben der Karte. Das Spiel meldet, wenn eine neue Version bereitsteht.
+- Notebook: Leiste mit Direktzugriff, Fenster rechts neben der Karte, Tasten (B, U, P, S und weitere).
+- Gesperrtes und zu Teures ist überall grau, Vorschläge zeigen nur Freigeschaltetes.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
