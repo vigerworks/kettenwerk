@@ -72,6 +72,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Großprojekte: Leuchtturm, Riesenrad und Raketenbasis mit fünf Stufen, bis zu drei Flughäfen und Werften, sechs Häfen mit je bis zu fünf Schiffen.
 - Gebäudestufen 16 bis 20 mit Hightech-Waren, Patente ohne Ende, Vorrang für Aufträge, Forschung, Projekte oder Großverträge.
 - Vorschläge mit passendem Bauplatz, alle Förderbänder auf einmal ausbauen, Bahnchefin legt Strecken an und baut ungenutzte ab.
+- Weichen: Neue Bahnstrecken zweigen von vorhandenen Gleisen ab und bezahlen nur die neuen Felder, Züge halten auf gemeinsamen Gleisen Abstand.
+- Gebäude finden: alle Gebäude nach Kategorie, mit Sprung auf die Karte.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten

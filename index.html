@@ -121,7 +121,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
 #sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
 .gl{padding-left:12px}
-.zl{display:flex;width:100%;margin-top:7px;padding:8px 12px;min-height:50px;align-items:center;background:#f3e0b8;border-radius:12px;text-align:left;line-height:1.2}.zl span{flex:1}.zl small{display:block;font-size:14px;font-weight:500;color:var(--soft)}.zl::after,.grp>i{content:"";flex:none;width:9px;height:9px;border:solid var(--soft);border-width:3px 3px 0 0;transform:rotate(45deg);margin-left:8px}#bvo{margin:4px auto 2px;background:#fdeec0;min-height:46px;padding:4px 12px}.vo .kauf{min-width:92px}.ort{padding:4px 12px 4px 6px}.ort img{width:52px;height:40px;object-fit:contain;margin-right:8px}.zl:active{background:#ead09a}
+.unter{margin-left:16px}.zl{display:flex;width:100%;margin-top:7px;padding:8px 12px;min-height:50px;align-items:center;background:#f3e0b8;border-radius:12px;text-align:left;line-height:1.2}.zl span{flex:1}.zl small{display:block;font-size:14px;font-weight:500;color:var(--soft)}.zl::after,.grp>i{content:"";flex:none;width:9px;height:9px;border:solid var(--soft);border-width:3px 3px 0 0;transform:rotate(45deg);margin-left:8px}#bvo{margin:4px auto 2px;background:#fdeec0;min-height:46px;padding:4px 12px}.vo .kauf{min-width:92px}.ort{padding:4px 12px 4px 6px}.ort img{width:52px;height:40px;object-fit:contain;margin-right:8px}.zl:active{background:#ead09a}
 .grp{display:flex;align-items:center;gap:8px;width:100%;flex-basis:100%;min-height:46px;text-align:left;padding:4px 10px 4px 6px;margin-top:6px;background:#f3e0b8;border-radius:12px;line-height:1.15}.grp>i{margin:0 5px 0 4px;transition:.15s}.grp[aria-expanded=true]>i{transform:rotate(135deg)}.grp>span{flex:1;min-width:0}.grp small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.grp img{width:44px;height:34px;object-fit:contain;flex:none;margin:-2px 0}.grp .bar{width:58px;height:9px;margin:0;flex:none;background:#dfc48f}.grp em{font-style:normal;width:44px;text-align:right;font-variant-numeric:tabular-nums}
 #erb .grp{grid-column:1/-1}.tab .grp{margin:4px 0;min-height:40px;font-size:15px}.tab td:has(>.grp){border:0;padding:0}
 #stc{margin-bottom:8px}.ctl{display:flex;gap:6px;align-items:flex-end}.ctl label{flex:1;min-width:0;font-size:12px;font-weight:500;color:var(--soft);line-height:1.3}.ctl select{display:block;width:100%;font:600 15px Fredoka,sans-serif;min-height:42px;border:2px solid #e2b878;border-radius:11px;background:#fffaf0;color:var(--ink);padding:0 4px}.ctl button{width:42px;height:42px;border-radius:11px;background:#f3e0b8;display:grid;place-items:center;flex:none}.ctl svg{width:22px;height:22px;fill:none;stroke:var(--woodd);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ctl button[aria-pressed=true]{background:var(--woodd)}.ctl button[aria-pressed=true] svg{stroke:#fff}#stq{width:100%;margin-top:7px;min-height:44px}
@@ -2035,7 +2035,7 @@ const upText = b => TYPES[b.type].name + ' (' + isleName(b) + ')' + (b.up ? ' sa
 const cheapest = (s, l, max) => { const b = l.filter(q => mayUp(s, q, max)).sort((p, q) => upCost(p) - upCost(q))[0]; return b && improve(s, b.id) ? upText(b) : null; };
 // Strecken prüfen, alle fünf Minuten: Wo viel umgestiegen wird, entsteht zuerst eine direkte Verbindung. Erst wenn nichts mehr zu bauen ist,
 // wird eine Strecke abgebaut, die kaum jemand braucht, solange alle Bahnhöfe verbunden bleiben. Ausbau und Baukosten kommen zurück
-const LINE_EVERY = 300, LINE_BUSY = 40, LINE_IDLE = 5;
+const LINE_EVERY = 300, LINE_BUSY = 25, LINE_IDLE = 5;
 function tendLines(s, max) {
   const B = bossOf(s), dt = s.time - (B.lineT ?? s.time); if (B.lineT === undefined || dt < 0) { B.lineT = s.time; s.via = {}; for (const l of s.rails || []) l.m = 0; return null; } if (dt < LINE_EVERY) return null;
   const min = dt / 60, via = Object.entries(s.via || {}).map(([k, n]) => ({ k, n: n / min })).sort((a, b) => b.n - a.n), idle = (s.rails || []).map(l => ({ id: l.id, k: lineKey(l.from, l.to), a: l.from, b: l.to, n: (l.m || 0) / min })).sort((a, b) => a.n - b.n); B.lineT = s.time; s.via = {}; for (const l of s.rails || []) l.m = 0;
@@ -2212,7 +2212,7 @@ const RAILMAP = new WeakMap(), RAILWAY = new WeakMap();
 function railCells(s) { const l = s.rails || []; let r = RAILMAP.get(l); if (!r) RAILMAP.set(l, r = new Set(l.flatMap(q => q.way))); return r; }
 const linesOf = (s, b) => (s.rails || []).filter(l => l.from === b.id || l.to === b.id), lineOf = (s, b) => linesOf(s, b)[0] || null;
 // Ausbau je Strecke, gemerkt am Bahnhofspaar: size = Zuglänge, on = selbst angelegt, off = stillgelegt, paid = Baukosten
-const TRAIN_LEN = [1, 1.6, 2.4, 3.5], TRAIN_COST = [120000, 350000, 900000], LINE_COST = 40000, LINE_X = 800;
+const TRAIN_LEN = [1, 1.6, 2.4, 3.5], TRAIN_COST = [120000, 350000, 900000], LINE_COST = 40000, LINE_X = 800, SWITCH_COST = 5000;
 const lineKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b), trackOf = (s, l) => (s.tracks || {})[lineKey(l.from, l.to)] || {}, trainLen = (s, l) => TRAIN_LEN[trackOf(s, l).size || 0];
 function setTrack(s, a, b, o) { const k = lineKey(a, b); s.tracks = { ...s.tracks, [k]: { paid: 0, ...(s.tracks || {})[k], ...o } }; }
 function growTrain(s, l) { const q = trackOf(s, l), c = TRAIN_COST[q.size || 0]; if (!c || c > s.money) return false; s.money -= c; setTrack(s, l.from, l.to, { size: (q.size || 0) + 1, paid: (q.paid || 0) + c }); return true; }
@@ -2221,8 +2221,11 @@ function queueOf(s, l) { const nx = timetable(s).next; return [[l.from, l.to], [
 // Eigene Strecke anlegen oder eine stilllegen, jeweils als Vorschlag auf einer Kopie
 function planLine(s, a, b) {
   const c = load(save(s)), A = byId(c, a), B = byId(c, b); if (!A || !B || a === b || c.rails.some(l => lineKey(l.from, l.to) === lineKey(a, b))) return { err: 'Diese Strecke gibt es schon' };
-  setTrack(c, a, b, { on: true, off: false }); pairStations(c); const l = c.rails.find(l => lineKey(l.from, l.to) === lineKey(a, b)); if (!l) return { err: 'Zwischen diesen Bahnhöfen ist kein Weg für die Hochbahn frei' };
-  const cost = LINE_COST + LINE_X * l.way.length; if (cost > c.money) return { err: 'Dafür fehlen noch Münzen: Die Strecke kostet ' + cost.toLocaleString('de-DE') }; c.money -= cost; setTrack(c, a, b, { t: c.time, paid: (trackOf(c, l).paid || 0) + cost }); return { s: c, cost, routes: [{ ...l }], lost: [], len: l.way.length };
+  // Mit Weichen nutzt die Strecke vorhandene Gleise mit. Das ist meist billiger, darf aber kein großer Umweg sein
+  const own = findRail(c, A, B), via = findRail(c, A, B, true), bill = p => { if (!p || !p.way.length) return null; const l = { ...p, way: p.way }, m = railMap(c); let fresh = 0, turns = 0, was = null; p.way.forEach((q, i) => { const k = sidesOf(l, i), g = (m.get(q) || []).find(z => z.mask & k); if (!g) fresh++; if (was !== null && !!g !== was) turns++; was = !!g; }); return { fresh, turns, len: p.way.length, cost: LINE_COST + LINE_X * fresh + SWITCH_COST * turns }; };
+  const x = bill(own), y = bill(via), sw = !!y && y.fresh < y.len && (!x || (y.cost < x.cost && y.len <= x.len * 1.4 + 4)), z = sw ? y : x; if (!z) return { err: 'Zwischen diesen Bahnhöfen ist kein Weg für die Hochbahn frei' };
+  setTrack(c, a, b, { on: true, off: false, sw }); pairStations(c); const l = c.rails.find(l => lineKey(l.from, l.to) === lineKey(a, b)); if (!l) return { err: 'Zwischen diesen Bahnhöfen ist kein Weg für die Hochbahn frei' };
+  const cost = z.cost; if (cost > c.money) return { err: 'Dafür fehlen noch Münzen: Die Strecke kostet ' + cost.toLocaleString('de-DE') }; c.money -= cost; setTrack(c, a, b, { t: c.time, paid: (trackOf(c, l).paid || 0) + cost }); return { s: c, cost, routes: [{ ...l }], lost: [], len: l.way.length, fresh: z.fresh, turns: sw ? z.turns : 0 };
 }
 function dropLine(s, id) {
   const c = load(save(s)), l = c.rails.find(q => q.id === id); if (!l) return { err: 'Diese Strecke gibt es nicht mehr' }; const pairs = z => Object.values(timetable(z).time).reduce((n, o) => n + Object.keys(o).length, 0), was = pairs(c), q = trackOf(c, l);
@@ -2243,6 +2246,28 @@ function timetable(s) {
   for (const m of ids) for (const a of ids) for (const b of ids) if (time[a][m] !== undefined && time[m][b] !== undefined && a !== b && !(time[a][b] <= time[a][m] + time[m][b])) { time[a][b] = time[a][m] + time[m][b]; next[a][b] = next[a][m]; }
   RAILWAY.set(l, r = { time, next }); return r;
 }
+// Welche Gleise liegen auf einem Feld? Je Feld Gruppen {mask, ids}: mask sind die verbundenen Seiten (Bit je Richtung). Teilen sich zwei Strecken
+// eine Seite, fahren sie dort auf demselben Gleis und trennen sich an einer Weiche, sonst kreuzen sie sich auf verschiedener Höhe
+const RAILS2 = new WeakMap(), sidesOf = (l, i) => { const c = l.way[i]; return 1 << (stepDir(i ? l.way[i - 1] : l.a, c) + 2) % 4 | 1 << stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); };
+function railMap(s) {
+  const L = s.rails || []; let m = RAILS2.get(L); if (m) return m; m = new Map();
+  for (const l of L) l.way.forEach((c, i) => { const k = sidesOf(l, i), g = m.get(c) || []; let hit = g.filter(q => q.mask & k); const n = { mask: hit.reduce((a, q) => a | q.mask, k), ids: [...hit.flatMap(q => q.ids), l.id], own: [...hit.flatMap(q => q.own), k] }; m.set(c, [...g.filter(q => !hit.includes(q)), n]); });
+  RAILS2.set(L, m); return m;
+}
+// Gleiche gerichtete Teilstücke verschiedener Strecken, damit sich Züge dort nicht überholen
+const KIN = new WeakMap();
+function railKin(s) {
+  const L = s.rails || []; let r = KIN.get(L); if (r) return r; r = { at: {}, kin: {} }; const all = new Map();
+  for (const l of L) { const P = [l.a, ...l.way, l.b], one = Q => { const m = new Map(), e = []; for (let i = 0; i + 1 < Q.length; i++) { const k = Q[i] * 4 + stepDir(Q[i], Q[i + 1]); m.set(k, i); e.push(k); } return { m, e }; }; r.at[l.id] = [one(P), one(P.slice().reverse())]; r.kin[l.id] = new Set(); for (const q of r.at[l.id]) for (const k of q.e) { const o = all.get(k); if (o) { for (const j of o) if (j !== l.id) { r.kin[l.id].add(j); r.kin[j].add(l.id); } o.push(l.id); } else all.set(k, [l.id]); } }
+  KIN.set(L, r); return r;
+}
+const carsOf = (s, l) => { const A = byId(s, l.from), B = byId(s, l.to); return 3 + Math.min(4, Math.floor(Math.min(A && A.lv || 1, B && B.lv || 1) / 2)) + 2 * (trackOf(s, l).size || 0); };
+// Wie schnell darf Zug v? Vor einer Weiche und auf gemeinsamen Gleisen hält er Abstand zum Zug davor, wer näher an der Weiche ist, fährt zuerst
+function railFree(s, l, v, dt) {
+  const K = railKin(s), kin = K.kin[l.id]; if (!kin || !kin.size) return 1; const E = K.at[l.id][v.end], from = Math.floor(v.d); let f = 1;
+  for (const r of s.rails) { if (!kin.has(r.id)) continue; const len = carsOf(s, r) * 0.92 + 0.8; for (const w of trainsOf(s, r)) { if (w.mode !== 'fährt') continue; const M = K.at[r.id][w.end].m; for (let j = from; j < E.e.length && j - v.d < len + 2; j++) { const i = M.get(E.e[j]); if (i === undefined) continue; const lead = j - v.d - (i - w.d); if (lead > 0.01 || (Math.abs(lead) <= 0.01 && r.id < l.id)) f = Math.min(f, Math.max(0, Math.min(1, (lead - len) / 2))); break; } } }
+  v.hold = f < 0.15 ? (v.hold || 0) + dt : Math.max(0, (v.hold || 0) - dt * 2); if (v.hold > 8) { v.pass = 3; v.hold = 0; } if (v.pass > 0) { v.pass -= dt; return 1; } return f;   // Geduld, damit sich nie etwas festfährt
+}
 // Strecke suchen: über Land, Straßen und Wasser, quer über andere Gleise. Nicht über Gebäude, Felsen, Hochbrücken und die Stadt
 // Zweigleisig: hin rechts, zurück rechts, in den Bahnhöfen je eine Wendeschleife. u ist die Strecke auf dem ganzen Umlauf
 const RAIL_R = 0.2, RAIL_E = 0, railHalf = l => routeLen(l) - 2 * RAIL_E + RAIL_R * Math.PI;
@@ -2255,26 +2280,33 @@ const railHead = (l, v = l) => (v.end ? railHalf(l) : 0) + (v.mode === 'fährt' 
 // Höhe der Gleise über dem Bahnsteig je Feld: über kreuzende Strecken und hohe Bänder hinweg, mit sanften Rampen
 function railLift(s) {
   const r = {}, at = {}, belts = new Set(s.routes.flatMap(q => (q.cells || []).filter((c, i) => q.over && q.over[i])));
+  const M = {};                                          // Höhe je Gleisgruppe: gemeinsame Gleise liegen auf gleicher Höhe, kreuzende darüber
   for (const l of s.rails || []) {
-    const n = l.way.length, want = l.way.map(c => Math.max(at[c] === undefined ? 0 : at[c] + 0.64, belts.has(c) ? 0.22 : 0)), h = want.map((w, i) => Math.min(Math.max(0, ...want.map((v, j) => v - 0.28 * Math.max(0, Math.abs(i - j) - 0.5))), 0.4 * Math.min(i + 0.5, n - i - 0.5)));
-    r[l.id] = h; l.way.forEach((c, i) => { at[c] = Math.max(at[c] || 0, h[i]); });
+    const n = l.way.length, mine = l.way.map((c, i) => sidesOf(l, i)), same = l.way.map((c, i) => (M[c] || []).find(q => q.mask & mine[i])), want = l.way.map((c, i) => Math.max(same[i] || at[c] === undefined ? 0 : at[c] + 0.64, belts.has(c) ? 0.22 : 0));
+    let h = want.map((w, i) => Math.min(Math.max(0, ...want.map((v, j) => v - 0.28 * Math.max(0, Math.abs(i - j) - 0.5))), 0.4 * Math.min(i + 0.5, n - i - 0.5)));
+    if (same.some(Boolean)) h = h.map((w, i) => { if (same[i]) return same[i].h; let lo = w, hi = 9; same.forEach((q, j) => { if (q) { const d = Math.abs(i - j); lo = Math.max(lo, q.h - 0.34 * d); hi = Math.min(hi, q.h + 0.4 * d); } }); return Math.min(lo, hi); });
+    r[l.id] = h; l.way.forEach((c, i) => { at[c] = Math.max(at[c] || 0, h[i]); if (same[i]) same[i].mask |= mine[i]; else (M[c] = M[c] || []).push({ mask: mine[i], h: h[i] }); });
   }
   return r;
 }
-function findRail(s, A, B) {
-  const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}; for (const l of s.rails || []) l.way.forEach((c, i) => { const a = stepDir(i ? l.way[i - 1] : l.a, c), b = stepDir(c, i + 1 < l.way.length ? l.way[i + 1] : l.b); cross[c] = cross[c] === undefined && a === b ? a % 2 : -1; });
+function findRail(s, A, B, sw = false) {
+  const o = occupancy(s), best = {}, prev = {}, from = {}, heap = [], T = TYPES[A.type], cross = {}, rmap = railMap(s), side = (c, d) => { const g = rmap.get(c); return g ? g.find(q => q.mask >> d & 1) || null : null; }; for (const [c, g] of rmap) cross[c] = g.length === 1 && (g[0].mask === 5 || g[0].mask === 10) ? +(g[0].mask === 10) : -1;   // 0: gerade nach oben und unten, 1: quer, -1: Kurve, Weiche oder Kreuzung
   const ports = s.buildings.filter(b => TYPES[b.type].shore), rigs = s.buildings.filter(b => b.rig).map(b => rigAt(b.x, b.y, b.rig)), memo = {};
   const cost = c => { if (memo[c] !== undefined) return memo[c]; const x = colOf(c), y = rowOf(c), t = terrain(x, y), q = o[c]; let w = 1e9; if (t === 'wiese') w = !mine(s, x, y) ? 2 : !q ? 1 : q.b ? 1e9 : q.high ? 40 : q.tree ? 1.1 : 1.3; else if (t === 'strasse') w = 2; else if (t === 'wasser' && q && q.b) w = 1e9; else if (t === 'wasser' && Math.hypot(x - M0 + 0.5 - TOWN[0], y - M0 + 0.5 - TOWN[1]) > 9) w = 1.5; if (w < 9 && ports.some(b => Math.max(Math.abs(b.x + 0.5 - x), Math.abs(b.y + 0.5 - y)) < 5) && t === 'wasser') w += 3; if (rigs.some(p => Math.max(Math.abs(p[0] + M0 - 0.5 - x), Math.abs(p[1] + M0 - 0.5 - y)) < 1.8)) w = 1e9; return memo[c] = w; };
   const push = (t, n) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, n]; };
   const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
   const add = (n, w, p) => { if (w < (best[n] ?? 1e8)) { best[n] = w; prev[n] = p; push(w, n); return true; } return false; };
-  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) for (let d = 0; d < 4; d++) { const x = A.x + i + DIRS[d][0], y = A.y + j + DIRS[d][1]; if (!inGrid(x, y)) continue; const c = idx(x, y); if ((o[c] && o[c].b === A.id) || cross[c] !== undefined) continue; if (o[c] && o[c].b === B.id) return null; if (add(c * 4 + d, cost(c), -1)) from[c * 4 + d] = idx(A.x + i, A.y + j); }
+  for (let j = 0; j < T.h; j++) for (let i = 0; i < T.w; i++) for (let d = 0; d < 4; d++) { const x = A.x + i + DIRS[d][0], y = A.y + j + DIRS[d][1]; if (!inGrid(x, y)) continue; const c = idx(x, y); if ((o[c] && o[c].b === A.id) || (cross[c] !== undefined && !(sw && side(c, (d + 2) % 4)))) continue; if (o[c] && o[c].b === B.id) return null; if (add(c * 4 + d, cost(c), -1)) from[c * 4 + d] = idx(A.x + i, A.y + j); }
   while (heap.length) {
     const [w, n] = pop(); if (w > best[n]) continue; const c = n >> 2, d = n & 3;
     for (let e = 0; e < 4; e++) {
-      if (e === (d + 2) % 4 || (cross[c] !== undefined && e !== d)) continue; const x = colOf(c) + DIRS[e][0], y = rowOf(c) + DIRS[e][1]; if (!inGrid(x, y)) continue; const q = idx(x, y);   // über fremde Gleise nur geradeaus
+      if (e === (d + 2) % 4) continue; let on = null;
+      if (cross[c] !== undefined) {                        // auf fremdem Gleis: geradeaus kreuzen oder, mit Weichen, einfädeln, mitfahren und ausfädeln
+        const g = rmap.get(c), I = side(c, (d + 2) % 4), O = side(c, e); if (!I && !O) { if (e !== d) continue; } else { if (!sw || (g.length > 1 && (I !== O || e !== d))) continue; on = I && O ? 0 : 3; } }
+      const x = colOf(c) + DIRS[e][0], y = rowOf(c) + DIRS[e][1]; if (!inGrid(x, y)) continue; const q = idx(x, y);   // über fremde Gleise nur geradeaus
       if (o[q] && o[q].b === B.id) { const way = []; let k = n; for (;;) { way.unshift(k >> 2); if (prev[k] < 0) break; k = prev[k]; } return { a: from[k], b: q, way, tun: way.length + 1 }; }
-      if (cross[q] !== undefined && cross[q] !== (e + 1) % 2) continue; add(q * 4 + e, w + cost(q) + (e === d ? 0 : 1.2) + (cross[q] !== undefined ? 2 : 0), n);
+      const ride = sw && side(q, (e + 2) % 4); if (cross[q] !== undefined && !sw && cross[q] !== (e + 1) % 2) continue;
+      add(q * 4 + e, w + (ride ? 0.45 : cost(q)) + (e === d ? 0 : ride ? 0.1 : 1.2) + (cross[q] !== undefined && !ride ? 2 : 0) + (on || 0), n);
     }
   }
   return null;
@@ -2284,9 +2316,9 @@ const railKey = (s, l) => [l.from, l.to].map(i => { const b = byId(s, i); return
 function pairStations(s) {
   const all = s.buildings.filter(b => TYPES[b.type].rail), old = s.rails || []; if (!all.length && !old.length) return;
   s.rails = old.filter(l => { if (l.key === railKey(s, l)) return true; for (const v of [l, l.two]) if (v) { const g = cargoSum(v.load); for (const k in g) s.stock[k] += g[k]; } return false; });
-  const far = (A, B) => Math.hypot(A.x - B.x, A.y - B.y), tie = (A, B) => { const p = findRail(s, A, B); if (!p || !p.way.length) return false; const l = { id: s.nextId++, from: A.id, to: B.id, ...p, d: 0, mode: 'steht', end: 0, t: 0, n: 0, load: {} }; l.key = railKey(s, l); s.rails = [...s.rails, l]; const w = new Set(p.way); dropTrees(s, t => w.has(t)); return true; };
+  const far = (A, B) => Math.hypot(A.x - B.x, A.y - B.y), tie = (A, B, sw = false) => { const p = (sw && findRail(s, A, B, true)) || findRail(s, A, B) || (!sw && findRail(s, A, B, true)); if (!p || !p.way.length) return false; const l = { id: s.nextId++, from: A.id, to: B.id, ...p, d: 0, mode: 'steht', end: 0, t: 0, n: 0, load: {} }; l.key = railKey(s, l); s.rails = [...s.rails, l]; const w = new Set(p.way); dropTrees(s, t => w.has(t)); return true; };
   const every = all.flatMap((A, i) => all.slice(i + 1).map(B => [A, B])).sort((p, q) => far(...p) - far(...q)), mark = p => (s.tracks || {})[lineKey(p[0].id, p[1].id)] || {}, pairs = every.filter(p => !mark(p).off), bad = new Set();
-  for (const p of pairs) if (mark(p).on && !s.rails.some(l => lineKey(l.from, l.to) === lineKey(p[0].id, p[1].id))) tie(...p);
+  for (const p of pairs) if (mark(p).on && !s.rails.some(l => lineKey(l.from, l.to) === lineKey(p[0].id, p[1].id))) tie(...p, mark(p).sw);
   for (let done = false; !done;) { done = true; for (const p of pairs) { if (bad.has(p) || (timetable(s).time[p[0].id] || {})[p[1].id] !== undefined) continue; if (tie(...p)) done = false; else bad.add(p); if (!done) break; } }
   for (const p of pairs) { const t = (timetable(s).time[p[0].id] || {})[p[1].id]; if (bad.has(p) || t === undefined || linesOf(s, p[0]).length > 2 || linesOf(s, p[1]).length > 2 || t < 1.7 * (7 + far(...p) * 1.7 / TRAIN.v)) continue; tie(...p); }
 }
@@ -2311,7 +2343,7 @@ function railStep(s, dt) {
         while (v.w >= LOAD) { v.w -= LOAD; if (v.n >= cap) break; const q = mineK().sort((a, b) => (v.load[a] || 0) - (v.load[b] || 0) || at.stock[b] - at.stock[a])[0]; if (!q) { v.w = 0; break; } at.stock[q]--; v.load[q] = (v.load[q] || 0) + 1; v.n++; }
         if (v.n >= cap || (v.n && v.t > 6 && !mineK().length) || (v.n && v.t > 14) || (!v.n && v.t > 3 && all.length < 2 && Object.keys(far.stock).some(q => far.stock[q] >= 1 && goes(far, at, q)))) ready = true;
       } else {                                           // anfahren und bremsen
-        const w = TRAIN.v * (1 + 0.12 * tech(s, 'motor')) * Math.min(1, 0.25 + v.d * 0.35, 0.2 + (L - v.d) * 0.35); v.d += w * dt; if (v.d >= L) { v.d = 0; v.end = 1 - v.end; v.mode = v.n ? 'lädt aus' : 'steht'; v.t = 0; }
+        const w = TRAIN.v * (1 + 0.12 * tech(s, 'motor')) * Math.min(1, 0.25 + v.d * 0.35, 0.2 + (L - v.d) * 0.35) * railFree(s, l, v, dt); v.d += w * dt; if (v.d >= L) { v.d = 0; v.end = 1 - v.end; v.mode = v.n ? 'lädt aus' : 'steht'; v.t = 0; }
       }
     }
     if (ready && all.every(v => v.mode === 'steht')) { if (all.length > 1 && all[0].end === all[1].end) all[1].end = 1 - all[0].end; for (const v of all) { v.mode = 'fährt'; v.t = 0; v.d = 0; } }
@@ -4001,17 +4033,22 @@ const liftAt = (l, d) => { const h = lifts[l.id] || [], v = i => i < 1 || i > h.
 const RAIL_Y = .92, tracks = new Map(), trains = new Map();
 function trackGeo(l) {
   const k = kit(), T = 2 * railHalf(l), n = Math.ceil(T * 6), P = []; for (let i = 0; i <= n; i++) P.push(railPoint(l, i / n * T));
+  const have = new Map(), at = (x, z) => Math.round(x * 4) * 8192 + Math.round(z * 4), kin = railKin(S).kin[l.id], before = S.rails.slice(0, S.rails.indexOf(l)).filter(r => kin && kin.has(r.id));   // gemeinsames Gleis zeichnet nur die erste Strecke
+  for (const r of before) { const H = 2 * railHalf(r), m = Math.ceil(H * 12); for (let i = 0; i < m; i++) { const q = railPoint(r, i / m * H), k = at(q[0], q[1]); (have.get(k) || have.set(k, []).get(k)).push([q[0], q[1], liftAt(r, q[5])]); } }
+  const drawn = (x, z, h) => { if (!before.length) return false; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of have.get(at(x + u * .25, z + v * .25)) || []) if (Math.hypot(q[0] - x, q[1] - z) < .06 && Math.abs(q[2] - h) < .05) return true; return false; };
   for (let i = 0; i < n; i++) {
-    const [x, z] = P[i], [u, v] = P[i + 1], d = Math.hypot(u - x, v - z), a = Math.atan2(-(v - z), u - x), mx = (x + u) / 2, mz = (z + v) / 2, y0 = liftAt(l, P[i][5]), y1 = liftAt(l, P[i + 1][5]), y = RAIL_Y + (y0 + y1) / 2, e = Math.atan2(y1 - y0, d), len = Math.hypot(d, y1 - y0) + .03;
+    const [x, z] = P[i], [u, v] = P[i + 1], d = Math.hypot(u - x, v - z), a = Math.atan2(-(v - z), u - x), mx = (x + u) / 2, mz = (z + v) / 2, y0 = liftAt(l, P[i][5]), y1 = liftAt(l, P[i + 1][5]), y = RAIL_Y + (y0 + y1) / 2, e = Math.atan2(y1 - y0, d), len = Math.hypot(d, y1 - y0) + .03; if (drawn(mx, mz, (y0 + y1) / 2)) continue;
     const bar = (w, h, b, c, s, up) => k.geo(new THREE.BoxGeometry(w, h, b), c, mx + Math.sin(a) * s, y + up, mz + Math.cos(a) * s, 0, a, e);
     bar(len, .1, .4, '#d9d3c6', 0, -.09 - (i * 2 < n ? 0 : .002)); for (const s of [-.11, .11]) bar(len, .045, .035, '#6d7a83', s, -.018); if (i % 2) bar(.07, .025, .32, '#8a5a30', 0, -.028);
   }
   l.way.forEach((c, i) => {                              // Stelzen; über Straßen stehen sie neben der Fahrbahn
-    if (i % 2 || S.rails.some(r => r !== l && r.way.includes(c))) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14 + liftAt(l, i + 1), road = S.road[c] || S.routes.some(r => (r.cells || []).includes(c)), w = road ? .47 : .28; for (const s of [-1, 1]) { const wet = terrain(colOf(c), rowOf(c)) === 'wasser'; k.box(wet ? .13 : .09, h + (wet ? .95 : 0), wet ? .13 : .09, '#a99878', q[0] - q[4] * w * s, wet ? -.95 : 0, q[1] + q[3] * w * s); } k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
+    const g = (railMap(S).get(c) || []), mine = g.find(q => q.ids.includes(l.id)); if (mine && mine.ids.length > 1 && new Set(mine.own).size > 1 && l.id === Math.max(...mine.ids)) {   // Weiche: Stellbock mit Laterne neben dem Gleis
+      const q = routePoint(l, i + 1), y = RAIL_Y + liftAt(l, i + 1), x = q[0] - q[4] * .46, z = q[1] + q[3] * .46; k.box(.3, .05, .3, '#a99878', x, y - .1, z); k.box(.1, .2, .1, '#3b4650', x, y - .05, z); k.ball(.075, '#ffc629', x, y + .22, z); k.box(.05, .05, .2, '#d6452f', x, y + .04, z); }
+    if (i % 2 || g.length > 1 || (mine && before.some(r => mine.ids.includes(r.id)))) return; const q = routePoint(l, i + 1), h = RAIL_Y - .14 + liftAt(l, i + 1), road = S.road[c] || S.routes.some(r => (r.cells || []).includes(c)), w = road ? .47 : .28; for (const s of [-1, 1]) { const wet = terrain(colOf(c), rowOf(c)) === 'wasser'; k.box(wet ? .13 : .09, h + (wet ? .95 : 0), wet ? .13 : .09, '#a99878', q[0] - q[4] * w * s, wet ? -.95 : 0, q[1] + q[3] * w * s); } k.box(.12, .08, w * 2 + .1, '#a99878', q[0], h - .08, q[1], Math.atan2(-q[4], q[3])); });
   return k.build();
 }
 function laySync() {
-  lifts = railLift(S); const sign = l => l.key + l.way.map((c, i) => (S.road[c] ? 1 : 0) + lifts[l.id][i].toFixed(2)).join();
+  lifts = railLift(S); const sign = l => l.key + [...(railKin(S).kin[l.id] || [])].map(i => { const r = S.rails.find(r => r.id === i); return r.id + ':' + r.way.length + r.way[0]; }).join() + '|' + l.way.map((c, i) => (S.road[c] ? 1 : 0) + lifts[l.id][i].toFixed(2)).join();
   const live = new Set(S.rails.map(l => l.id)); for (const [id, m] of tracks) { const l = S.rails.find(l => l.id === id), key = l && sign(l); if (!live.has(id) || m.userData.key !== key) { scene.remove(m); m.geometry.dispose(); tracks.delete(id); } }
   for (const [id, t] of trains) if (!live.has(Math.abs(id))) { t.forEach(o => scene.remove(o)); trains.delete(id); }
   for (const l of S.rails) if (!tracks.has(l.id)) { const m = new THREE.Mesh(trackGeo(l), solid); m.castShadow = m.receiveShadow = true; m.userData.key = sign(l); scene.add(m); tracks.set(l.id, m); }
@@ -4514,12 +4551,16 @@ const dockH = () => document.documentElement.style.setProperty('--dh', ($('dock'
 function setBau(n) { n = n || (small() ? 2 : 0); if (n === bauOn && dockW === S) return; bauOn = n; dockW = S; if (!n) { $('bq').value = ''; $('bq').blur(); } dockKey = ''; dockUi(); }
 const shy = n => n.length > 11 ? n.replace(/(kraftwerk|fabrik|zerlegung|bergwerk|zentrale|förderung|werk|hof|studio|straße|basis|turm)$/, '\u00AD$1') : n;
 // Besondere Gebäude mit Sprung auf die Karte, damit man sich ihren Platz nicht merken muss
-const FAMOUS = ['drohne', 'hafen', 'bahnhof', 'lager', 'zentrale', 'labor', 'flughafen', 'werft', 'leuchtturm', 'riesenrad', 'rakete', 'markt', 'biowerk', 'abwaerme'];
+const FAMOUS = ['drohne', 'hafen', 'bahnhof', 'lager', 'zentrale', 'labor', 'flughafen', 'werft', 'leuchtturm', 'riesenrad', 'rakete', 'markt'];
 const famous = () => {
-  const g = FAMOUS.map(k => [k, S.buildings.filter(b => b.type === k)]).filter(q => q[1].length), row = (k, b, nr) => `<button class="zl ort" data-ort="${b.id}"><img src="${thumbs[k]}" alt=""><span>${nr ? isleName(b) : TYPES[k].name}<small>${nr ? '' : isleName(b) + ', '}${TYPES[k].items && !b.done ? 'im Bau' : 'Stufe ' + levelOf(b)}${TYPES[k].drone ? ', ' + Math.round(loadOf(b) * 100) + ' % der Drohnen unterwegs' : ''}</small></span></button>`;
-  return g.length ? fold('orte', false, 'Gebäude finden', 'Drohnenhöfe, Häfen, Bahnhöfe, Labor und andere', g.map(([k, l]) => l.length === 1 ? row(k, l[0]) : grp('ort-' + k, false, (TYPES[k].many || MANY[k] || TYPES[k].name) + ': ' + l.length, '', '', thumbs[k]) + (isOn('ort-' + k, false) ? l.slice().sort((a, b) => isleOf(a.x, a.y) - isleOf(b.x, b.y)).map(b => row(k, b, true)).join('') : '')).join('')) : '';
+  const of = {}; for (const b of S.buildings) (of[b.type] = of[b.type] || []).push(b);
+  const use = b => TYPES[b.type].drone ? ', ' + Math.round(loadOf(b) * 100) + ' % der Drohnen unterwegs' : '';
+  const row = (k, b, name) => `<button class="zl ort" data-ort="${b.id}"><img src="${thumbs[k]}" alt=""><span>${name || TYPES[k].name}<small>${name ? '' : isleName(b) + ', '}${TYPES[k].items && !b.done ? 'im Bau' : 'Stufe ' + levelOf(b)}${use(b)}</small></span></button>`;
+  const many = k => { const l = of[k]; if (l.length === 1) return row(k, l[0]); const nr = {}, sum = {}; for (const b of l) sum[isleName(b)] = (sum[isleName(b)] || 0) + 1; return grp('ort-' + k, false, (TYPES[k].many || MANY[k] || TYPES[k].name) + ': ' + l.length, '', '', thumbs[k]) + (isOn('ort-' + k, false) ? l.slice().sort((a, b) => isleOf(a.x, a.y) - isleOf(b.x, b.y) || a.id - b.id).map(b => { const n = isleName(b); nr[n] = (nr[n] || 0) + 1; return row(k, b, n + (sum[n] > 1 ? ' ' + nr[n] : '')); }).join('') : ''); };
+  const top = FAMOUS.filter(k => of[k]), rest = GROUPS.map(([h, l, icon]) => [h, l.filter(k => of[k] && !FAMOUS.includes(k)), icon]).filter(q => q[1].length);
+  return S.buildings.length ? fold('orte', false, 'Gebäude finden', 'Alle Gebäude, mit Sprung auf die Karte', top.map(many).join('') + rest.map(([h, l, icon]) => grp('kat-' + h, false, h, l.reduce((n, k) => n + of[k].length, 0) + ' Gebäude', '', thumbs[icon]) + (isOn('kat-' + h, false) ? '<div class="unter">' + l.map(many).join('') + '</div>' : '')).join('')) : '';
 };
-const MANY = { drohne: 'Drohnenhöfe', lager: 'Lagerhäuser', biowerk: 'Biokraftwerke', abwaerme: 'Abwärmekraftwerke' };
+const MANY = { windrad: 'Windräder', solar: 'Solarfelder', beet: 'Blumenbeete', drohne: 'Drohnenhöfe', lager: 'Lagerhäuser', biowerk: 'Biokraftwerke', abwaerme: 'Abwärmekraftwerke' };
 // Auslastung auch für alles, was keine Ware herstellt: Drohnen unterwegs, Lager gefüllt, Hafen belegt
 function loadOf(b) { const T = TYPES[b.type]; if (T.drone) { const q = b.drones || []; return q.length ? q.filter(d => d.mode !== 'ruht').length / q.length : 0; } if (T.store) return Math.min(1, storeSum(b) / storeCap(b)); if (b.ship) return Math.min(1, sumOf(b.stock) / shipCap(S, b)); return b.use || 0; }
 const inStat = b => { const T = TYPES[b.type]; return !!(T.out || T.drone || T.store || T.burn || b.ship); };
@@ -4770,7 +4811,7 @@ $('irm').addEventListener('click', () => { const back = sel ? sel.tree !== undef
 $('if').addEventListener('click', e => {
   const q = e.target.closest('[data-zug],[data-weg],[data-neu]'); if (!q || !sel) return; const id = sel.id, d = q.dataset, nm = i => { const b = byId(S, i), k = isleOf(b.x, b.y); return k ? ISLES[k].name : 'Hauptinsel'; };
   if (d.zug) { const l = S.rails.find(l => l.id === +d.zug); if (l && growTrain(S, l)) { play('bau'); hint('Der Zug fasst jetzt ' + fmt(railCap(S, l)) + ' Waren'); lineUi = null; infoKey = ''; persist(); infoUi(); } }
-  else if (d.neu) openPlan('Neue Strecke', r => nm(id) + ' und ' + nm(+d.neu) + ' werden direkt verbunden, ' + r.len + ' Felder Hochbahn. Beim Stilllegen bekommst du alles zurück.', 'Bauen', () => planLine(S, id, +d.neu), 'Der erste Zug fährt');
+  else if (d.neu) openPlan('Neue Strecke', r => nm(id) + ' und ' + nm(+d.neu) + ' werden direkt verbunden, ' + r.len + ' Felder Hochbahn' + (r.fresh < r.len ? ', davon ' + (r.fresh ? 'nur ' + r.fresh + ' neu. Den Rest fährt der Zug über ' + (r.turns === 1 ? 'eine Weiche' : r.turns + ' Weichen') + ' auf vorhandenen Gleisen' : 'alles auf vorhandenen Gleisen') : '') + '. Beim Stilllegen bekommst du alles zurück.', 'Bauen', () => planLine(S, id, +d.neu), 'Der erste Zug fährt');
   else { const l = S.rails.find(l => l.id === +d.weg); if (l) openPlan('Strecke stilllegen', () => nm(l.from) + ' und ' + nm(l.to) + ' sind danach nur noch mit Umsteigen verbunden. Ausbau und Baukosten kommen zurück.', 'Stilllegen', () => dropLine(S, l.id), 'Die Strecke ist abgebaut'); }
 });
 $('if').addEventListener('click', e => { if (e.target.closest('[data-openraum]')) { closeInfo(); openRaum(); return; } if (e.target.closest('[data-openchef]')) { closeInfo(); openChef(); return; } if (e.target.closest('[data-openwelt]')) { closeInfo(); openWelt(); return; } const m = e.target.closest('[data-min]'); if (m && sel) { setReserve(S, sel, m.dataset.min, +m.dataset.dir); storeUi = null; persist(); infoKey = ''; infoUi(); return; } const k = e.target.closest('[data-dock]'); if (k && buyDock(S)) { hint('Zweiter Ladeplatz gebaut', false, 2000); persist(); shadowDirty = 2; infoKey = ''; infoUi(); return; } const b = e.target.closest('[data-v]'); if (b && buyVehicle(S, b.dataset.v)) { hint(FLEET[b.dataset.v].name + ' gekauft', false, 2000); persist(); infoKey = ''; infoUi(); } });
@@ -4832,7 +4873,7 @@ function infoUi() {
       x = !ls.length ? S.buildings.filter(b => b.type === sel.type).length > 1 ? 'Von hier findet die Hochbahn keinen Weg. Versetze den Bahnhof ein Stück.' : 'Baue einen zweiten Bahnhof, dann entsteht die Strecke von selbst.' : 'Direkt verbunden mit: ' + to.join(', ') + '. Waren steigen im Netz von selbst um.';
       if (!lineUi || lineUi.id !== sel.id || now1() - lineUi.t > 1) lineUi = { id: sel.id, t: now1(), f: (() => {
         const row = (name, small, btn, x) => `<div class="car lag gl"><span>${name}<small>${small}</small></span>${btn}${x}</div>`, other = l => l.from === sel.id ? l.to : l.from;
-        return '<div class="fleet">' + ls.map(l => { const q = queueOf(S, l), z = trackOf(S, l).size || 0, c = TRAIN_COST[z], mine1 = l.from === sel.id ? q[0] : q[1], back = l.from === sel.id ? q[1] : q[0], full = Math.max(...q) > railCap(S, l) * .8; return row(nm(byId(S, other(l))), `${mine1} warten hier, ${back} drüben. Zug fasst ${fmt(railCap(S, l))}${full ? ' <b style="color:#c4381f">überfüllt</b>' : ''}`, c ? `<button class="btn kauf" data-zug="${l.id}" ${S.money < c ? 'disabled' : ''}>Länger ${coin(c)}</button>` : '<em>voll ausgebaut</em>', ls.length > 1 ? `<button class="stp" data-weg="${l.id}" aria-label="Strecke stilllegen">×</button>` : ''); }).join('')
+        return '<div class="fleet">' + ls.map(l => { const q = queueOf(S, l), z = trackOf(S, l).size || 0, c = TRAIN_COST[z], mine1 = l.from === sel.id ? q[0] : q[1], back = l.from === sel.id ? q[1] : q[0], full = Math.max(...q) > railCap(S, l) * .8; return row(nm(byId(S, other(l))), `${mine1} warten hier, ${back} drüben. Zug fasst ${fmt(railCap(S, l))}${full ? ' <b style="color:#c4381f">überfüllt</b>' : ''}${(railKin(S).kin[l.id] || { size: 0 }).size ? '. Teilt Gleise über Weichen' : ''}`, c ? `<button class="btn kauf" data-zug="${l.id}" ${S.money < c ? 'disabled' : ''}>Länger ${coin(c)}</button>` : '<em>voll ausgebaut</em>', ls.length > 1 ? `<button class="stp" data-weg="${l.id}" aria-label="Strecke stilllegen">×</button>` : ''); }).join('')
           + S.buildings.filter(b => b !== sel && TYPES[b.type].rail && !ls.some(l => other(l) === b.id)).map(b => row(nm(b), 'nur mit Umsteigen', `<button class="btn kauf" data-neu="${b.id}">Direkt verbinden</button>`, '')).join('') + '</div>'; })() };
       f = Object.entries(o).map(([k, n]) => pic(k, n)).join('') + lineUi.f + (N ? `<span class="chip pad">${N} Bahnhöfe im Netz</span><span class="chip pad">${fmt(S.railed || 0)} Waren gefahren</span>` : '');
     }
