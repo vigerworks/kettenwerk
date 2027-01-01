@@ -1459,6 +1459,13 @@ function routeFrom(ex, ez, d, len) {
   return best < 0 || sea(...O) < 1.5 ? null : { start: best, B, O };
 }
 // Fahrweg eines Hafens als Punktliste [x, z] vom Liegeplatz bis zum Anleger der Stadt, dazu die Länge
+// Rundkurs der Segelboote: außen um alles herum, was aus dem Wasser ragt, auch um Neuland, Gleise und Bohrinseln
+function sailRing(s, gap = 5) {
+  const cx = 15, cz = 18, N1 = 120, out = Array(N1).fill(0), add = (x, z) => { const q = Math.round((Math.atan2(z - cz, x - cx) / (2 * Math.PI) + 1) * N1) % N1; out[q] = Math.max(out[q], Math.hypot(x - cx, z - cz)); };
+  for (let i = 0; i < N1; i++) { const a = i / N1 * 2 * Math.PI; for (let r = 95; r > 0; r -= 0.5) if (sea(cx + Math.cos(a) * r, cz + Math.sin(a) * r) < 1) { out[i] = r; break; } }
+  for (const b of s.buildings) { add(b.x + 1 - M0, b.y + 1 - M0); if (b.rig) add(...rigAt(b.x, b.y, b.rig)); } for (const c of [...railCells(s), ...Object.keys(s.road).map(Number)]) add(colOf(c) - M0 + 0.5, rowOf(c) - M0 + 0.5);
+  const W = 7, at = (l, i) => l[(i + N1) % N1], top = out.map((_, i) => { let m = 0; for (let j = -W; j <= W; j++) m = Math.max(m, at(out, i + j)); return m + gap; }); return top.map((_, i) => { let m = 0; for (let j = -W; j <= W; j++) m += at(top, i + j); m /= 2 * W + 1; const a = i / N1 * 2 * Math.PI; return [cx + Math.cos(a) * m, cz + Math.sin(a) * m]; });
+}
 function shipRoute(b) {
   const P = pier(b.x, b.y), ex = b.x + 1 - M0, ez = b.y + 1 - M0, q = P && routeFrom(ex, ez, P.d, P.len);
   if (!q) return { pts: [[ex, ez], [13.4, -20], [12.2, -24.6]], len: 50, shut: true };
@@ -4306,8 +4313,14 @@ const townGrow = CITY.map((q, i) => {
   for (const b of L) block(...b); if (i > 6) k.cyl(.02, .03, 1.0, '#d6452f', X + L[0][0], L[0][3], Z + L[0][1], 6); g.add(k.mesh()); g.visible = false; scene.add(g); return g;
 });
 let townLv = -1; function townSync() { const l = cityAt(S).lvl; if (l === townLv) return; townLv = l; townGrow.forEach((g, i) => { if (g) g.visible = i <= l; }); shadowDirty = 2; }
-const boat = (() => { const k = kit(); k.box(.5, .2, 1.2, '#d6452f', 0, 0, 0); k.geo(new THREE.ConeGeometry(.25, .5, 4), '#d6452f', 0, .1, .84, Math.PI / 2, 0, 0, 1.4, 1, .55); k.box(.42, .03, 1.1, '#e2b878', 0, .2, 0); k.cyl(.03, .03, 1.7, '#8a5a30', 0, .2, .1, 6);
-  const s = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.85, 0), new THREE.Vector2(0, 1.35)]), { depth: .02, bevelEnabled: false }); k.geo(s, '#fff8e6', 0, .5, .06, 0, Math.PI / 2, 0); const m = k.mesh(false); scene.add(m); return m; })();
+const boats = [['#d6452f', '#fff8e6'], ['#2f6f8f', '#ffd98a'], ['#3f8a4a', '#f7b7a8']].map(([hull, cloth]) => { const k = kit(); k.box(.5, .2, 1.2, hull, 0, 0, 0); k.geo(new THREE.ConeGeometry(.25, .5, 4), hull, 0, .1, .84, Math.PI / 2, 0, 0, 1.4, 1, .55); k.box(.42, .03, 1.1, '#e2b878', 0, .2, 0); k.cyl(.03, .03, 1.7, '#8a5a30', 0, .2, .1, 6);
+  const s = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.85, 0), new THREE.Vector2(0, 1.35)]), { depth: .02, bevelEnabled: false }); k.geo(s, cloth, 0, .5, .06, 0, Math.PI / 2, 0); const m = k.mesh(false); m.scale.setScalar(1.25); scene.add(m); return m; });
+// Segelboote umrunden die Inseln. Der Kurs wird neu berechnet, wenn Neuland, Gleise, Straßen oder Gebäude am Wasser dazukommen
+let ring = null, ringKey = '', ringT = 0;
+function drawBoats(dt) {
+  if ((ringT -= dt) <= 0) { ringT = 4; const key = S.map + '/' + LAND.rev + '/' + S.rails.map(l => l.id).join() + '/' + Object.keys(S.road).length + '/' + S.buildings.length; if (key !== ringKey) { ringKey = key; ring = new THREE.CatmullRomCurve3(sailRing(S).map(([x, z]) => new THREE.Vector3(x, 0, z)), true); ring.len = ring.getLength(); } }
+  boats.forEach((o, i) => { const u = (T * 1.25 / ring.len + i / 3 + .3) % 1, p = ring.getPointAt(u), q = ring.getTangentAt(u), k = o.set ? Math.min(1, dt * .8) : 1; o.set = 1; o.position.x += (p.x - o.position.x) * k; o.position.z += (p.z - o.position.z) * k; o.position.y = -.62 + Math.sin(T * 1.6 + i * 2) * .04; o.rotation.set(Math.sin(T * 1.1 + i) * .04, Math.atan2(q.x, q.z), Math.sin(T * 1.3 + i) * .06); });
+}
 
 // ---------- Lieferfahrzeuge ----------
 function wheels(k, zs, x = .25, r = .13) { for (const z of zs) for (const s of [-1, 1]) { k.geo(new THREE.CylinderGeometry(r, r, .1, 12), '#2b3036', s * x, r, z, 0, 0, Math.PI / 2); k.geo(new THREE.CylinderGeometry(r * .5, r * .5, .11, 8), '#cfd8dd', s * x, r, z, 0, 0, Math.PI / 2); } }
@@ -5844,7 +5857,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 69; $('ver').textContent = 'Version ' + VER;
+const VER = 70; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
@@ -5940,7 +5953,7 @@ function update(dt) {
   const pulse = .5 + .5 * Math.sin(T * 6); targetRings.forEach(r => { r.material.opacity = .55 + pulse * .4; });
   if (ghost) ghost.position.y = .1 + pulse * .07;
   beltTops.forEach((q, i) => { q.map.offset.x = -(TT * BELTS[i].v * 1.5) % 1; });
-  water.material.uniforms.t.value = T; const a = T * .02 + 1.9; boat.position.set(16 + Math.cos(a) * 66, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 52 + 3); boat.rotation.set(Math.sin(T * 1.1) * .04, Math.atan2(-Math.sin(a) * 66, Math.cos(a) * 52), Math.sin(T * 1.3) * .06);
+  water.material.uniforms.t.value = T; drawBoats(dt);
   hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();
   if (shadowDirty > 0) { shadowDirty--; renderer.shadowMap.needsUpdate = true; }
