@@ -61,6 +61,11 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Werft: Großprojekt am Ufer, das Containerschiff bringt laufend bis zu 600 Waren mit 25 % Aufschlag weg
 - Industrieparks: Lieferanten und Abnehmer direkt nebenan machen eine Fabrik je 5 % schneller, bis 20 %
 - Karren: Ist die Grenze erreicht, kommt zuerst dran, wer am längsten wartet; bis zu 1.300 Karren bei weniger als halber Rechenzeit
+- Konzernzentrale: fünf Manager bauen aus, legen Bänder, pflegen Bahn und Strom und wählen Exportländer. Budget je Schritt einstellbar, jeder Manager abschaltbar.
+- Weltmarkt: fünf Länder mit schwankenden Preisen, Freundschaft und Großverträgen ohne Zeitlimit.
+- Recyclinghof macht aus Fabrikschrott Rohstoffe, Abwärmekraftwerk macht aus heißen Nachbarn Strom.
+- Fachgebiete: je Insel eines, passende Fabriken werden 10 bis 30 % schneller und sparen Rohstoffe.
+- Forschung Karrenanhänger: bis zu 4 Waren mehr je Karren auf Asphalt.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
