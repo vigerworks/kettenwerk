@@ -95,6 +95,9 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Genuss, Musik und Film: 13 Betriebe mit 13 neuen Waren, fast ohne Holz.
 - Drei Stadtstufen, drei Feste, fünf Ziele und vier Erfolge mehr.
 - Lasthubschrauber helfen stillstehenden Fabriken zuerst und bringen Fertiges zum Verkaufshof.
+- Balance: späte Gebäude, Ausbau, Inseln und Patente deutlich günstiger.
+- Inselgäste kommen mit Schiff und Bahn und kaufen direkt bei den Betrieben, dazu Gasthäuser.
+- Eigene Marken mit Name, Farbe und Fahne, Neuanfang mit Erbe, Sammelalbum mit 344 Stempeln.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
