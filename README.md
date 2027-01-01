@@ -108,6 +108,8 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Schiffe drehen den Bug dahin, wohin sie fahren.
 - Handbuch: sieben Kapitel, Suche, elf neue Themen.
 - Lange Texte brechen um, Warenfelder haben eine feste Höhe.
+- Warenauskunft: Ware antippen zeigt Hersteller, Abnehmer, Bestand und was gerade bremst, mit Knopf zur Lösung.
+- Mehr Inselgäste kommen an, große Zahlen passen in alle Listen.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
