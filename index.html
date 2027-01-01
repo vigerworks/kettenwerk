@@ -765,7 +765,7 @@ const LAB = {
   haenger: { name: 'Karrenanhänger', text: 'Karren nehmen auf Asphalt je Stufe 2 Waren mehr mit', icon: 'reifen', need: [{ reifen: 400, stahl: 1500, werkzeug: 300 }, { reifen: 1000, traeger: 600, motor: 200 }] },
   werbung: { name: 'Werbung', text: 'Kunden zahlen für neue Aufträge je Stufe 10 % mehr', icon: 'radio', need: [{ kleidung: 150, lampe: 80, radio: 60 }, { kleidung: 400, fahrrad: 200, radio: 150 }, { fernseher: 150, spielzeug: 300, sofa: 400 }] }
 };
-// Patente: gibt es ohne Ende, sobald das Labor alles andere kennt. Jede Stufe kostet 30 % mehr Waren
+// Patente: gibt es ohne Ende, sobald das Labor alles andere kennt. Jede Stufe kostet 12 % mehr Waren
 const PATENT = {
   pTempo:  { name: 'Patent Präzision', text: 'Alle Gebäude arbeiten 2 % schneller', icon: 'maschinenwerk', base: { maschine: 30, computer: 60, werkzeug: 400 } },
   pPreis:  { name: 'Patent Markenname', text: 'Alle Preise steigen um 2 %', icon: 'markt', base: { brettspiel: 150, buch: 100, kleidung: 300 } },
@@ -4869,7 +4869,7 @@ $('welb').addEventListener('change', e => { const q = e.target.closest('[data-la
 function labUi(done) {
   const da = S.buildings.some(b => b.type === 'labor'), L = S.lab, row = k => { const T = themeOf(k), l = know(S, k), m = T.need ? T.need.length : 1e9, it = labItems(S, k), on = L && L.k === k; return `<div class="car lab${on ? ' on' : ''}"><img src="${thumbs[T.icon]}" alt=""><span>${T.name} ${T.need ? `<b class="pips">${T.need.map((_, i) => `<i class="${i < l ? 'an' : ''}"></i>`).join('')}</b>` : l ? `<b>Stufe ${l}</b>` : ''}<small>${T.text}</small>${it ? `<div class="flow">${Object.keys(it).map(q => on ? part(L, q) : `<span class="chip"><img src="${thumbs[q]}" alt="${ITEMS[q].plural}">${fmt(it[q])}</span>`).join('')}</div>` : ''}</span>${l >= m ? '<em>fertig</em>' : on ? `<span class="two">${firstBtn('forschung')}<button class="btn alt kauf" data-labaus="1">Abbrechen</button></span>` : `<button class="btn kauf" data-lab="${k}" ${!da || L ? 'disabled' : ''}>Los</button>`}</div>`; };
   if (done) return Object.keys(LAB).filter(k => know(S, k) >= LAB[k].need.length).map(row);
-  if (patentOpen(S)) return '<h3>Patente</h3><p>Ohne Ende. Jede Stufe wirkt dauerhaft und kostet 30 % mehr Waren.</p>' + Object.keys(PATENT).map(row).join('');
+  if (patentOpen(S)) return '<h3>Patente</h3><p>Ohne Ende. Jede Stufe wirkt dauerhaft und kostet 12 % mehr Waren.</p>' + Object.keys(PATENT).map(row).join('');
   return '<h3>Forschungslabor</h3><p>' + (da ? L ? 'Die Waren kommen von selbst vom Verkaufshof, aus den Häfen und Lagerhäusern.' : 'Wähle ein Thema. Es kostet Waren statt Münzen.' : 'Baue zuerst das Labor aus der Gruppe „Zukunft“.') + '</p>' + Object.keys(LAB).filter(k => know(S, k) < LAB[k].need.length).map(row).join('');
 }
 function forsUi() {
@@ -5857,7 +5857,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 70; $('ver').textContent = 'Version ' + VER;
+const VER = 71; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
