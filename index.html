@@ -107,7 +107,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 .bub svg{width:26px;height:26px;fill:none;stroke:var(--go);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .bub.stau{color:var(--bad)}
 .float .coin{margin:0 4px 0 1px}
-#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#wel,#stat{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
+#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#buch,#wel,#stat{max-height:calc(100dvh - 72px);overflow-y:auto;touch-action:pan-y}
 .pips{display:inline-flex;gap:3px;vertical-align:.05em;margin-left:3px}.pips i{width:10px;height:10px;border-radius:50%;background:#d9c39a}.pips i.an{background:var(--go)}
 #erb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ach{background:#f3e6ca;border-radius:12px;padding:8px 9px;line-height:1.2}.ach img{width:52px;height:40px;object-fit:contain;display:block;filter:grayscale(1) opacity(.5)}.ach b{display:block;font-size:15px}.ach small{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-top:2px}.ach .bar{height:8px;margin-top:5px}.ach em{font-style:normal;font-size:14px;color:#2c6a1c}.ach.an{background:#ffe9a8}.ach.an img{filter:none}
 .float{position:absolute;left:0;top:0;font-size:24px;font-weight:700;color:#fff;-webkit-text-stroke:5px #7a4a00;paint-order:stroke fill;white-space:nowrap}
@@ -121,6 +121,14 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 .ftag{position:absolute;left:0;top:0;display:flex;gap:3px;pointer-events:none;font-size:13px;font-weight:600}.ftag span{display:flex;align-items:center;gap:1px;padding:1px 6px 1px 2px;border-radius:9px;background:#fff6e0;border:2px solid #1e8dff;font-variant-numeric:tabular-nums}.ftag .ab{border-color:#f0a400}.ftag img{width:24px;height:20px;object-fit:contain}
 #sav h3{margin:12px 0 2px}#sav textarea{width:100%;margin-top:8px;padding:9px 11px;border:3px solid #e2c48f;border-radius:12px;background:#fff;color:var(--ink);font:500 16px Fredoka,sans-serif;resize:none}
 .gl{padding-left:12px}
+#tem b{font-size:17px;font-weight:700;color:var(--woodd)}#tem.an{background:var(--go);border-color:#fff}#tem.an b{color:#fff}#tem.stop{background:#c4381f;border-color:#fff}#tem.stop svg{stroke:#fff}
+#temp{position:fixed;top:calc(62px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));display:flex;gap:5px;padding:6px;z-index:5}#temp[hidden]{display:none}#temp button{width:52px;height:46px;border-radius:12px;background:#f3e0b8;font-size:17px;font-weight:700;display:grid;place-items:center}#temp button[aria-pressed=true]{background:var(--woodd);color:#fff}#temp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dh,90px) + 12px + env(safe-area-inset-bottom));min-height:44px;padding:4px 16px;border-radius:22px;font-size:15px;font-weight:600;z-index:4;white-space:nowrap}#undo[hidden]{display:none}#undo svg{width:20px;height:20px;vertical-align:-5px;margin-right:6px;fill:none;stroke:var(--woodd);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.why{display:grid;gap:4px;flex-basis:100%}.why button.wy{display:flex;align-items:center;gap:8px;text-align:left;background:#f8ebcb;border-radius:12px;padding:5px 10px 5px 5px;font-size:14px;line-height:1.2;width:100%}.why img{width:40px;height:34px;object-fit:contain;flex:none}.why small{display:block;color:var(--soft);font-size:13px}.why .pf{text-align:center;color:var(--soft);font-size:13px;line-height:1}
+#tour{position:fixed;left:50%;transform:translateX(-50%);top:calc(66px + env(safe-area-inset-top));width:min(400px,calc(100vw - 16px));padding:10px 14px 12px;z-index:30;border-color:var(--go);box-shadow:0 6px 18px #0005}#tour[hidden]{display:none}#tour.unten{top:auto;bottom:220px}#tour h3{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:8px}#tour h3 img{width:42px;height:34px;object-fit:contain}#tour h3 em{margin-left:auto;font-style:normal;font-size:13px;color:var(--soft)}#tour p{margin:0 0 9px;font-size:15px;line-height:1.3}#tour .row{display:flex;gap:7px}#tour .btn{flex:1;min-height:42px;font-size:15px;padding:0 8px}
+@keyframes zeig{0%,100%{box-shadow:0 0 0 3px #ffc629,0 0 0 7px #ffc62955}50%{box-shadow:0 0 0 5px #ffc629,0 0 0 15px #ffc62922}}.zeig{animation:zeig 1.1s infinite;position:relative;z-index:2}
+.q{width:38px;height:38px;border-radius:50%;background:#f3e0b8;font-size:20px;font-weight:700;color:var(--woodd);flex:none;margin-right:6px}
+.hb{background:#f8ebcb;border-radius:12px;margin:5px 0 2px;padding:8px 12px;font-size:15px;line-height:1.35}.hb p{margin:0 0 7px}.hb .btn{min-height:42px;width:100%;font-size:15px}
 .unter{margin-left:16px}.pr{display:flex;align-items:center;gap:4px;background:#f3e0b8;border-radius:12px;margin-top:5px;padding:2px 5px 2px 2px}.pr.in{margin-left:18px;background:#f8ebcb}.pn{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:48px;text-align:left;line-height:1.15;font-size:15px}.pn img{width:38px;height:34px;object-fit:contain;flex:none}.pn span{min-width:0;overflow-wrap:break-word;hyphens:auto}.pn small{display:block;font-size:13px;font-weight:500;color:var(--soft)}.pn small.rot{color:#c4381f}
 .pm{display:flex;gap:3px;flex:none}.pm button{width:38px;height:42px;border-radius:10px;background:#fff6e0;color:#a08a62;display:grid;place-items:center}.pm svg,.leg4 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.pm button[aria-pressed=true]{color:#fff;background:#7b6a4a}.pm .r2[aria-pressed=true]{background:#3f9a35}.pm .r0[aria-pressed=true]{background:#d98a12}.pm .r-1[aria-pressed=true]{background:#c4381f}.pm button.paul[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff6e0}.pm button.teil{box-shadow:inset 0 0 0 2px #a08a62}
 .seg.vier [data-aim]{font-size:13px}.leg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin:6px 0}.leg4 span{display:flex;align-items:center;gap:4px}.pv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0 0 18px;padding:6px 10px;background:#f8ebcb;border-radius:12px;font-size:14px}.pv select{min-height:40px;flex:1;font:inherit;border-radius:9px;border:2px solid #d8b978;background:#fff6e0;padding:0 6px}.pv em{font-style:normal;min-width:64px;text-align:center}
@@ -157,10 +165,10 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 #rail{display:none}
 @media(min-width:900px){
 .sheet{left:auto;right:76px;top:12px;bottom:auto;transform:none;width:500px;max-height:calc(100dvh - 24px);overflow-y:auto}#place{top:auto;bottom:12px;width:440px}
-:is(#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#wel,#stat,#auf){max-height:calc(100dvh - 24px)}#ueb .kach{grid-template-columns:repeat(4,minmax(0,1fr))}#ueb .kach em{font-size:12px;white-space:normal;line-height:1.1}
+:is(#ueb,#raum,#vors,#info,#men,#fors,#erf,#isl,#sta,#chef,#prod,#buch,#wel,#stat,#auf){max-height:calc(100dvh - 24px)}#ueb .kach{grid-template-columns:repeat(4,minmax(0,1fr))}#ueb .kach em{font-size:12px;white-space:normal;line-height:1.1}
 #bar2{display:none!important}#bp{position:fixed;left:auto;right:76px;top:12px;bottom:auto;width:500px;max-height:calc(100dvh - 24px);margin:0;border:3px solid #d9995a;border-radius:18px;padding:6px 12px 12px}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 #rail{display:flex;gap:4px;position:fixed;left:8px;bottom:10px;padding:5px;max-width:calc(100vw - 16px)}#rail button{position:relative;width:74px;padding:3px 2px 4px;border-radius:12px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1}#rail img{display:block;width:46px;height:34px;object-fit:contain;margin:0 auto 1px}#rail .zu img{filter:grayscale(1) opacity(.4)}#rail .zu{color:var(--soft)}#rail button[aria-pressed=true]{background:var(--woodd);color:#fff}#rail .neu::after{content:"";position:absolute;right:8px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #7c4720}
-#flu,#leg,#hint{bottom:88px!important}#flu{margin:0;width:460px}
+#flu,#leg,#hint,#undo{bottom:88px!important}#undo{left:8px;transform:none}#temp{right:76px}#tour{left:8px;top:auto;bottom:88px;transform:none;width:440px}#flu{margin:0;width:460px}
 .sheet,#bp{scrollbar-width:thin;scrollbar-color:#c99a5b transparent}}
 @media(min-width:900px) and (max-width:1339px){#rail button{width:50px;font-size:0;padding:5px 2px}#rail img{width:42px}}
 @media(hover:hover){#rail button:hover:not([aria-pressed=true]),.zl:hover,.sw:hover,.grp:hover,.seg button:hover:not([aria-pressed=true]),.pm button:hover:not([aria-pressed=true]),.wk:is(button):hover{background:#ecd29b}.card:not(.zu,.arm,.voll):hover,#tabs button:not(.zu):hover{background:#fffdf6;border-color:#c98a3c}.btn:hover:not(:disabled),.round:hover{filter:brightness(1.07)}}
@@ -175,9 +183,12 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 <div id="top">
   <div id="money" class="paper" role="button" tabindex="0" aria-label="Statistik öffnen"><i class="coin"></i><div><span id="mo">0</span><small id="rate"></small></div></div>
   <div id="sp"></div>
+  <button id="tem" class="paper round" aria-label="Tempo" aria-expanded="false"><b>1×</b></button>
   <button id="turn" class="paper round" aria-label="Ansicht drehen"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
   <button id="menu" class="paper round" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
+<div id="temp" class="paper" hidden><button data-tem="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button data-tem="1">1×</button><button data-tem="2">2×</button><button data-tem="3">3×</button></div>
+<button id="undo" class="paper" hidden></button>
 <div id="col"><button id="goal" class="paper"><img id="gi" alt="" hidden><b id="gt"></b><span class="rw" id="gr"></span><p id="gp"></p><div class="bar"><i id="gb"></i></div></button><button id="pill" class="paper" aria-label="Kundenaufträge" hidden></button></div>
 <div id="zoom" class="paper">
   <button id="zin" aria-label="Näher heran"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -203,7 +214,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
   <div class="row"><button class="btn alt" id="pno">Fertig</button><button class="btn" id="pok"></button></div>
 </div>
 <div id="info" class="sheet paper" hidden>
-  <div class="hd"><img id="ii" alt=""><div style="flex:1"><h2 id="in"></h2><p id="it"></p></div><button class="x" id="ino" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="hd"><img id="ii" alt=""><div style="flex:1"><h2 id="in"></h2><p id="it"></p></div><button class="q" id="ihi" aria-label="Hilfe dazu">?</button><button class="x" id="ino" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="flow" id="if"></div>
   <div class="bar" id="ibw"><i id="ib"></i></div>
   <div class="row"><button class="btn gold" id="iup"></button><button class="btn gold" id="ifd" hidden></button><button class="btn alt" id="iop">Bänder optimieren</button></div>
@@ -244,6 +255,11 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
   <div id="prodb"></div>
 </div>
 <button id="neu" class="btn" hidden>Neue Version ist da: jetzt laden</button>
+<div id="buch" class="sheet paper" hidden>
+  <div class="hd"><div style="flex:1"><h2>Handbuch</h2><p>Kurz erklärt, auf Wunsch mit Führung durch deine Fabrik.</p></div><button class="x" id="bucho" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="buchb"></div>
+</div>
+<div id="tour" class="paper" role="dialog" aria-live="polite" hidden></div>
 <div id="vors" class="sheet paper" hidden>
   <div class="hd"><div style="flex:1"><h2>Vorschläge</h2><p>Was sich gerade lohnt, das Wichtigste zuerst.</p></div><button class="x" id="voro" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="fleet" id="vorb"></div>
@@ -262,7 +278,7 @@ input[type=search]{font:600 16px Fredoka,sans-serif;min-height:40px;border:2px s
 </div>
 <div id="stat" class="sheet paper" hidden>
   <div class="hd"><h2 style="flex:1">Statistik</h2><button class="x" id="sto" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="stt" role="tablist"><button role="tab" data-s="0">Waren</button><button role="tab" data-s="1">Betriebe</button><button role="tab" data-s="2">Einnahmen</button><button role="tab" data-s="3">Verkehr</button></div>
+  <div id="stt" role="tablist"><button role="tab" data-s="0">Waren</button><button role="tab" data-s="1">Betriebe</button><button role="tab" data-s="2">Einnahmen</button><button role="tab" data-s="3">Verkehr</button><button role="tab" data-s="4">Gewinn</button></div>
   <div id="stc" hidden><div class="ctl"><label>Sortieren<select id="sts"></select></label><label>Gruppieren<select id="stg"></select></label><button id="stn" aria-label="Neu sortieren"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button><button id="stl" aria-label="Suchen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M15.500 15.500L21 21M10.500 17a6.500 6.500 0 1 1 0-13 6.500 6.500 0 0 1 0 13z"/></svg></button></div><input id="stq" type="search" placeholder="Name eingeben" aria-label="Suchen" autocomplete="off" spellcheck="false" hidden></div>
   <div id="stb"></div>
 </div>
@@ -2103,6 +2119,46 @@ function planStep(s, now = false) {
   GRID.delete(s); const l = Object.keys(news); if (!l.length) return null; return l.slice(0, 3).map(t => TYPES[t].name + ': ' + RUNS[news[t]] + (why[t] ? ' (' + why[t] + ')' : '')).join(', ') + (l.length > 3 ? ' und ' + (l.length - 3) + ' weitere' : '');
 }
 const planOff = s => { for (const b of s.buildings) delete b.auto; bossOf(s).why = {}; delete bossOf(s).idle; delete bossOf(s).planT; };
+// ---- Warum steht das still? Verfolgt die Kette vom Gebäude zurück bis zur Ursache ----
+function whyOf(s, b) {
+  const out = [], seen = new Set(), P = k => ITEMS[k].plural, be = (k, x, y) => many(k) ? x : y, pc = q => Math.round((q.use || 0) * 100) + ' %'; let cur = b;
+  const put = (text, act) => { out.push({ id: cur.id, icon: cur.type, name: TYPES[cur.type].name + ', ' + isleName(cur), text, ...(act ? { act } : {}) }); return !act; };
+  for (let i = 0; i < 9 && !seen.has(cur.id); i++) {
+    seen.add(cur.id); const T = TYPES[cur.type], st = status(s, cur), end = (t, a = { kind: 'zeig', id: cur.id, label: 'Zeigen' }) => (put(t, a), out);
+    if (st === 'aus') return end('Ist abgeschaltet.', { kind: 'an', id: cur.id, label: 'Einschalten' });
+    if (st === 'ohneband') return end('Ist weder an eine Straße noch an ein Band angeschlossen.');
+    if (st === 'keinwald' || st === 'wenigwald') return end('Im Umkreis stehen zu wenige Bäume. Eine Försterei hilft.', { kind: 'bau', t: 'foerster', label: 'Försterei bauen' });
+    if (st === 'keinschrott') return end('Wartet auf Schrott aus den Fabriken. Das regelt sich von selbst.');
+    if (st === 'stau') return end('Das Lager ist voll: ' + P(T.out) + be(T.out, ' werden', ' wird') + ' gerade nicht schneller abgeholt oder gebraucht.');
+    let k = st.startsWith('wartet:') ? st.slice(7) : null; if (!k && (cur.use || 0) < 0.75 && Object.keys(T.in || {}).length) k = Object.keys(T.in).sort((p, q) => (cur.inb[p] || 0) / T.in[p] - (cur.inb[q] || 0) / T.in[q])[0];
+    if (!k && T.forest && (cur.speed ?? 1) < 0.75) return end('Arbeitet nur mit ' + Math.round(cur.speed * 100) + ' %, weil zu wenige Bäume im Umkreis stehen.', { kind: 'bau', t: 'foerster', label: 'Försterei bauen' });
+    if (!k) { const c = upCost(cur); return end((cur.use || 0) >= 0.75 ? 'Läuft mit ' + pc(cur) + ' und kommt trotzdem nicht nach. Ein Ausbau oder ein zweites Gebäude hilft.' : 'Läuft zurzeit mit ' + pc(cur) + '.', c && !upRank(s, cur) ? { kind: 'stufe', id: cur.id, label: 'Ausbauen', cost: c } : undefined); }
+    const all = s.buildings.filter(q => makes(TYPES[q.type], k)), on = all.filter(q => runOf(q) >= 0), m = makerOf(k);
+    if (!all.length) return end('Braucht ' + P(k) + ', aber niemand stellt ' + be(k, 'sie', 'das') + ' her.', { kind: 'bau', t: m, label: TYPES[m].name + ' bauen' });
+    if (!on.length) { put('Braucht ' + P(k) + '.'); cur = all[0]; continue; }
+    if (!runOf(cur)) return end('Steht auf Nachrang: ' + P(k) + be(k, ' gehen', ' geht') + ' zuerst an andere Fabriken.', { kind: 'normal', id: cur.id, label: 'Auf Normal' });
+    if (!on.some(q => feeds(s, q, cur))) return end(P(k) + be(k, ' kommen', ' kommt') + ' nicht an: Es gibt keine Verbindung von ' + TYPES[on[0].type].name + ' hierher.');
+    const full = on.filter(q => heap(q) >= outCap(q)); if (full.length > on.length / 2) return end(P(k) + be(k, ' liegen', ' liegt') + ' beim Hersteller bereit, der Weg hierher ist der Engpass. Ein Band, breitere Straßen oder ein Drohnenhof helfen.');
+    const slow = on.filter(q => (q.use || 0) < 0.75).sort((p, q) => power(q) * (1 - (q.use || 0)) - power(p) * (1 - (p.use || 0)))[0];
+    if (slow) { put('Es ' + be(k, 'fehlen ', 'fehlt ') + P(k) + '.'); cur = slow; continue; }
+    const rest = s.buildings.filter(q => q !== cur && TYPES[q.type].in && TYPES[q.type].in[k] && runOf(q) >= 0), names = [...new Set(rest.map(q => TYPES[q.type].name))].slice(0, 3).join(', '); put('Es ' + be(k, 'fehlen ', 'fehlt ') + P(k) + (names ? '. Auch gebraucht von: ' + names : '') + '.');
+    cur = on.filter(q => upCost(q) && !upRank(s, q)).sort((p, q) => upCost(p) / power(p) - upCost(q) / power(q))[0] || on[0];
+  }
+  return out;
+}
+// ---- Gewinn: Was macht eine Fabrik aus ihren Zutaten, und wann hat sich ein Ausbau bezahlt? ----
+function gainOf(s, b) { const T = TYPES[b.type]; if (!T.out) return 0; const sum = o => Object.keys(o || {}).reduce((n, k) => n + priceOf(s, k) * o[k], 0); return (priceOf(s, T.out) + sum(T.also) - sum(T.in)) * 60 / T.t * work(s, b) * (b.use || 0); }
+function gains(s) {
+  const by = {}, up = []; for (const b of s.buildings) { if (!TYPES[b.type].out) continue; const g = gainOf(s, b), q = by[b.type] = by[b.type] || { t: b.type, n: 0, sum: 0 }; q.n++; q.sum += g; const c = upCost(b); if (g > 0 && c && !upRank(s, b) && (b.use || 0) > 0.8 && runOf(b) > 0 && (b.lv || 1) < 15) { const more = g * (LEVELS[b.lv || 1] / LEVELS[(b.lv || 1) - 1] - 1); up.push({ id: b.id, t: b.type, cost: c, more, mins: c / more }); } }
+  return { list: Object.values(by).sort((a, b) => b.sum - a.sum), up: up.sort((a, b) => a.mins - b.mins).slice(0, 8) };
+}
+// ---- Rückgängig: Bauplan von vorher, alles andere (Münzen aus Verkäufen, Waren, Ziele) läuft weiter ----
+const planSig = s => { let n = s.buildings.length * 7 + s.routes.length * 1013; for (const b of s.buildings) n = (n * 31 + b.id * 3 + b.x * 97 + b.y * 89 + (b.lv || 1) * 53 + (b.step || 0) * 11 + (b.up ? 5 : 0)) % 1e9; for (const r of s.routes) n = (n * 31 + r.id + beltLv(r) * 7) % 1e9; for (const c in s.road) n = (n + c * s.road[c]) % 1e9; for (const c in s.wide || {}) n = (n + c * 3) % 1e9; for (const l of s.rails || []) n = (n * 31 + l.id) % 1e9; for (const k in s.tracks || {}) n = (n + (s.tracks[k].size || 0) * 17) % 1e9; return n + Object.keys(s.land || {}).length * 1e9; };
+function undoPlan(s, txt, paid) {
+  const c = load(txt); if (!c) return null; const o = {}; for (const k of ['routes', 'road', 'wide', 'trees', 'stumps', 'rails', 'tracks', 'links', 'carts', 'land']) if (c[k] !== undefined) o[k] = c[k];
+  o.buildings = c.buildings.map(b => { const q = byId(s, b.id); if (!q) return b; const n = { ...q, x: b.x, y: b.y, lv: b.lv, paid: b.paid }; for (const k of ['up', 'step', 'rig', 'done']) if (b[k] === undefined) delete n[k]; else n[k] = b[k]; return n; });
+  o.money = s.money + paid; o.via = {}; return o;
+}
 const CHEF_DO = {
   plan: s => planStep(s),
   bau(s, max) {
@@ -2125,7 +2181,7 @@ const CHEF_DO = {
   export(s, max) { const up = cheapest(s, s.buildings.filter(b => b.ship && sumOf(b.stock) > shipCap(s, b) * 1.3), max); if (up) return up; let n = []; for (const b of exporters(s)) { const l = bestLand(s, b); if (l !== (b.land || 0)) { b.land = l; n.push(TYPES[b.type].name + ' ➜ ' + (l ? LANDS[l].name : 'Heimat')); } } return n.length ? n.join(', ') : null; }
 };
 function chefStep(s, dt) {
-  const B = s.boss; if (!B || !headOf(s)) return;
+  const B = s.boss; if (!B || !headOf(s) || s.time < (s.quiet || 0)) return;   // kurz nach deinem Bau warten die Manager, damit Rückgängig möglich bleibt
   for (const k in CHEFS) { if (!B.hired[k] || B.off[k]) continue; B.t[k] = (B.t[k] || 0) + dt; if (B.t[k] < CHEFS[k].every) continue; B.t[k] = 0; const text = CHEF_DO[k](s, s.money * B.share / 100); if (text) { const L = bossOf(s); { const seen = {}; L.log = [{ k, text, t: Math.round(s.time) }, ...L.log].filter(q => (seen[q.k] = (seen[q.k] || 0) + 1) <= 8); } /* je Manager die letzten acht Schritte */ L.n = (L.n || 0) + 1; s.ev.push({ e: 'chef', k, text }); return; } }
 }
 // ---- Weltmarkt ----
@@ -4262,7 +4318,7 @@ const keepView = () => { try { localStorage.setItem('kettenwerk-ansicht', JSON.s
 const isOn = (k, def) => view.zu[k] === undefined ? def : !view.zu[k];
 const grp = (k, def, name, small = '', more = '', img = '') => `<button class="grp" data-fold="${k}" aria-expanded="${isOn(k, def)}"><i></i>${img ? `<img src="${img}" alt="">` : ''}<span>${name}${small ? `<small>${small}</small>` : ''}</span>${more}</button>`;
 const fold = (k, def, name, small, body) => grp(k, def, name, small) + (isOn(k, def) ? body : '');
-document.addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; view.zu[b.dataset.fold] = b.getAttribute('aria-expanded') === 'true' ? 1 : 0; keepView(); play('klick'); statKey = isleKey = forsKey = erfKey = infoKey = ''; storeUi = null; if (!$('stat').hidden) statUi(9); isleUi(); forsUi(); raumKey = ''; raumUi(); prodT = 0; prodUi(0); chefKey = ''; chefUi(); if (!$('info').hidden) infoUi(); dockUi(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; view.zu[b.dataset.fold] = b.getAttribute('aria-expanded') === 'true' ? 1 : 0; keepView(); play('klick'); statKey = isleKey = forsKey = erfKey = infoKey = ''; storeUi = null; if (!$('stat').hidden) statUi(9); isleUi(); forsUi(); raumKey = ''; raumUi(); prodT = 0; prodUi(0); bookUi(); chefKey = ''; chefUi(); if (!$('info').hidden) infoUi(); dockUi(); });
 // Nur ändern, was sich wirklich geändert hat: Listen springen nicht, Finger und Auswahllisten bleiben, wo sie sind
 function morph(el, html) { const q = document.createElement('template'); q.innerHTML = html; same(el, q.content); }
 function same(a, b) {
@@ -4282,7 +4338,7 @@ function calm(id, list, key, cmp, of = () => '', by = null) {
   const m = new Map(list.map(q => [key(q), q])); for (const q of list) if (order.g[key(q)] === undefined) { const k = order.g[key(q)] = of(q); order.ids.push(key(q)); if (!order.gs.includes(k)) order.gs.push(k); }
   return order.gs.map(k => [k, order.ids.filter(i => order.g[i] === k && m.has(i)).map(i => m.get(i))]).filter(q => q[1].length);
 }
-const sheetList = ['ueb', 'place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu', 'sav', 'sta', 'chef', 'prod', 'wel', 'raum', 'vors'], MENUS = ['ueb', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'sta', 'chef', 'prod', 'wel', 'raum', 'vors'];
+const sheetList = ['ueb', 'place', 'info', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'flu', 'sav', 'sta', 'chef', 'prod', 'buch', 'wel', 'raum', 'vors'], MENUS = ['ueb', 'men', 'opt', 'auf', 'isl', 'fors', 'erf', 'stat', 'sta', 'chef', 'prod', 'buch', 'wel', 'raum', 'vors'];
 const shutMenus = () => { if (MENUS.some(k => !$(k).hidden)) sheets(null); else setBau(0); };
 let cityKey = '';
 function cityUi() {
@@ -4428,6 +4484,10 @@ function statUi(dt) {
     if (statCol >= l.length) statCol = -1; const ago = l.length - statCol;
     x = `<h3>Einnahmen je Minute</h3>` + (l.length > 1 ? `<div class="cols"><u>${fmt(top)}</u>${l.map((n, i) => `<button data-col="${i}" class="${i === statCol ? 'an' : ''}" aria-label="${fmt(n)} Münzen"><i style="height:${n / top * 84}%"></i></button>`).join('')}</div><div class="ax"><span>vor ${l.length} Minuten</span><b>${statCol < 0 ? '' : (ago === 1 ? 'letzte Minute: ' : 'vor ' + ago + ' Minuten: ') + fmt(l[statCol])}</b><span>jetzt</span></div>` : '<p>Der Verlauf beginnt nach zwei Spielminuten.</p>');
     x += `<h3>Womit du verdienst</h3>` + (parts.length ? parts.map(([k, n]) => `<div class="wk"><img src="${thumbs[k === 'extra' ? 'pokal' : k]}" alt=""><span>${k === 'extra' ? 'Aufträge und Ziele' : ITEMS[k].plural}<small>${fmt(Math.round(n))} Münzen</small></span><div class="bar"><i style="width:${n / big * 100}%"></i></div><em>${Math.round(n / all * 100)} %</em></div>`).join('') : '<p>Noch nichts verkauft.</p>') + '<p>Gezählt wird ab diesem Update.</p>';
+  } else if (statTab === 4) {
+    const g = gains(S), top = Math.max(1, ...g.list.map(q => q.sum)), T1 = m => m < 1 ? 'unter 1 Minute' : m < 90 ? Math.round(m) + (Math.round(m) === 1 ? ' Minute' : ' Minuten') : m < 2880 ? Math.round(m / 60) + ' Stunden' : 'über 2 Tagen', best = g.up.length ? calm('ausbau', g.up, q => q.id, (a, b) => a.mins - b.mins)[0][1] : [];
+    x = '<h3>Ausbau, der sich am schnellsten lohnt</h3>' + (best.length ? best.slice(0, 5).map(q => { const b = byId(S, q.id); return `<button class="wk" data-go="${q.id}"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}<small>${isleName(b)}, Stufe ${levelOf(b) + 1} für ${coin(q.cost)}</small></span><em style="min-width:104px;text-align:right">bezahlt nach ${T1(q.mins)}</em></button>`; }).join('') : '<p>Gerade ist keine Fabrik voll ausgelastet. Dann hilft mehr Nachschub mehr als ein Ausbau.</p>')
+      + '<h3>Gewinn je Fabrikart und Minute</h3>' + (g.list.length ? g.list.filter(q => q.sum > .5 || q.n).map(q => `<div class="wk"><img src="${thumbs[q.t]}" alt=""><span>${TYPES[q.t].name}${q.n > 1 ? ' × ' + q.n : ''}<small>${q.n > 1 ? 'je Gebäude ' + fmt(Math.round(q.sum / q.n)) : 'ein Gebäude'}</small></span><div class="bar"><i style="width:${Math.max(0, q.sum) / top * 100}%"></i></div><em style="min-width:74px">${fmt(Math.round(q.sum))}</em></div>`).join('') : '<p>Noch keine Fabrik gebaut.</p>') + '<p>Wert der Ware abzüglich der Zutaten, mit Aufschlag für dein Ansehen. Was eine Ware später in anderen Fabriken bringt, steht dort.</p>';
   } else {
     const n = Object.keys(S.road).length, c = S.carts.filter(c => !c.big && c.mode === 'voll').length, tr = S.carts.filter(c => c.big && c.mode !== 'steht'), e = S.carts.filter(c => !c.big && c.mode === 'leer').length, v = S.routes.length ? calm('band', S.routes.map(r => [r, beltLoad(S, r).load]), q => q[0].id, (a, b) => b[1] - a[1])[0][1] : [];
     x = `<table class="tab"><tbody><tr><td>Straßenfelder</td><td>${fmt(n)}</td></tr><tr><td>Karren mit Ladung</td><td>${c}</td></tr><tr><td>Karren auf Leerfahrt</td><td>${e}</td></tr><tr><td>LKWs unterwegs</td><td>${tr.length}</td></tr><tr><td>Mit LKWs gefahrene Waren</td><td>${fmt(S.hauled || 0)}</td></tr><tr><td>Rückfracht insgesamt</td><td>${fmt(S.back)}</td></tr><tr><td>Förderbänder</td><td>${S.routes.length}</td></tr></tbody></table>` + (n ? '<div class="row" style="margin-bottom:6px"><button class="btn" data-fluss="1">Materialfluss</button><button class="btn alt" data-karte="1">Verkehrskarte</button></div>' : '<p>Noch keine Straßen gebaut.</p>');
@@ -4638,7 +4698,7 @@ const GROUPS = [
   ['Gelände', ['neuland', 'baum', 'beet'], 'insel']
 ];
 const HEADS = { 0: 'Rohstoffe und Fabriken', 14: 'Energie, Verkehr, Großprojekte und Gelände' };
-const VIEWS = [['Zahlen und Verkehr', ['#vor', '#prod', '#stat', '#fluss', '#karte', '#strom', '#fleet', '#auf']], ['Handel und Wachstum', ['#chefs', '#raum', '#welt', '#stadt', '#isles', '#bruecken', '#fors', '#erf']]];
+const VIEWS = [['Zahlen und Verkehr', ['#vor', '#prod', '#stat', '#fluss', '#karte', '#strom', '#fleet', '#auf']], ['Handel und Wachstum', ['#chefs', '#raum', '#welt', '#stadt', '#isles', '#bruecken', '#fors', '#erf', '#buch']]];
 let group = 0; const fresh = new Set();                  // Gruppen mit neu freigeschalteten Gebäuden
 const groupOf = t => GROUPS.findIndex(g => g[1].includes(t));
 // Baumenü: 0 zu, 1 alle Kategorien, 2 Gebäude einer Kategorie. Am Anfang bleibt es offen, solange die Fabrik klein ist
@@ -4662,6 +4722,7 @@ function loadOf(b) { const T = TYPES[b.type]; if (T.drone) { const q = b.drones 
 const inStat = b => { const T = TYPES[b.type]; return !!(T.out || T.drone || T.store || T.burn || b.ship); };
 function goTo(b) { const [x, z] = center(b); openInfo(b, null); fly = wideUi() ? beside(x, z) : { x: x + 1.5, z: z + 1.5 }; }
 const INFO = {
+  '#buch': () => ['Handbuch', 'buch', 'So geht das'],
   '#prod': () => ['Produktion', 'maschinenwerk', (() => { const l = S.buildings.filter(runs), n = v => l.filter(b => runOf(b) === v).length; return n(-1) ? n(-1) + ' aus' : n(2) || n(0) ? n(2) + ' Vorrang' : 'steuern'; })()],
   '#vor': () => ['Vorschläge', 'kran', (n => n + (n === 1 ? ' Idee' : ' Ideen'))(vorList().length)],
   '#raum': () => ['Raumfahrt', 'rakete', built(S, 'rakete') ? (S.space ? S.space.lvl : 0) + ' Missionen' : 'ohne Rakete'],
@@ -4699,9 +4760,88 @@ function openCard(c) {
   if (d.bruecken) { view.zu.bruecken = 0; openIsles(); const h = $('isb').querySelector('[data-showlink]'); if (h) h.scrollIntoView({ block: 'center' }); return; }
   if (d.haupt) { startPlace('strasse'); placing.wide = new Set(); placing.pn = ''; $('pi').src = thumbs.haupt; placeUi(); return; }
   if (d.fleet) { view.zu['hof-f'] = 0; openInfo(S.buildings[0], null); return; }
-  if (d.raum) { clear(); openRaum(); return; } if (d.vor) { openVor(); return; } if (d.prod) { clear(); openProd(); return; }
+  if (d.raum) { clear(); openRaum(); return; } if (d.vor) { openVor(); return; } if (d.prod) { clear(); openProd(); return; } if (d.buch) { clear(); openBook(); return; }
   const t = d.t; if (d.da) { const b = byId(S, +d.da); if (TYPES[t].max > 1) hint('Mehr als ' + TYPES[t].max + ' ' + TYPES[t].many + ' gehen nicht', false, 2600); if (b) goTo(b); return; } if (!isOpen(S, t)) { hint((TYPES[t].after ? 'Vollende zuerst ' : TYPES[t].isle ? 'Kaufe zuerst ' : 'Verkaufe zuerst ') + needText(t), false, 2500); return; } startPlace(t);
 }
+// ---- Tempo: Pause, normal, schnell. Bauen geht auch in der Pause ----
+let tempo = 1, tempoWas = 1, TT = 0;
+function setTempo(n) { if (n) tempoWas = n; tempo = n; const b = $('tem'); b.className = 'paper round' + (n === 0 ? ' stop' : n > 1 ? ' an' : ''); b.innerHTML = n ? '<b>' + n + '×</b>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'; for (const q of $('temp').children) q.setAttribute('aria-pressed', +q.dataset.tem === n); play('klick'); }
+const temShow = on => { $('temp').hidden = !on; $('tem').setAttribute('aria-expanded', on); };
+$('tem').addEventListener('click', () => { for (const q of $('temp').children) q.setAttribute('aria-pressed', +q.dataset.tem === tempo); temShow($('temp').hidden); }); $('temp').addEventListener('click', e => { const b = e.target.closest('[data-tem]'); if (!b) return; setTempo(+b.dataset.tem); temShow(false); if (!tempo) hint('Pause. Bauen geht weiter', false, 2200); });
+canvas.addEventListener('pointerdown', () => temShow(false));
+// ---- Rückgängig: vor jedem eigenen Umbau wird der Bauplan gemerkt ----
+let undo = null, undoKey = ''; const UNDO = '#pok,#iup,#irm,#ook,#ifd,#isp,#ibu,#mbu,[data-vor],[data-zug],[data-why]';
+function keepPlan(run) { const txt = save(S), money = S.money, sig = planSig(S), w = S; run(() => { if (S !== w || planSig(S) === sig) return; undo = { txt, paid: money - S.money, sig: planSig(S), t: performance.now() }; S.quiet = S.time + 30; }); }
+document.addEventListener('click', e => { if (S && e.target.closest(UNDO)) keepPlan(done => setTimeout(done, 0)); }, true);
+canvas.addEventListener('pointerdown', () => { if (isPaint()) keepPlan(done => addEventListener('pointerup', () => setTimeout(done, 0), { once: true })); }, true); canvas.addEventListener('pointerup', () => { if (drag) keepPlan(done => setTimeout(done, 0)); }, true);
+function undoUi() {
+  if (undo && (performance.now() - undo.t > 45000 || planSig(S) !== undo.sig)) undo = null; const show = undo && !$('dock').hidden && !bauOn && !placing && $('hint').hidden, key = show ? undo.sig + '' : ''; if (key === undoKey) return; undoKey = key; $('undo').hidden = !show; if (show) $('undo').innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg>Rückgängig' + (Math.round(undo.paid) ? ' ' + (undo.paid > 0 ? '+' : '−') + coin(Math.abs(Math.round(undo.paid))) : '');
+}
+function doUndo() {
+  if (!undo) return; if (S.money + undo.paid < 0) { hint('Dafür fehlen ' + fmt(Math.ceil(-S.money - undo.paid)) + ' Münzen, die du beim Abriss bekommen hast', true, 3000); return; } const o = undoPlan(S, undo.txt, undo.paid); undo = null; if (!o) return; closeInfo(); stopPlace(); Object.assign(S, o); useLand(S); touch(S);
+  for (const v of views.values()) { scene.remove(v.g); if (v.bub) v.bub.remove(); } views.clear(); for (const m of belts.values()) scene.remove(m); belts.clear(); sync(); persist(); shadowDirty = 2; play('bau'); hint('Rückgängig gemacht', false, 1800);
+}
+$('undo').addEventListener('click', doUndo);
+window.addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); } else if (e.ctrlKey || e.metaKey) return; else if (e.key === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); setTempo(tempo ? 0 : tempoWas); } else if (/^[123]$/.test(e.key)) setTempo(+e.key); });
+// ---- Warum steht das still? ----
+let whyUi = null;
+function whyHtml(b) {
+  if (!whyUi || whyUi.id !== b.id || now1() - whyUi.t > 2) { const l = whyOf(S, b); whyUi = { id: b.id, t: now1(), f: '<div class="why">' + l.map((q, i) => `${i ? '<div class="pf">▲ liefert dafür</div>' : ''}<button class="wy" data-prgo="${q.id}"><img src="${thumbs[q.icon]}" alt=""><span>${q.text}<small>${q.name}</small></span></button>` + (q.act && q.act.kind !== 'zeig' ? `<button class="btn kauf" data-why="${q.act.kind}:${q.act.id || q.act.t}" ${q.act.cost > S.money || (q.act.t && !isOpen(S, q.act.t)) ? 'disabled' : ''}>${q.act.label}${q.act.cost ? ' ' + coin(q.act.cost) : ''}</button>` : '')).join('') + '</div>' }; } return whyUi.f;
+}
+$('if').addEventListener('click', e => {
+  const g = e.target.closest('[data-prgo]'), w = e.target.closest('[data-why]'); if (g) { const b = byId(S, +g.dataset.prgo); if (b && b !== sel) goTo(b); return; } if (!w) return; const [k, v] = w.dataset.why.split(':');
+  if (k === 'bau') { startPlace(v); return; } if (k === 'stufe') { if (!improve(S, +v)) return; pops.push({ id: +v, t: 0 }); play('bau'); hint(TYPES[byId(S, +v).type].name + ' ausgebaut', false, 1800); } else setRun(S, [+v], k === 'normal' && planOn(S) ? 1 : null); if (k === 'an' && runOf(byId(S, +v)) < 0) setRun(S, [+v], 1); whyUi = null; sync(); persist(); infoKey = ''; infoUi();
+});
+// ---- Einführungen: einmalig angeboten, sobald etwas Neues da ist, und jederzeit im Handbuch nachzulesen ----
+// Schritt: [Text, was hervorgehoben wird (Auswahl oder Gebäudeart), was dafür geöffnet wird]
+const has = t => S.buildings.some(b => b.type === t), openCat = t => () => { sheets(null); group = groupOf(t); bauOn = 0; setBau(2); }, openView = k => () => { setBau(0); openCard({ dataset: { [k]: '1' } }); }, atB = t => () => { const b = S.buildings.filter(b => b.type === t)[0]; if (b) goTo(b); };
+const BOOK = {
+  start: ['Erste Schritte', 'forst', () => true, 'Rohstoffe holen, verarbeiten, verkaufen. Jedes verkaufte Stück bringt Münzen, damit baust du aus. Es gibt keinen Zeitdruck, und beim Abriss bekommst du alles zurück.', [['Willkommen! Hier oben steht immer dein nächstes Ziel. Du hast alle Zeit der Welt.', '#goal'], ['Über „Bauen“ setzt du Gebäude. Grau ist, was noch gesperrt oder zu teuer ist.', '[data-t=forst]', openCat('forst')], ['Im Verkaufshof wird alles zu Geld. Ziehe von einem Gebäude zum nächsten, dann entsteht ein Förderband.', 'markt', atB('markt')], ['Mit diesem Knopf hältst du das Spiel an oder spulst vor. Bauen geht auch in der Pause.', '#tem', () => sheets(null)]]],
+  auf: ['Kundenaufträge', 'karton', () => ordersOpen(S) && S.orders.length > 0, 'Kunden wünschen sich bestimmte Waren und zahlen gut. Aufträge laufen nie ab. Sterne heben dein Ansehen, und mit ihm steigen alle Preise.', [['Hier siehst du, wie weit deine drei Aufträge sind.', '#pill', () => sheets(null)], ['Tippe einen Auftrag an, dann hat er Vorrang. Passt er nicht, tauschst du ihn aus.', '#auf', () => openOrders()]]],
+  wald: ['Wald und Försterei', 'foerster', () => S.sold.holz > 40, 'Holzfäller verbrauchen Bäume. Setzlinge wachsen nach, eine Försterei pflanzt von selbst.', [['Ohne Bäume stehen Holzfäller still. Die Försterei pflanzt für alle in ihrem Umkreis.', '[data-t=foerster]', openCat('foerster')], ['Einzelne Bäume pflanzt du auch selbst, in der Kategorie „Gelände“.', '[data-t=baum]', openCat('baum')]]],
+  strasse: ['Straßen und Förderbänder', 'strasse', () => S.buildings.length >= 7, 'Ein Förderband verbindet zwei Gebäude fest. Auf Straßen suchen sich Karren den Weg selbst und bringen Ware dorthin, wo sie fehlt. Gemischt klappt es am besten.', [['Straßen ziehst du frei über die Insel. Jedes Gebäude am Rand ist angeschlossen.', '[data-t=strasse]', openCat('strasse')], ['Im Menü unter „Verkehr“ kannst du alles schneller machen oder automatisch Bänder legen lassen.', '#menu', () => sheets(null)]]],
+  stufe: ['Gebäude ausbauen', 'saege', () => S.money > 600 && S.buildings.some(b => TYPES[b.type].out), 'Jede Stufe macht ein Gebäude schneller. Ausbauen spart Platz gegenüber einem zweiten Gebäude.', [['Tippe ein Gebäude an. Der orangefarbene Knopf baut es aus.', '#iup', () => { const b = S.buildings.find(b => upCost(b) && TYPES[b.type].out); if (b) goTo(b); }], ['In der Statistik unter „Gewinn“ steht, welcher Ausbau sich am schnellsten lohnt.', '#stt [data-s="4"]', () => { openStat(); statTab = 4; statKey = ''; ctlUi(); statUi(9); }]]],
+  isles: ['Neue Inseln', 'insel', () => S.money > 900 && S.buildings.length >= 6, 'Jede Insel bringt Bauland und eigene Rohstoffe. Ein Damm verbindet sie von selbst.', [['Hier kaufst du Inseln. Jede hat eine Besonderheit.', '#isl', () => openIsles()]]],
+  drohne: ['Drohnenhof', 'drohne', () => isOpen(S, 'drohne'), 'Drohnen versorgen alle Gebäude im Umkreis, ganz ohne Straße oder Band. Ideal für enge Stellen.', [['Setze den Drohnenhof mitten zwischen Hersteller und Abnehmer.', '[data-t=drohne]', openCat('drohne')]]],
+  lager: ['Lagerhaus', 'lager', () => isOpen(S, 'lager'), 'Hält Vorrat für Engpässe und sammelt Ware für Aufträge. Wie viel je Ware bleibt, stellst du ein.', [['Ein Lagerhaus an der Straße füllt sich von selbst.', '[data-t=lager]', openCat('lager')]]],
+  hafen: ['Hafen und Schiffe', 'hafen', () => isOpen(S, 'hafen'), 'Schiffe nehmen alle Waren mit und zahlen 10 % mehr. Mit höheren Stufen kommen weitere Schiffe dazu.', [['Der Hafen muss am Ufer stehen. Die Vorschau zeigt passende Plätze.', '[data-t=hafen]', openCat('hafen')]]],
+  prod: ['Produktion steuern', 'maschinenwerk', () => new Set(S.buildings.filter(b => TYPES[b.type].out).map(b => b.type)).size >= 8, 'Brauchen mehrere Fabriken dieselbe Ware, entscheidest du: Vorrang wird zuerst beliefert, Nachrang bekommt den Rest, Aus steht still.', [['Jede Fabrik hat vier Knöpfe: Vorrang, Normal, Nachrang, Aus.', '#prodb .pm', openView('prod')], ['„Engpässe“ zeigt nur, was nicht rund läuft.', '[data-pf="eng"]']]],
+  warum: ['Engpässe finden', 'karton', () => S.buildings.filter(b => TYPES[b.type].in && TYPES[b.type].out && Object.keys(TYPES[b.type].in).length).length >= 5, 'Steht eine Fabrik still, verfolgt „Woran hängt es?“ die Kette bis zur Ursache und bietet gleich die Lösung an.', [['Die Statistik nennt dir die drei größten Bremsen.', '#stb', () => openStat()], ['In jedem Fabrikfenster findest du „Woran hängt es?“, sobald etwas stockt.', '#if', () => { const b = S.buildings.filter(b => TYPES[b.type].out && Object.keys(TYPES[b.type].in).length).sort((a, b) => (a.use || 0) - (b.use || 0))[0]; if (b) { view.zu.why = 0; goTo(b); } }]]],
+  bahnhof: ['Hochbahn', 'bahnhof', () => isOpen(S, 'bahnhof'), 'Zwei Bahnhöfe verbinden sich von selbst. Züge bringen große Mengen zwischen den Inseln, Waren steigen im Netz um. Neue Strecken nutzen über Weichen vorhandene Gleise mit.', [['Setze je einen Bahnhof auf zwei Inseln, direkt an eine Straße.', '[data-t=bahnhof]', openCat('bahnhof')], ['Im Bahnhofsfenster verlängerst du Züge und legst direkte Strecken an.', 'bahnhof', () => { if (has('bahnhof')) atB('bahnhof')(); else sheets(null); }]]],
+  strom: ['Strom', 'windrad', () => isOpen(S, 'windrad'), 'Strom ist freiwillig. Mit voller Deckung arbeiten Fabriken bis zu 40 % schneller.', [['Windräder liefern im flachen Wasser mehr als an Land.', '[data-t=windrad]', openCat('windrad')], ['Hier siehst du, wie viel gedeckt ist.', '[data-strom]', () => { sheets('ueb'); dockUi(); }]]],
+  labor: ['Forschungslabor', 'labor', () => isOpen(S, 'labor'), 'Das Labor verbraucht Waren und schaltet dafür Dauerhaftes frei, zum Beispiel zweite Züge oder Elektro-LKWs.', [['Das Labor findest du unter „Zukunft“.', '[data-t=labor]', openCat('labor')], ['Hier wählst du das Thema. Die Waren kommen von selbst.', '#fors', openView('fors')]]],
+  projekt: ['Großprojekte', 'leuchtturm', () => isOpen(S, 'leuchtturm') && has('labor'), 'Leuchtturm, Riesenrad, Flughafen und Werft sammeln nach dem Bau Waren und wirken danach für immer.', [['Großprojekte brauchen 3 mal 3 Felder. Tippe die Baustelle an, um ihren Stand zu sehen.', '[data-t=leuchtturm]', openCat('leuchtturm')]]],
+  chefs: ['Konzernzentrale', 'zentrale', () => isOpen(S, 'zentrale'), 'Hier stellst du Manager ein. Sie bauen aus, legen Bänder, pflegen die Bahn und verteilen knappe Waren. Jeder lässt sich abschalten, und du bestimmst sein Budget.', [['Die Zentrale steht unter „Zukunft“.', '[data-t=zentrale]', openCat('zentrale')]]],
+  welt: ['Weltmarkt', 'hafen', () => exporters(S).length > 0 && S.sold.auto > 0, 'Jeder Hafen kann ein anderes Land beliefern. Preise schwanken langsam, Großverträge laufen nie ab.', [['Wähle je Hafen das Land, das gerade am meisten zahlt.', '#wel', openView('welt')]]],
+  raum: ['Raumfahrt', 'rakete', () => isOpen(S, 'rakete'), 'Jede Mission braucht Waren und wirkt danach dauerhaft.', [['Zuerst brauchst du die Raketenbasis.', '[data-t=rakete]', openCat('rakete')]]],
+  tempo: ['Pause, Vorspulen, Rückgängig', 'sattel', () => S.buildings.length >= 12, 'Der Knopf oben hält das Spiel an oder spult mit doppeltem und dreifachem Tempo vor. Nach jedem eigenen Umbau kannst du ihn 45 Sekunden lang zurücknehmen. Am Notebook: Leertaste, 1 bis 3 und Strg+Z.', [['Hier stellst du das Tempo ein.', '#tem', () => sheets(null)]]]
+};
+const tourS = () => { if (!S.tour) { S.tour = { seen: {}, off: false }; if (S.buildings.length > 8 || S.goal > 6) for (const k in BOOK) if (BOOK[k][2]()) S.tour.seen[k] = 1; } return S.tour; };   // große Fabriken werden nicht mit Einführungen überhäuft
+let tour = null, tourT = 3, markEl = null;
+const marked = () => { markEl = null; }, unmark = () => document.querySelectorAll('.zeig').forEach(e => e.classList.remove('zeig'));
+function tourUi() {
+  marked(); unmark(); $('tour').classList.remove('unten'); const q = tour && BOOK[tour.k]; $('tour').hidden = !q; if (!q) return; const L = q[4], ask = tour.i < 0, s = ask ? null : L[tour.i];
+  $('tour').innerHTML = `<h3><img src="${thumbs[q[1]]}" alt="">${ask ? 'Neu: ' : ''}${q[0]}${ask ? '' : `<em>${tour.i + 1} von ${L.length}</em>`}</h3><p>${ask ? q[3] : s[0]}</p><div class="row">` + (ask ? '<button class="btn alt" data-tour="nie">Nicht mehr fragen</button><button class="btn alt" data-tour="aus">Später</button><button class="btn" data-tour="ja">Zeigen</button>' : `<button class="btn alt" data-tour="aus">Beenden</button><button class="btn" data-tour="ja">${tour.i + 1 < L.length ? 'Weiter' : 'Fertig'}</button>`) + '</div>';
+  if (ask) return; if (s[2]) s[2](); setTimeout(() => { if (!tour) return; marked(); unmark(); let e = null; try { e = s[1] && document.querySelector(s[1]); } catch { /* Gebäudeart */ } if (e && e.getClientRects().length) { markEl = e; e.classList.add('zeig'); $('tour').classList.toggle('unten', e.getBoundingClientRect().top < 250 && e.getBoundingClientRect().height < 200); if (e.closest('.sheet,#bp') && e.scrollHeight < innerHeight * .6) e.scrollIntoView({ block: 'nearest' }); } }, 120);
+}
+function startTour(k, ask) { stopPlace(); closeInfo(); if (!ask) { sheets(null); tourS().seen[k] = 1; } tour = { k, i: ask ? -1 : 0 }; tourUi(); }
+$('tour').addEventListener('click', e => {
+  const b = e.target.closest('[data-tour]'); if (!b || !tour) return; play('klick'); const T = tourS(); T.seen[tour.k] = 1; if (b.dataset.tour === 'nie') { T.off = true; hint('Alles steht weiter im Handbuch, im Überblick', false, 3500); }
+  if (b.dataset.tour !== 'ja' || ++tour.i >= BOOK[tour.k][4].length) { tour = null; tourT = 25; if (b.dataset.tour === 'ja') { sheets(null); closeInfo(); } } tourUi(); persist();
+});
+function tourTick(dt) {
+  if (tour && markEl && !markEl.classList.contains('zeig')) markEl.classList.add('zeig');
+  if (!S || tour || (tourT -= dt) > 0) return; tourT = 2; const T = tourS(); if (T.off || placing || drag || $('dock').hidden || bauOn === 1 || $('toast').classList.contains('an')) return; const k = Object.keys(BOOK).find(k => !T.seen[k] && BOOK[k][2]()); if (k) startTour(k, true);
+}
+function openBook(k) { if (k) view.zu['hb-' + k] = 0; sheets('buch'); bookUi(); const e = k && $('buchb').querySelector(`[data-fold="hb-${k}"]`); if (e) e.scrollIntoView({ block: 'start' }); else $('buch').scrollTop = 0; }
+function bookUi() {
+  if ($('buch').hidden) return; const T = tourS(); morph($('buchb'), `<button class="sw" role="switch" aria-checked="${!T.off}" data-toff="1"><span>Einführungen anbieten<small>Wenn etwas Neues dazukommt</small></span><i></i></button>` + Object.keys(BOOK).map(k => { const q = BOOK[k], auf = q[2](); return grp('hb-' + k, false, q[0], auf ? '' : 'Kommt später im Spiel', '', thumbs[q[1]]) + (isOn('hb-' + k, false) ? `<div class="hb"><p>${q[3]}</p>${q[4].map(s => `<p>• ${s[0]}</p>`).join('')}${auf ? `<button class="btn" data-zeig="${k}">In meiner Fabrik zeigen</button>` : ''}</div>` : ''); }).join(''));
+}
+$('bucho').addEventListener('click', () => sheets(null)); $('buchb').addEventListener('click', e => { const z = e.target.closest('[data-zeig]'); if (z) startTour(z.dataset.zeig, false); else if (e.target.closest('[data-toff]')) { const T = tourS(); T.off = !T.off; persist(); bookUi(); } });
+// Fragezeichen in jedem Fenster
+const HELP = { stat: 'warum', isl: 'isles', fors: 'labor', chef: 'chefs', wel: 'welt', raum: 'raum', prod: 'prod', auf: 'auf', men: 'strasse', vors: 'stufe' }, helpOf = t => ({ forst: 'wald', foerster: 'wald', markt: 'start', leuchtturm: 'projekt', riesenrad: 'projekt', flughafen: 'projekt', werft: 'projekt', zentrale: 'chefs', rakete: 'raum', solar: 'strom', biowerk: 'strom', abwaerme: 'strom', windrad: 'strom' })[t] || (BOOK[t] ? t : 'stufe');
+for (const id in HELP) { const x = $(id).querySelector('.hd .x, .rk .x'); if (!x) continue; const b = document.createElement('button'); b.className = 'q'; b.textContent = '?'; b.setAttribute('aria-label', 'Hilfe dazu'); b.addEventListener('click', () => openBook(HELP[id])); x.before(b); }
+$('ihi').addEventListener('click', () => { const k = sel && sel.tree === undefined ? helpOf(sel.type) : sel ? 'wald' : 'strasse'; closeInfo(); openBook(k); });
 // ---- Notebook und Tablet quer: Leiste mit Direktzugriff, Tasten und freie Karte neben dem offenen Fenster ----
 const wideUi = () => innerWidth >= 900, RAIL = [['bau', 'Bauen', 'kran', 'b', 'bp'], ['ueb', 'Überblick', 'markt', 'u', 'ueb'], ['prod', 'Produktion', 'maschinenwerk', 'p', 'prod'], ['stat', 'Statistik', 'karton', 's', 'stat'], ['vor', 'Vorschläge', 'pokal', 'v', 'vors'], ['auf', 'Aufträge', 'lkw', 'a', 'auf'], ['fluss', 'Waren', 'strasse', 'w', 'flu'], ['isles', 'Inseln', 'insel', 'i', 'isl'], ['chefs', 'Zentrale', 'zentrale', 'z', 'chef'], ['fors', 'Forschung', 'labor', 'f', 'fors']];
 let quickKey = ''; const railOpen = q => q[0] === 'bau' ? bauOn > 0 && !$('dock').hidden : !$(q[4]).hidden;
@@ -4965,6 +5105,7 @@ function infoUi() {
     if (T.out) { const s = status(S, sel); x = s === 'stau' && net(S).gates.has(sel.id) ? 'Das Lager ist voll, gerade wird weniger gebraucht als hergestellt.' : s.startsWith('wartet') ? 'Wartet auf ' + ITEMS[s.slice(7)].plural + '.' : ST[s];
       f = (() => { const o = outlets(S, sel); if (o.rest.length) x += ' Liefert für den Auftrag bevorzugt an: ' + [...new Set(o.first.map(r => TYPES[byId(S, r.to).type].name))].join(', ') + '.'; return ''; })() + Object.keys(T.in).map(k => pic(k, (sel.inb[k] || 0))).join('') + (Object.keys(T.in).length ? '<span class="arr">➜</span>' : '') + (T.also ? (heap(sel), wares(T).map(k => pic(k, sel.come[k] || 0)).join('')) : pic(T.out, sel.out)) + `<span>${fmt(60 / T.t * (sel.speed ?? 1) * work(S, sel))} pro Minute</span>`; p = sel.busy ? sel.p : 0; }
     if (runs(sel)) f += `<div class="seg vier" style="flex-basis:100%;margin:2px 0 0">${[2, 1, 0, -1].map(v => `<button data-run="b:${sel.id}:${v}" aria-pressed="${runOf(sel) === v}">${RUNS[v]}</button>`).join('')}</div>` + (sel.run === undefined && sel.auto !== undefined ? `<span class="chip pad">Von Paul eingestellt${(bossOf(S).why || {})[sel.type] ? ': ' + bossOf(S).why[sel.type] : ''}</span>` : '');
+    if (T.out && S.time > 20 && (status(S, sel) !== 'ok' || (sel.use || 0) < .6)) f += fold('why', false, 'Woran hängt es?', 'Zeigt die Ursache in der Kette', whyHtml(sel));
     if (isPlant(sel)) { const l = partners(S, sel); if (l.length) f += `<span class="chip pad">Industriepark: +${Math.round(parkOf(S, sel) * 100)} % durch ${[...new Set(l.map(q => TYPES[q.type].name))].slice(0, 3).join(', ')}</span>`; }
     if (T.store) {
       const g = goodsOf(sel), c = storeCap(sel), sum = Math.round(storeSum(sel)); p = sum / c; x = sum || net(S).gates.has(sel.id) ? 'Kunden holen Auftragsware direkt hier ab. Den Vorrat bekommt eine Fabrik, wenn ihr etwas fehlt.' : 'Schließe es an eine Straße an, dann füllt es sich von selbst.';
@@ -5165,7 +5306,7 @@ canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault();
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { stopPlace(); closeInfo(); sheets(null); if (drag) endDrag(); } else if (e.key === 'Enter' && placing && e.target === document.body) $('pok').click(); else if (e.key === 'q') rot--; else if (e.key === 'e') rot++; else { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { grab = ground(W / 2, H / 2); panTo(W / 2 - d[0] * 50, H / 2 - d[1] * 50); } } });
 
 // ---- Neue Version erkennen: offene Seiten merken sonst nicht, dass es ein Update gibt ----
-const VER = 61; $('ver').textContent = 'Version ' + VER;
+const VER = 62; $('ver').textContent = 'Version ' + VER;
 async function checkNew() { if (!location.hostname.endsWith('github.io') || document.hidden) return; try { const m = (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/kettenwerk-v(\d+)/); if (m && +m[1] > VER) $('neu').hidden = false; } catch { /* offline */ } }
 setInterval(checkNew, 300000); setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', checkNew); $('neu').addEventListener('click', () => { persist(); location.reload(); });
 
@@ -5196,7 +5337,8 @@ function frame(now) {
 }
 function update(dt) {
   T += dt;
-  for (let r = dt; r > 0; r -= .05) step(S, Math.min(.05, r));
+  { const big = tempo > 1 ? .1 : .05, t1 = performance.now(); for (let r = dt * tempo; r > 1e-6; r -= big) { step(S, Math.min(big, r)); if (performance.now() - t1 > 45) break; } }   // Vorspulen nur so schnell, wie das Gerät mitkommt
+  const sdt = dt * tempo; TT += sdt;
   for (const e of S.ev.splice(0)) {
     if (e.e === 'verkauf') { sales.push([S.time, e.sum]); const h = typeof e.from === 'number' && byId(S, e.from), p = h ? center(h) : e.from === 'luft' ? [-1.6, -2] : [X0, ZL]; floatText('+' + coin(e.sum), p[0], h ? 1.6 : e.from === 'luft' ? 3 : 1.3, p[1]); }
     if (e.e === 'faellt') { fall(e.c, e.id); nature(); }
@@ -5223,11 +5365,11 @@ function update(dt) {
   if (fly) { const k = Math.min(1, dt * 4); look.x += (fly.x - look.x) * k; look.z += (fly.z - look.z) * k; half += (clampZoom(Math.max(half, 9.5 * Math.max(1, H / W * .75))) - half) * k; if (Math.hypot(fly.x - look.x, fly.z - look.z) < .2) fly = null; }
   updateCamera();
   tags.forEach((d, k) => { if (!d || d.hidden) return; const p = toScreen(ISLES[k].x, .5, ISLES[k].z); d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; });
-  isleUi(); forsUi(); raumUi(); vorUi(); prodUi(dt); railUi(); cityUi(); townSync(); statUi(dt); drawHeat(dt); drawFlow(dt); ambient(dt);
+  isleUi(); forsUi(); raumUi(); vorUi(); prodUi(dt); railUi(); tourTick(dt); cityUi(); townSync(); statUi(dt); drawHeat(dt); drawFlow(dt); ambient(dt);
   for (const b of S.buildings) {
     const v = views.get(b.id); if (!v) continue; const u = v.g.userData;
-    if (u.anim) u.anim(T + b.id, b.ship ? shipsOf(b).some(v => v.phase === 'laden' && v.n > 0) : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
-    if (u.smoke && b.busy) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
+    if (u.anim) u.anim(TT + b.id, b.ship ? shipsOf(b).some(v => v.phase === 'laden' && v.n > 0) : b.type === 'markt' ? stockSum(S) > 0 && S.fleet.some(v => v.phase === 'laden') : b.busy && b.speed > 0, b.p, b);
+    if (u.smoke && b.busy && tempo) { v.sm = (v.sm || 0) + dt; if (v.sm > (u.big ? .32 : .55)) { v.sm = 0; if (puffs.length < 140) puffs.push({ x: v.g.position.x + u.smoke[0], y: u.smoke[1], z: v.g.position.z + u.smoke[2], t: 0, s: u.big ? 1.2 : .75, w: Math.random() }); } }
     if (placing && placing.move === b.id) { if (v.bub) { v.bub.remove(); v.bub = null; v.st = ''; } } else bubble(b, v);
     if (v.mast) v.mast.rotation.y = rotNow * Math.PI / 2;
   }
@@ -5241,16 +5383,16 @@ function update(dt) {
   for (const r of S.routes) if (!(placing && placing.hide.has(r.id)) && !(opt && opt.r.lost.includes(r.id))) for (const it of r.items) if (it.d > .2) { const [x, z, h, tx, tz] = routePoint(r, it.d); putItem(it.k, x, .155 + h, z, Math.atan2(-tz, tx), .92); }
   const stock = Object.keys(S.stock).flatMap(k => new Array(Math.min(12, S.stock[k])).fill(k)).slice(0, 12);
   stock.forEach((k, i) => putItem(k, 1.32 + (i % 2) * .4, .07, -4.7 + Math.floor(i / 2) * .36, .1 * (i % 3), .85));
-  drawCarts(dt); drawTrains(dt); drawGauges();
+  drawCarts(sdt); drawTrains(sdt); drawGauges();
   for (const k in itemMesh) { itemMesh[k].count = count1[k]; itemMesh[k].instanceMatrix.needsUpdate = true; }
-  drawFleet(dt); drawShip(dt); drawBoxShip(); drawSpace(); drawDrones(dt); showPiece();
+  drawFleet(sdt); drawShip(sdt); drawBoxShip(); drawSpace(); drawDrones(sdt); showPiece(); undoUi();
   crane.visible = !!S.dock2; if (S.dock2) crane.userData.cat.position.x = S.fleet.some(v => v.phase === 'fahrt' && v.town && v.d > LOOP - 4.4) ? Math.sin(T * 1.8) * .42 - .3 : -.45;
   for (let i = floats.length; i--;) { const f = floats[i]; f.t += dt / 1.8; if (f.t >= 1) { f.d.remove(); floats.splice(i, 1); continue; } const p = toScreen(f.x, f.y + f.t * 1.3, f.z); f.d.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; f.d.style.opacity = Math.min(1, (1 - f.t) * 3); }
   // Band zum Bildrand gezogen: Ansicht läuft mit
   if (drag && ptr.size === 1) { const [p] = ptr.values(), m = 46, vx = p.x < m ? -1 : p.x > W - m ? 1 : 0, vy = p.y < m ? -1 : p.y > H - m ? 1 : 0; if (vx || vy) { grab = ground(W / 2, H / 2); panTo(W / 2 - vx * dt * 260, H / 2 - vy * dt * 260); beltMove(p.x, p.y); } }
   const pulse = .5 + .5 * Math.sin(T * 6); targetRings.forEach(r => { r.material.opacity = .55 + pulse * .4; });
   if (ghost) ghost.position.y = .1 + pulse * .07;
-  beltTops.forEach((q, i) => { q.map.offset.x = -(T * BELTS[i].v * 1.5) % 1; });
+  beltTops.forEach((q, i) => { q.map.offset.x = -(TT * BELTS[i].v * 1.5) % 1; });
   water.material.uniforms.t.value = T; const a = T * .02 + 1.9; boat.position.set(16 + Math.cos(a) * 66, -.62 + Math.sin(T * 1.6) * .04, Math.sin(a) * 52 + 3); boat.rotation.set(Math.sin(T * 1.1) * .04, Math.atan2(-Math.sin(a) * 66, Math.cos(a) * 52), Math.sin(T * 1.3) * .06);
   hud(dt); zoomUi(); if ((saveT += dt) > 4) { saveT = 0; persist(); dockUi(); } if (placing) { if (placing.move && T - placing.at > .8) planMove(); placeUi(); } infoUi();
   if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) dockUi();

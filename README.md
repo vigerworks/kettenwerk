@@ -78,6 +78,9 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Am Notebook öffnen sich Fenster rechts neben der Karte. Das Spiel meldet, wenn eine neue Version bereitsteht.
 - Notebook: Leiste mit Direktzugriff, Fenster rechts neben der Karte, Tasten (B, U, P, S und weitere).
 - Gesperrtes und zu Teures ist überall grau, Vorschläge zeigen nur Freigeschaltetes.
+- Tempo: Pause, 1×, 2×, 3×. Rückgängig für den letzten eigenen Umbau.
+- „Woran hängt es?“ verfolgt Engpässe bis zur Ursache, die Statistik zeigt Gewinn je Fabrik und den lohnendsten Ausbau.
+- Einführungen zu neuen Elementen auf Wunsch, alles nachzulesen im Handbuch.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
