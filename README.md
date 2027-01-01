@@ -92,6 +92,9 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Heliport: Lasthubschrauber bringen große Mengen quer über alle Inseln.
 - Verkaufshof in 20 Stufen, dazu Gigaliner und Frachtzeppelin.
 - Große Fabriken rechnen seltener und rund ein Drittel schneller.
+- Genuss, Musik und Film: 13 Betriebe mit 13 neuen Waren, fast ohne Holz.
+- Drei Stadtstufen, drei Feste, fünf Ziele und vier Erfolge mehr.
+- Lasthubschrauber helfen stillstehenden Fabriken zuerst und bringen Fertiges zum Verkaufshof.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
