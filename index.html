@@ -1006,7 +1006,12 @@ function occupancy(s) {
 function stepDir(a, b) { const dx = colOf(b) - colOf(a), dy = rowOf(b) - rowOf(a); return DIRS.findIndex(d => d[0] === dx && d[1] === dy); }
 function routeNodes(r) { return [r.a, ...r.cells, r.b]; }           // a, b: Randfelder der Gebäude
 function routeDirs(r) { const n = routeNodes(r), d = []; for (let k = 0; k + 1 < n.length; k++) d.push(stepDir(n[k], n[k + 1])); return d; }
-const byId = (s, id) => s.buildings.find(b => b.id === id);
+// Gebäude nach Nummer, mit Verzeichnis statt Suche: wird jeden Schritt tausendfach gebraucht
+const BYID = new WeakMap();
+function byId(s, id) {
+  const l = s.buildings; let q = BYID.get(l); if (!q || q.n !== l.length) { q = { n: l.length, m: new Map() }; l.forEach((b, i) => q.m.set(b.id, i)); BYID.set(l, q); }
+  const i = q.m.get(id), b = i === undefined ? undefined : l[i]; if (b && b.id === id) return b; const f = l.find(b => b.id === id); if (f) BYID.delete(l); return f;
+}
 function center(b) { const T = TYPES[b.type]; return [b.x + T.w / 2 - M0, b.y + T.h / 2 - M0]; }
 
 // Umkreis von Holzfäller, Försterei und Drohnenhof, wächst mit jeder Stufe
@@ -2040,20 +2045,30 @@ function railStep(s, dt) {
 // Eingangslager einer Fabrik: wächst mit der Stufe, damit schnelle Maschinen zwischen zwei Karren nicht leerlaufen
 const inCap = (B, k) => TYPES[B.type].in[k] * (2 + (B.lv || 1));
 const pile = (s, B) => TYPES[B.type].store ? goodsOf(B) : B.ship ? B.stock : s.stock, stockIn = (s, B) => Object.values(pile(s, B)).reduce((a, n) => a + n, 0);
-const CARTS_MAX = 900, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
-// Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer
-function waysFrom(s, n, id) {
-  let w = n.ways.get(id); if (w && s.time - w.at < 0.8 && s.time >= w.at) return w; w = { time: {}, prev: {}, a: {}, at: s.time - (id * 7 % 10) * 0.04 }; const heap = [];   // Wege gelten kurz weiter, der Verkehr ändert sich nur langsam
-  const push = (t, c) => { let i = heap.length; heap.push(null); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= t) break; heap[i] = heap[p]; i = p; } heap[i] = [t, c]; };
-  const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (l[0] <= heap[k][0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
-  const cost = c => 1 / ROADS[s.road[c] - 1].v + Math.max(0, (n.crowd[c] || 0) - (n.wide[c] === undefined ? 1 : 3)) * (n.wide[c] === undefined ? 0.25 : 0.12);
+const CARTS_MAX = 1300, YARD = 60;                      // so viel Überschuss je Ware nimmt der Verkaufshof über die Straße an
+// Schnellste Wege von einem Gebäude zu allen Straßenfeldern; belebte Felder zählen langsamer. Für große Netze dicht gerechnet:
+// n.G nummeriert die Straßenfelder durch und kennt ihre Nachbarn, die Kosten je Feld gelten für alle Suchen kurz gemeinsam
+const HEAP_T = new Float64Array(1 << 15), HEAP_C = new Int32Array(1 << 15);
+function graphOf(n) {
+  if (n.G) return n.G; const cells = []; n.o.forEach((q, c) => { if (q && q.road) cells.push(c); }); const m = cells.length, at = new Int32Array(N * N).fill(-1), nb = new Int32Array(m * 4).fill(-1), pen = new Float64Array(m * 4); cells.forEach((c, i) => { at[c] = i; });
   const against = (c, d) => n.wide[c] === (d + 2) % 4 ? 2.5 : 0;   // auf der Hauptstraße rechts fahren
-  for (const g of n.gates.get(id) || []) { const t = cost(g.c) + g.d * 0.05; if (!(w.time[g.c] <= t)) { w.time[g.c] = t; w.a[g.c] = g.a; w.prev[g.c] = -1; push(t, g.c); } }
-  while (heap.length) { const [t, c] = pop(); if (t > w.time[c]) continue; for (let d = 0; d < 4; d++) if (n.o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]), u = t + cost(e) + against(c, d) + against(e, d); if (!(w.time[e] <= u)) { w.time[e] = u; w.prev[e] = c; push(u, e); } } }
-  n.ways.set(id, w); return w;
+  cells.forEach((c, i) => { for (let d = 0; d < 4; d++) if (n.o[c].link >> d & 1) { const e = idx(colOf(c) + DIRS[d][0], rowOf(c) + DIRS[d][1]); nb[i * 4 + d] = at[e]; pen[i * 4 + d] = against(c, d) + against(e, d); } });
+  return n.G = { m, cells, at, nb, pen, cost: new Float64Array(m), t: -1 };
 }
-function gateOf(n, w, id) { let best = null; for (const g of n.gates.get(id) || []) { const t = w.time[g.c]; if (t !== undefined && (!best || t + g.d * 0.05 < best.t)) best = { t: t + g.d * 0.05, g }; } return best; }
-function tripTo(s, n, w, id) { const e = gateOf(n, w, id), way = []; for (let c = e.g.c; c >= 0; c = w.prev[c]) way.unshift(c); return { a: w.a[way[0]], b: e.g.a, way, tun: way.length + 1, d: 0, lv: Math.min(...way.map(c => s.road[c])) }; }
+function waysFrom(s, n, id) {
+  let w = n.ways.get(id); if (w && s.time - w.at < 1.6 && s.time >= w.at) return w; const G = graphOf(n), { m, cells, at, nb, pen, cost } = G;   // Wege gelten kurz weiter, der Verkehr ändert sich nur langsam
+  if (!(s.time - G.t < 0.3 && s.time >= G.t)) { G.t = s.time; for (let i = 0; i < m; i++) { const c = cells[i], one = n.wide[c] === undefined; cost[i] = 1 / ROADS[(s.road[c] || 1) - 1].v + Math.max(0, (n.crowd[c] || 0) - (one ? 1 : 3)) * (one ? 0.25 : 0.12); } }
+  if (!w) n.ways.set(id, w = { time: new Float64Array(m), prev: new Int32Array(m), a: {} }); w.at = s.time - (id * 7 % 10) * 0.08; w.a = {}; const time = w.time.fill(Infinity), prev = w.prev, T = HEAP_T, H = HEAP_C; let l = 0;
+  const push = (t, c) => { let i = l++; while (i) { const p = (i - 1) >> 1; if (T[p] <= t) break; T[i] = T[p]; H[i] = H[p]; i = p; } T[i] = t; H[i] = c; };
+  for (const g of n.gates.get(id) || []) { const i = at[g.c], t = cost[i] + g.d * 0.05; if (t < time[i]) { time[i] = t; w.a[g.c] = g.a; prev[i] = -1; push(t, i); } }
+  while (l) {
+    const t = T[0], c = H[0], lt = T[--l], lc = H[l]; if (l) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= l) break; if (k + 1 < l && T[k + 1] < T[k]) k++; if (lt <= T[k]) break; T[i] = T[k]; H[i] = H[k]; i = k; } T[i] = lt; H[i] = lc; }
+    if (t > time[c]) continue; for (let d = c * 4; d < c * 4 + 4; d++) { const e = nb[d]; if (e < 0) continue; const u = t + cost[e] + pen[d]; if (u < time[e]) { time[e] = u; prev[e] = c; push(u, e); } }
+  }
+  return w;
+}
+function gateOf(n, w, id) { let best = null, bt = Infinity; const at = graphOf(n).at; for (const g of n.gates.get(id) || []) { const t = w.time[at[g.c]] + g.d * 0.05; if (t < bt) { bt = t; best = g; } } return best ? { t: bt, g: best } : null; }
+function tripTo(s, n, w, id) { const e = gateOf(n, w, id), G = graphOf(n), way = []; let lv = 9; for (let i = G.at[e.g.c]; i >= 0; i = w.prev[i]) { const c = G.cells[i]; way.push(c); lv = Math.min(lv, s.road[c]); } way.reverse(); return { a: w.a[way[0]], b: e.g.a, way, tun: way.length + 1, d: 0, lv }; }
 // Ware im Zug und in den Bahnhöfen gehört allen Abnehmern rund um den Zielbahnhof zu gleichen Teilen
 function railShare(s, n, B, k) {
   const h = n.homes[B.id]; if (!h) return 0; const key = h.p + '#' + k, m = n.rail[key]; if (!m) return 0;
@@ -2063,11 +2078,13 @@ function railShare(s, n, B, k) {
 // Gegenverkehr: Fährt dieselbe Ware zwischen zwei Inseln in beide Richtungen, soll nur die stärkere bleiben
 const CROSS = new WeakMap(), crossed = (s, k, i, j) => { const m = CROSS.get(s); if (!m) return false; const a = m[k + i + '>' + j] || 0, b = m[k + j + '>' + i] || 0; return b > 0 && (a < b || (a === b && i > j)); };
 function crossStep(s) { const m = {}; for (const f of flows(s).l) { const A = byId(s, f.from), B = byId(s, f.to); if (!A || !B || !TYPES[A.type].out || !TYPES[B.type].in || !TYPES[B.type].in[f.k]) continue; const i = isleOf(A.x, A.y), j = isleOf(B.x, B.y); if (i !== j) m[f.k + i + '>' + j] = (m[f.k + i + '>' + j] || 0) + f.n; } CROSS.set(s, m); }
+// Wer nimmt Ware k an? Die Liste gilt, bis gebaut oder abgerissen wird
+function takersOf(s, n, k) { if (!n.tk || n.tkn !== s.buildings.length) { n.tk = {}; n.tkn = s.buildings.length; } return n.tk[k] || (n.tk[k] = s.buildings.filter(b => takes(b, k))); }
 function aimFor(s, n, A, k, belts = [], stuck = true) {
   // Mit dem Zug fährt nur Nachschub: Wer schon knapp ist, wird weiter direkt beliefert
   const rail = TYPES[A.type].rail, home = isleOf(A.x, A.y), w = waysFrom(s, n, A.id), want = wanted(s), T = TYPES[A.type], hot = (n.gap[k] || 0) > 0, warm = (n.gap2[k] || 0) > 0; let shop = null, work1 = null, depot = null;
-  for (const B of s.buildings) {
-    if (B === A || !takes(B, k)) continue; const U = TYPES[B.type], away = isleOf(B.x, B.y) !== home, H = n.homes[B.id]; if (rail && !(H && H.p === A.id) && !(A.wait > 40)) continue;
+  for (const B of takersOf(s, n, k)) {
+    if (B === A) continue; const U = TYPES[B.type], away = isleOf(B.x, B.y) !== home, H = n.homes[B.id]; if (rail && !(H && H.p === A.id) && !(A.wait > 40)) continue;
     // Mit der Bahn, wenn das die Straße deutlich entlastet und niemand dringend wartet, oder wenn gar keine Straße hinführt
     const dir = gateOf(n, w, B.id), N1 = rail ? null : n.homes[A.id], S = N1 && H && H.p !== N1.p && n.table.time[N1.p] && n.table.time[N1.p][H.p] !== undefined ? n.st[N1.p] : null;
     const R = S && S.room > 0 && (!dir || (dir.t > 6 && N1.t + H.t < 0.6 * dir.t && (!U.in || (B.inb[k] || 0) + (n.due[B.id + k] || 0) >= U.in[k] * (1 + 4 * work(s, B) / U.t)))) ? gateOf(n, w, S.id) : null, lag = R ? n.table.time[N1.p][H.p] + H.t + 6 : 0, e = R || dir; if (!e || (T.store && U.store)) continue;
@@ -2141,11 +2158,12 @@ function roadStep(s, dt, hold) {
   // Was Aufträgen und Ziel noch fehlt, abzüglich dessen, was schon am Hof liegt oder dorthin fährt
   n.gap = {}; n.gap2 = {}; { const sinks = s.buildings.filter(b => TYPES[b.type].sink || TYPES[b.type].store), have = {}; for (const b of sinks) for (const k in ITEMS) have[k] = (have[k] || 0) + (pile(s, b)[k] || 0) + (n.due[b.id + k] || 0);
     const g = goalAt(s), miss = (o, m) => { for (const k of missing(o)) m[k] = (m[k] || 0) + o.items[k] - (o.have[k] || 0); }, act = {}, rest = {}; if (s.prio !== false) s.orders.forEach((o, i) => { if (o) miss(o, i === s.act ? act : rest); }); for (const o of jobsOf(s)) miss(o, rest); if (g && g.item && s.prio !== false) act[g.item] = Math.max(act[g.item] || 0, 20);
-    for (const i in n.rail) { const [p, k] = i.split('#'); if (!s.buildings.some(b => n.homes[b.id] && n.homes[b.id].p === +p && TYPES[b.type].in && TYPES[b.type].in[k])) have[k] = (have[k] || 0) + n.rail[i]; }   // Ware im Zug, die dort nur verkauft werden kann
+    for (const i in n.rail) { const [p, k] = i.split('#'); if (!takersOf(s, n, k).some(b => n.homes[b.id] && n.homes[b.id].p === +p && TYPES[b.type].in && TYPES[b.type].in[k])) have[k] = (have[k] || 0) + n.rail[i]; }   // Ware im Zug, die dort nur verkauft werden kann
     n.asked = { ...rest, ...act };
     for (const k in ITEMS) { n.gap[k] = (act[k] || 0) - have[k]; n.gap2[k] = (act[k] || 0) + (rest[k] || 0) - have[k]; } }
-  // Beladen
-  for (const b of s.buildings) {
+  // Beladen: Ist die Karrengrenze erreicht, kommt zuerst dran, wer am längsten auf einen Karren wartet. Sonst gingen neue Fabriken leer aus
+  const order = s.carts.length >= CARTS_MAX - 20 ? s.buildings.slice().sort((p, q) => (q.age || 0) - (p.age || 0)) : s.buildings;
+  for (const b of order) {
     if (TYPES[b.type].store && n.gates.has(b.id) && !loads[b.id]) pickStore(s, b, dt, k => aimFor(s, n, b, k));
     if (TYPES[b.type].rail && n.gates.has(b.id)) {       // Bahnhof gibt angekommene Ware aus: zuerst die, die einer Fabrik am meisten fehlt
       for (const q in b.stock) if (!(n.table.next[b.id] || {})[cargo(q).dest]) { if (b.stock[q] >= 1) railPut(b, cargo(q).k, b.stock[q]); delete b.stock[q]; }
@@ -3623,10 +3641,10 @@ function laySurface() {
 }
 // Karren: beladen hin, leer zurück, jeweils auf der rechten Seite
 const cartGeos = ['#ef5a3c', '#2f95e0', '#9a55d8'].map(cab => { const k = kit(); k.box(.5, .05, .27, '#8a5a30', 0, .09, 0); k.box(.13, .2, .25, cab, .18, .12, 0); k.box(.02, .09, .19, '#bfe9f5', .247, .2, 0); k.box(.15, .03, .27, '#fff3dc', .18, .32, 0); for (const z of [-.13, .13]) { k.box(.34, .05, .02, '#b07a45', -.07, .14, z); for (const x of [-.15, .16]) k.geo(new THREE.CylinderGeometry(.065, .065, .05, 10), '#3a3f45', x, .075, z, Math.PI / 2); } k.box(.02, .05, .27, '#b07a45', -.24, .14, 0); return k.build(); }), cartGeo = cartGeos[0];
-const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 1000); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
+const carts = cartGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 1300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
 // LKWs: Kabine vorn, lange Ladefläche. Auf Asphalt größer und mit Plane über der Kabine
 const truckGeos = [['#2f7f6b', '#f6e3b4'], ['#e0a11b', '#fff3dc']].map(([cab, roof], i) => { const k = kit(), h = .27 + i * .04; k.box(1.0, .06, .26, '#4a5058', 0, .08, 0); k.box(.68, .04, .33, '#8a5a30', -.15, .14, 0); for (const z of [-.16, .16]) k.box(.68, .07, .02, '#b07a45', -.15, .18, z); k.box(.02, .07, .33, '#b07a45', -.49, .18, 0); k.box(.025, .2, .33, '#59656f', .2, .16, 0); k.box(.25, h, .31, cab, .355, .13, 0); k.box(.02, .12, .25, '#bfe9f5', .478, .26, 0); for (const z of [-.156, .156]) k.box(.13, .1, .01, '#bfe9f5', .38, .27, z); k.box(.27, .03, .33, roof, .35, .13 + h, 0); k.box(.03, .05, .3, '#e6e9ec', .49, .1, 0); for (const z of [-.1, .1]) k.box(.012, .035, .05, '#fff2a8', .503, .15, z); if (i) k.box(.18, .07, .28, cab, .33, .47, 0); for (const z of [-.15, .15]) for (const x of [-.36, -.2, .33]) k.geo(new THREE.CylinderGeometry(.085, .085, .06, 12), '#2f3338', x, .085, z, Math.PI / 2); return k.build(); });
-const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 300); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
+const trucks = truckGeos.map(g => { const c = new THREE.InstancedMesh(g, solid, 500); c.count = 0; c.frustumCulled = false; scene.add(c); return c; });
 const slack = new WeakMap(), sway = new WeakMap();
 // In einer Kurve der Hauptstraße laufen die Spuren als Kreisbögen um die innere Ecke
 function onBend(x, z, side = null, c = -1) {
@@ -3647,10 +3665,10 @@ function drawCarts(dt) {
   for (const c of all) {
     let o = slack.get(c.me) || 0; o += (c.back - o) * Math.min(1, dt * 3); slack.set(c.me, o); const d = Math.max(.2, c.d - o), q = routePoint(c.r, c.s > 0 ? d : c.L - d); let tx = q[3] * c.s, tz = q[4] * c.s; const aim = laneOf(c, WD), was = sway.get(c.me) ?? aim, side = was + (aim - was) * Math.min(1, dt * 5), bow = onBend(q[0], q[1], side); if (bow) { const f = bow[2] * tx + bow[3] * tz < 0 ? -1 : 1, l = Math.hypot(bow[2], bow[3]) || 1; tx = bow[2] * f / l; tz = bow[3] * f / l; } const x = bow ? bow[0] : q[0] - tz * side, z = bow ? bow[1] : q[1] + tx * side, ry = Math.atan2(-tz, tx); sway.set(c.me, side);
     if (c.big) {
-      const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), up = rise(x, z), y = .04 + up + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006), rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
+      const l = Math.max(0, Math.min(1, c.r.lv - 2)); if (m[l] >= 500) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 4.2, (c.L - d + .3) * 2)), up = rise(x, z), y = .04 + up + (c.park ? 0 : (T * 7 + c.d * 5) % 1 * .006), rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); trucks[l].setMatrixAt(m[l]++, dummy.matrix);
       if (c.k) { const p = Math.max(1, Math.min(8, Math.ceil(c.n / 1.5))); for (let i = 0; i < p; i++) { const a = -.4 + (i % 4) * .17; putItem(c.k, x + tx * a * s, y + Math.tan(rz) * a + (.18 + (i >> 2) * .14) * s, z + tz * a * s, ry, .56 * s); } } continue;   // vier Waren nebeneinander, zwei Lagen
     }
-    const l = Math.min(2, c.r.lv - 1); if (n[l] >= 1000) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), up = rise(x, z), y = .04 + up + (T * 9 + c.d * 7) % 1 * .006, rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
+    const l = Math.min(2, c.r.lv - 1); if (n[l] >= 1300) continue; const s = Math.max(.01, Math.min(1, (d - .15) * 2.5, (c.L - d + (c.k ? .6 : 0)) * 2.5)), up = rise(x, z), y = .04 + up + (T * 9 + c.d * 7) % 1 * .006, rz = up ? Math.atan2(rise(x + tx * .2, z + tz * .2) - rise(x - tx * .2, z - tz * .2), .4) : 0; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, rz); dummy.scale.setScalar(s); dummy.updateMatrix(); carts[l].setMatrixAt(n[l]++, dummy.matrix);
     if (c.k && c.n < 2) putItem(c.k, x - tx * .07 * s, y + .14 * s, z - tz * .07 * s, ry, .74 * s);
     else if (c.k) for (let i = 0; i < Math.min(4, c.n); i++) { const a = c.n === 3 && i === 2 ? -.07 : i % 2 ? .02 : -.16; putItem(c.k, x + tx * a * s, y + (.14 + (i >> 1) * .12) * s, z + tz * a * s, ry, .52 * s); }   // bis zu vier Waren, zwei Lagen
   }
