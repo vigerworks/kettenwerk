@@ -117,6 +117,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Großbetriebe: bis zu vier gleiche Betriebe einer Insel in einem Gebäude, einzeln oder gleich gruppenweise
 - Import, Robotik und Sammelziele: Schiffe bringen Zutaten mit, die fehlen. Neu sind Batterien, Elektromotoren, Roboter, Flugdrohnen, E-Autos, Edelstahl, Waschmaschinen, Solarmodule, Schuhe, Segelboote und Nudeln. Das Auftragsfenster zeigt alle Vorhaben mit Restzeit.
 - Handbuch: neue Seiten zu Vorschlägen und allen Branchen, die Branchenseite entsteht direkt aus den Spieldaten.
+- Handelsleiterin Elif bestellt auf Wunsch fehlende Zutaten im Budget. Am Handy zeigt der Überblick sechs oft benutzte Fenster, Gebäudefenster klappen Seltenes zu.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
