@@ -7,24 +7,24 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Vom Hersteller zum Abnehmer ziehen: Das Förderband sucht sich seinen Weg, auch um Ecken und als Brücke über andere Bänder
 - Ein Band auf ein anderes Band ziehen: beide laufen zusammen. Führt schon ein Band zum selben Ziel, mündet das neue von selbst ein
 - Bäume werden gefällt und sind nach 10 Holz weg: Setzlinge pflanzen (tippen oder ziehen) oder eine Försterei bauen
-- Karte „Fahrzeuge“ oder Verkaufshof antippen: bis zu drei LKW, Lieferwagen und Sattelzüge, ein Luftschiff und ein zweiter Ladeplatz
+- Karte „Fuhrpark“ oder Verkaufshof antippen: bis zu drei LKW, Lieferwagen und Sattelzüge, ein Luftschiff und ein zweiter Ladeplatz
 - Hafen am Ufer: zweiter Abnehmer mit Frachtschiff, 10 % mehr Erlös
 - Bänder antippen und in drei Stufen aufwerten (orange, blau, violett)
 - Karte „Inseln“: drei Nachbarinseln kaufen (Ebene, Wald, Berge), Dämme verbinden sie mit der Hauptinsel
 - Brotkette (ab der ersten Insel): Weizenfeld, Windmühle, Bäckerei. Lagerhäuser puffern eine Warensorte
-- Straßen zieht man frei über die Wiese, jedes Gebäude am Rand ist angeschlossen. Karren suchen sich selbst Ziel und schnellsten Weg: dorthin, wo Ware fehlt, Aufträge zuerst
+- Straßen zieht man frei über die Wiese, jedes Gebäude am Rand ist angeschlossen. Wagen suchen sich selbst Ziel und schnellsten Weg: dorthin, wo Ware fehlt, Aufträge zuerst
 - Förderbänder bleiben feste Direktverbindungen. Ist dafür kein Platz, entsteht eine Straße; Bänder führen als Brücke darüber
-- Straßen lassen sich zu Pflaster und Asphalt ausbauen: Karren fahren schneller und laden mehr. Leere Karren nehmen Rückfracht mit
+- Straßen lassen sich zu Pflaster und Asphalt ausbauen: Wagen fahren schneller und laden mehr. Leere Wagen nehmen Rückfracht mit
 - Übersicht (auf die Münzen tippen): Mengen je Ware, Engpässe mit Sprung zum Gebäude, Auslastung, Einnahmen, Verkehrskarte
 - Glas und Keramik: Tongrube → Töpferei (Geschirr), Sandgrube am Strand → Glashütte → Fensterbau
 - Anschließen: vom Gebäude auf die nächste Straße ziehen oder im Gebäudefenster „An die Straße anschließen“ antippen
 - Hafen in fünf Stufen ausbaubar, ab Stufe 3 fährt ein zweites Schiff
-- Straßennetz verdichten: legt Abkürzungen an, wo Karren große Umwege fahren. Direkte Förderbänder bleiben beim Umstellen erhalten
+- Straßennetz verdichten: legt Abkürzungen an, wo Wagen große Umwege fahren. Direkte Förderbänder bleiben beim Umstellen erhalten
 - Weideinsel mit Textil: Schafweide → Spinnerei → Schneiderei (Kleidung), Polsterei macht aus Stoff und Möbeln Sofas
 - Materialfluss: Fabriken mit Bedarf werden zuerst beliefert, Aufträge bekommen einen festen Anteil, ins Lager geht nur Überschuss. Das Eingangslager einer Fabrik wächst mit ihrer Stufe
 - Bis zu drei Häfen, jeder mit eigenen Schiffen
 - Kupferinsel (nach der Berginsel) mit Elektronik: Kupfermine, Kabelwerk, Lampenwerk (Kabel und Glas), Radiowerk (Kabel und Bretter)
-- LKWs auf Pflaster und Asphalt: laden 8 oder 12 Waren, fahren langsamer und übernehmen weite Wege. Karren überholen bei freier Gegenspur
+- LKWs auf Pflaster und Asphalt: laden 8 oder 12 Waren, fahren langsamer und übernehmen weite Wege. Wagen überholen bei freier Gegenspur
 - Materialfluss sichtbar: Lieferwege eines angetippten Gebäudes mit Mengen pro Minute, Flusskarte der ganzen Insel mit Filter je Ware, Füllstände vor den Fabriken
 - Zehn Ausbaustufen, ab Stufe 6 abhängig vom Ansehen. Gebäude wachsen sichtbar: Stockwerke, höhere Schornsteine, Fördertürme, Silos und Ställe
 - Hauptstraße: zwei Felder breit, zwei Spuren je Richtung. Frei ziehen oder vorhandene Straßen verbreitern, auch auf den Dämmen
@@ -44,7 +44,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Kurze Wege: Rohstoffe zuerst von der eigenen Insel, Fabriken tauschen den Platz, kaum genutzte Straßen verschwinden
 - Stufe 11 bis 15: doppelte Leistung auf derselben Fläche
 - Industrieinsel: 377 Felder Bauland, Fabriken arbeiten dort 10 % schneller
-- Labor: Forschung mit Waren statt Münzen, etwa zweiter Zug, Elektro-LKWs, Recycling
+- Labor: Forschung mit Waren statt Münzen, etwa zweiter Zug, stärkere LKW-Antriebe, Recycling
 - Stadt: wächst in acht Stufen mit dem, was du verkaufst
 - Großprojekte: Leuchtturm, Riesenrad, Flughafen und Raketenbasis mit dauerhaftem Bonus
 - Bau und Hightech: Fertighäuser, Computer, Handys und Flugzeuge aus Beton, Chips und Aluminium
@@ -52,7 +52,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Bahnhöfe geben zuerst aus, was einer Fabrik am meisten fehlt; Züge laden alle Waren reihum, damit kleine Mengen nicht liegen bleiben
 - Bahn: Zuglänge je Strecke in drei Stufen, eigene Strecken anlegen und stilllegen, Anzeige der wartenden Waren je Strecke
 - Strom: Windräder an Land und im flachen Wasser, Solarfelder und Biokraftwerke machen verarbeitende Fabriken bis zu 40 % schneller; ohne Strom läuft alles wie bisher
-- Papier und Druck: Papier aus Stroh, daraus Kartons, Bücher und mit Spielzeug Brettspiele; bis zu 900 Karren statt 600
+- Papier und Druck: Papier aus Stroh, daraus Kartons, Bücher und mit Spielzeug Brettspiele; bis zu 900 Wagen statt 600
 - Neuland: an eigenen Ufern Land aufschütten und wieder abtragen, Fahrrinnen bleiben frei
 - Ostland: Kontinent mit 777 Feldern Bauland, Hochbrücke und Bahnhof kommen mit, dunkle Kohlefelsen und helle Salzfelsen
 - Chemie: Salz, Luftzerlegung und Chemiewerk mit zwei Waren je Fabrik, daraus Lack, Dünger und Medizin
@@ -60,12 +60,12 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Häfen behalten neben Neuland immer eine freie Fahrrinne, eingeschlossene Häfen werden beim Laden wieder frei
 - Werft: Großprojekt am Ufer, das Containerschiff bringt laufend bis zu 600 Waren mit 25 % Aufschlag weg
 - Industrieparks: Lieferanten und Abnehmer direkt nebenan machen eine Fabrik je 5 % schneller, bis 20 %
-- Karren: Ist die Grenze erreicht, kommt zuerst dran, wer am längsten wartet; bis zu 1.300 Karren bei weniger als halber Rechenzeit
+- Wagen: Ist die Grenze erreicht, kommt zuerst dran, wer am längsten wartet; bis zu 1.300 Wagen bei weniger als halber Rechenzeit
 - Konzernzentrale: fünf Manager bauen aus, legen Bänder, pflegen Bahn und Strom und wählen Exportländer. Budget je Schritt einstellbar, jeder Manager abschaltbar.
 - Weltmarkt: fünf Länder mit schwankenden Preisen, Freundschaft und Großverträgen ohne Zeitlimit.
 - Recyclinghof macht aus Fabrikschrott Rohstoffe, Abwärmekraftwerk macht aus heißen Nachbarn Strom.
 - Fachgebiete: je Insel eines, passende Fabriken werden 10 bis 30 % schneller und sparen Rohstoffe.
-- Forschung Karrenanhänger: bis zu 4 Waren mehr je Karren auf Asphalt.
+- Forschung „Zweiter Ladeboden“: bis zu 4 Waren mehr je Wagen auf Asphalt.
 - Baumenü zum Einblenden mit 17 Kategorien, Symbolen, Suche und zuletzt gebauten Gebäuden. Alles andere liegt unter Überblick, dort auch „Gebäude finden“.
 - Statistik mit fester Reihenfolge, Sortierung, Gruppen und Suche. Fertiges ist in allen Fenstern eingeklappt, die Auswahl bleibt gespeichert.
 - Raumfahrt: zehn Missionen mit dauerhafter Wirkung, danach Expeditionen. Raummodule und Treibstoff kommen aus zwei neuen Fabriken.
@@ -103,7 +103,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Nahrung: Höfe mit Tieren, Fischerei, Molkerei bis Pizzeria, Supermarkt. 15 neue Waren, ab den ersten Minuten.
 - Mist und Dünger, Rezeptbaum, Speisekarte, Freizeitpark mit Zoo und Achterbahn, Erntezeiten.
 - Schiffe, Boote und Hubschrauber halten Abstand, eigene Liegeplätze vor der Stadt, Gleise steigen über Fahrrinnen.
-- Wartende Karren stehen hintereinander, Drohnen fliegen über hohe Gebäude hinweg.
+- Wartende Wagen stehen hintereinander, Drohnen fliegen über hohe Gebäude hinweg.
 - Konzernzentrale, Berater, Fachgebiete, Werft, Zugverlängerung und Hochbrücken sind günstiger, Erfolge bringen zwei Minuten Verdienst.
 - Schiffe drehen den Bug dahin, wohin sie fahren.
 - Handbuch: sieben Kapitel, Suche, elf neue Themen.
@@ -113,6 +113,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Meisterstufen: nach Stufe 20 geht es ohne Ende weiter, mit weniger Rohstoffverbrauch und höherem Erlös
 - Ruhige Anzeigen: eigene Ziffern mit gleicher Breite (aus Fredoka, SIL OFL 1.1), Listen behalten ihre Reihenfolge
 - Fünf Wagentypen je nach Ware, bis zu drei Ziele gleichzeitig, Anzahl an jeder Gebäudekarte
+- Texte und Symbole zu Wagen, LKWs und Fuhrpark vereinheitlicht
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
