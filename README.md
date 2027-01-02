@@ -114,6 +114,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Ruhige Anzeigen: eigene Ziffern mit gleicher Breite (aus Fredoka, SIL OFL 1.1), Listen behalten ihre Reihenfolge
 - Fünf Wagentypen je nach Ware, bis zu drei Ziele gleichzeitig, Anzahl an jeder Gebäudekarte
 - Texte und Symbole zu Wagen, LKWs und Fuhrpark vereinheitlicht
+- Großbetriebe: bis zu vier gleiche Betriebe einer Insel in einem Gebäude, einzeln oder gleich gruppenweise
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
