@@ -119,6 +119,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Handbuch: neue Seiten zu Vorschlägen und allen Branchen, die Branchenseite entsteht direkt aus den Spieldaten.
 - Handelsleiterin Elif bestellt auf Wunsch fehlende Zutaten im Budget. Am Handy zeigt der Überblick sechs oft benutzte Fenster, Gebäudefenster klappen Seltenes zu.
 - Heliports: einer je Insel statt sechs insgesamt.
+- Fenster entschlackt: kürzere Listen, Weltmarkt in drei Reitern, am Handy ohne Erklärzeilen im Kopf. Am Notebook verdecken Fenster die Tempo-Knöpfe nicht mehr.
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
