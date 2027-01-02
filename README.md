@@ -112,6 +112,7 @@ Gemütliches 3D-Aufbauspiel für Handy und Browser. Auf einer Insel entstehen au
 - Mehr Inselgäste kommen an, große Zahlen passen in alle Listen.
 - Meisterstufen: nach Stufe 20 geht es ohne Ende weiter, mit weniger Rohstoffverbrauch und höherem Erlös
 - Ruhige Anzeigen: eigene Ziffern mit gleicher Breite (aus Fredoka, SIL OFL 1.1), Listen behalten ihre Reihenfolge
+- Fünf Wagentypen je nach Ware, bis zu drei Ziele gleichzeitig, Anzahl an jeder Gebäudekarte
 - Drohnenhof: versorgt Gebäude im Umkreis ganz ohne Bänder und bringt Ware dorthin, wo sie fehlt
 - Überlauf: Staut sich ein Hersteller, legt das Spiel auf Wunsch ein Band für den Überschuss, auch automatisch
 - Küchenstudio und Fahrradwerk verbinden die Warenketten
